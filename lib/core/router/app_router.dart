@@ -50,14 +50,31 @@ import '../../features/classroom/presentation/screens/classroom_list_screen.dart
 import '../../features/classroom/presentation/screens/classroom_detail_screen.dart';
 import '../../features/classroom/presentation/screens/assignment_detail_screen.dart';
 
+class AppRouterNotifier extends ChangeNotifier {
+  final Ref _ref;
+
+  AppRouterNotifier(this._ref) {
+    _ref.listen(authStateProvider, (prev, next) => notifyListeners());
+    _ref.listen(onboardingProvider, (prev, next) => notifyListeners());
+    _ref.listen(guestModeProvider, (prev, next) => notifyListeners());
+  }
+}
+
+final appRouterNotifierProvider = Provider<AppRouterNotifier>((ref) {
+  return AppRouterNotifier(ref);
+});
+
 final appRouterProvider = Provider<GoRouter>((ref) {
-  final authState = ref.watch(authStateProvider);
-  final onboardingState = ref.watch(onboardingProvider);
-  final isGuest = ref.watch(guestModeProvider);
+  final notifier = ref.watch(appRouterNotifierProvider);
 
   return GoRouter(
+    refreshListenable: notifier,
     initialLocation: '/splash',
     redirect: (context, state) {
+      final authState = ref.read(authStateProvider);
+      final onboardingState = ref.read(onboardingProvider);
+      final isGuest = ref.read(guestModeProvider);
+
       final currentSession = Supabase.instance.client.auth.currentSession;
       final AuthStatus status = authState.value?.status ?? 
           (currentSession != null ? AuthStatus.authenticated : AuthStatus.unauthenticated);
