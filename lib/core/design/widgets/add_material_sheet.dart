@@ -255,7 +255,12 @@ class _AddMaterialSheetState extends ConsumerState<AddMaterialSheet> {
                 badge: 'Markdown',
                 onTap: () {
                   Navigator.of(context).pop();
-                  context.push('/notes/create');
+                  context.push('/notes/create', extra: {
+                    'folderId': _selectedFolderId,
+                    'subjectId': _selectedSubjectId,
+                    'workspaceId': widget.workspaceId,
+                    'academicPeriodId': widget.academicPeriodId,
+                  });
                 },
               ),
               const SizedBox(height: AppSpacing.sm),

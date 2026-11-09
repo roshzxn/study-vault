@@ -105,16 +105,20 @@ class NoteRepository {
     required String title,
     required String content,
     String? folderId,
+    String? subjectId,
+    String? workspaceId,
+    String? academicPeriodId,
+    String? userId,
   }) async {
     final client = _supabase;
     final user = client?.auth.currentUser;
-    final userId = user?.id ?? 'guest';
+    final effectiveUserId = userId ?? user?.id ?? 'guest';
     final noteId = const Uuid().v4();
     final now = DateTime.now().toIso8601String();
 
     final noteData = {
       'id': noteId,
-      'user_id': userId,
+      'user_id': effectiveUserId,
       'folder_id': folderId,
       'title': title,
       'content': content,
@@ -125,6 +129,57 @@ class NoteRepository {
 
     final db = await _localDb.database;
     await db.insert('notes', noteData);
+
+    // Also mirror into materials table for unified personal vault
+    try {
+      String? effectiveSubjectId = subjectId;
+      String? effectiveWorkspaceId = workspaceId;
+      String? effectivePeriodId = academicPeriodId;
+
+      if (folderId != null && (effectiveSubjectId == null || effectiveWorkspaceId == null)) {
+        final folderRows = await db.query('folders', where: 'id = ?', whereArgs: [folderId], limit: 1);
+        if (folderRows.isNotEmpty) {
+          final f = folderRows.first;
+          effectiveSubjectId ??= f['subject_id'] as String?;
+          effectiveWorkspaceId ??= f['workspace_id'] as String?;
+          effectivePeriodId ??= f['academic_period_id'] as String?;
+        }
+      }
+
+      final cleanTitle = title.trim().isEmpty ? 'Untitled Note' : title.trim();
+      final previewDesc = content.trim().length > 150
+          ? '${content.trim().substring(0, 150)}...'
+          : content.trim();
+
+      await db.insert(
+        'materials',
+        {
+          'id': noteId,
+          'user_id': effectiveUserId,
+          'workspace_id': effectiveWorkspaceId,
+          'academic_period_id': effectivePeriodId,
+          'subject_id': effectiveSubjectId,
+          'folder_id': folderId,
+          'title': cleanTitle,
+          'description': previewDesc,
+          'original_file_name': '$cleanTitle.md',
+          'type': 'note',
+          'content': content,
+          'mime_type': 'text/markdown',
+          'file_size': content.length,
+          'source': 'Note',
+          'is_favorite': 0,
+          'is_archived': 0,
+          'is_inbox': (effectiveSubjectId == null && folderId == null) ? 1 : 0,
+          'created_at': now,
+          'updated_at': now,
+          'sync_status': user != null ? 'pending' : 'synced',
+        },
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    } catch (e) {
+      debugPrint('NoteRepository: mirror to materials note: $e');
+    }
 
     if (client != null && user != null && await _connectivity.checkStatus() == NetworkStatus.online) {
       try {
@@ -148,6 +203,26 @@ class NoteRepository {
 
     await db.update('notes', updates, where: 'id = ?', whereArgs: [id]);
 
+    // Mirror update into materials table
+    try {
+      final user = _supabase?.auth.currentUser;
+      final matUpdates = <String, dynamic>{
+        'updated_at': DateTime.now().toIso8601String(),
+        'sync_status': user != null ? 'pending' : 'synced',
+      };
+      if (title != null) matUpdates['title'] = title.trim().isEmpty ? 'Untitled Note' : title.trim();
+      if (content != null) {
+        matUpdates['content'] = content;
+        matUpdates['file_size'] = content.length;
+        matUpdates['description'] = content.trim().length > 150
+            ? '${content.trim().substring(0, 150)}...'
+            : content.trim();
+      }
+      await db.update('materials', matUpdates, where: 'id = ?', whereArgs: [id]);
+    } catch (e) {
+      debugPrint('NoteRepository: mirror update to materials error: $e');
+    }
+
     final client = _supabase;
     final user = client?.auth.currentUser;
     if (client != null && user != null && await _connectivity.checkStatus() == NetworkStatus.online) {
@@ -163,6 +238,14 @@ class NoteRepository {
   Future<void> deleteNote(String id) async {
     final db = await _localDb.database;
     await db.delete('notes', where: 'id = ?', whereArgs: [id]);
+
+    // Mirror delete in materials table
+    try {
+      await db.delete('materials', where: 'id = ?', whereArgs: [id]);
+      await db.delete('material_labels', where: 'material_id = ?', whereArgs: [id]);
+    } catch (e) {
+      debugPrint('NoteRepository: mirror delete to materials error: $e');
+    }
 
     final client = _supabase;
     final user = client?.auth.currentUser;

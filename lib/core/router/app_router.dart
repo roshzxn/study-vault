@@ -177,7 +177,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/scan', builder: (context, state) => const ScanScreen()),
       GoRoute(path: '/scan/review', builder: (context, state) => const OCRReviewScreen()),
       GoRoute(path: '/folder/:id', builder: (context, state) => FolderDetailsScreen(id: state.pathParameters['id']!)),
-      GoRoute(path: '/notes/create', builder: (context, state) => const CreateNoteScreen()),
+      GoRoute(
+        path: '/notes/create',
+        builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>?;
+          return CreateNoteScreen(
+            initialFolderId: extra?['folderId'] as String?,
+            initialSubjectId: extra?['subjectId'] as String?,
+            initialWorkspaceId: extra?['workspaceId'] as String?,
+            initialPeriodId: extra?['academicPeriodId'] as String?,
+          );
+        },
+      ),
       GoRoute(path: '/notes/:id', builder: (context, state) => NoteViewerScreen(id: state.pathParameters['id']!)),
       GoRoute(
         path: '/files/:id',

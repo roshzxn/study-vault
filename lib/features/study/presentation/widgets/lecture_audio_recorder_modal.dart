@@ -1,12 +1,16 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sqflite/sqflite.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:study_vault/core/ai/ai_models.dart';
 import 'package:study_vault/core/database/local_db_service.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
 import 'package:study_vault/core/providers/ai_providers.dart';
 import 'package:study_vault/core/services/speech_service.dart';
+import 'package:study_vault/features/vault/presentation/providers/vault_provider.dart';
+import 'package:study_vault/features/dashboard/presentation/providers/dashboard_provider.dart';
+import 'package:study_vault/features/vault/presentation/providers/subject_vault_provider.dart';
 
 /// Lecture & Audio Study Note Recorder Modal
 ///
@@ -186,22 +190,70 @@ Generate a structured study guide with:
   Future<void> _saveToVault() async {
     if (_generatedNotes.isEmpty) return;
 
-    final title = 'Lecture Notes • ${widget.subjectName ?? 'Recorded'}';
+    final subjectPart = (widget.subjectName != null && widget.subjectName!.trim().isNotEmpty)
+        ? widget.subjectName!.trim()
+        : 'Recorded';
+    final title = 'Lecture Notes • $subjectPart';
     final id = 'lecture_${DateTime.now().millisecondsSinceEpoch}';
 
     final now = DateTime.now().toIso8601String();
     final user = Supabase.instance.client.auth.currentUser;
     final userId = user?.id ?? 'guest';
-    await LocalDbService.instance.saveMaterial({
-      'id': id,
-      'title': title,
-      'user_id': userId,
-      'subject_id': widget.subjectId ?? '',
-      'content': _generatedNotes,
-      'type': 'markdown',
-      'created_at': now,
-      'updated_at': now,
-    });
+    final effectiveSubjectId = (widget.subjectId != null && widget.subjectId!.trim().isNotEmpty)
+        ? widget.subjectId!.trim()
+        : null;
+
+    final previewDesc = _generatedNotes.trim().length > 150
+        ? '${_generatedNotes.trim().substring(0, 150)}...'
+        : _generatedNotes.trim();
+
+    final db = await LocalDbService.instance.database;
+    await db.insert(
+      'materials',
+      {
+        'id': id,
+        'title': title,
+        'description': previewDesc,
+        'original_file_name': '$title.md',
+        'user_id': userId,
+        'subject_id': effectiveSubjectId,
+        'content': _generatedNotes,
+        'type': 'note',
+        'mime_type': 'text/markdown',
+        'file_size': _generatedNotes.length,
+        'source': 'Lecture Recording',
+        'is_favorite': 0,
+        'is_archived': 0,
+        'is_inbox': effectiveSubjectId == null ? 1 : 0,
+        'created_at': now,
+        'updated_at': now,
+        'sync_status': user != null ? 'pending' : 'synced',
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+
+    // Also mirror to legacy notes table
+    try {
+      await db.insert(
+        'notes',
+        {
+          'id': id,
+          'user_id': userId,
+          'title': title,
+          'content': _generatedNotes,
+          'created_at': now,
+          'updated_at': now,
+          'sync_status': user != null ? 'pending' : 'synced',
+        },
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    } catch (_) {}
+
+    ref.invalidate(vaultProvider);
+    ref.invalidate(dashboardProvider);
+    if (effectiveSubjectId != null) {
+      ref.invalidate(subjectVaultProvider(effectiveSubjectId));
+    }
 
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(

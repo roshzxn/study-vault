@@ -4,12 +4,25 @@ import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/providers/database_providers.dart';
 import '../../core/theme/app_colors.dart';
+import '../../features/dashboard/presentation/providers/dashboard_provider.dart';
+import '../../features/vault/presentation/providers/vault_provider.dart';
+import '../../features/vault/presentation/providers/subject_vault_provider.dart';
 import '../folders/presentation/providers/folders_provider.dart';
 import 'presentation/providers/notes_provider.dart';
 
 class CreateNoteScreen extends ConsumerStatefulWidget {
   final String? initialFolderId;
-  const CreateNoteScreen({super.key, this.initialFolderId});
+  final String? initialSubjectId;
+  final String? initialWorkspaceId;
+  final String? initialPeriodId;
+
+  const CreateNoteScreen({
+    super.key,
+    this.initialFolderId,
+    this.initialSubjectId,
+    this.initialWorkspaceId,
+    this.initialPeriodId,
+  });
 
   @override
   ConsumerState<CreateNoteScreen> createState() => _CreateNoteScreenState();
@@ -20,12 +33,14 @@ class _CreateNoteScreenState extends ConsumerState<CreateNoteScreen> with Single
   final _contentController = TextEditingController();
   late TabController _tabController;
   String? _selectedFolderId;
+  String? _selectedSubjectId;
   bool _isSaving = false;
 
   @override
   void initState() {
     super.initState();
     _selectedFolderId = widget.initialFolderId;
+    _selectedSubjectId = widget.initialSubjectId;
     _tabController = TabController(length: 2, vsync: this);
   }
 
@@ -53,13 +68,21 @@ class _CreateNoteScreenState extends ConsumerState<CreateNoteScreen> with Single
         title: title.isEmpty ? "Untitled Note" : title,
         content: content,
         folderId: _selectedFolderId,
+        subjectId: _selectedSubjectId,
+        workspaceId: widget.initialWorkspaceId,
+        academicPeriodId: widget.initialPeriodId,
       );
       ref.invalidate(allNotesProvider);
       ref.invalidate(foldersProvider);
+      ref.invalidate(vaultProvider);
+      ref.invalidate(dashboardProvider);
+      if (_selectedSubjectId != null) {
+        ref.invalidate(subjectVaultProvider(_selectedSubjectId!));
+      }
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Note saved successfully!")),
+          const SnackBar(content: Text("Note saved successfully to Study Vault!")),
         );
         Navigator.pop(context);
       }
