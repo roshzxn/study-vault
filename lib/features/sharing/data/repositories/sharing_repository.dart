@@ -1,7 +1,10 @@
+import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
 import 'package:study_vault/core/database/local_db_service.dart';
 import 'package:study_vault/core/services/connectivity_service.dart';
+import 'package:study_vault/features/import/data/services/import_storage_service.dart';
 import 'package:study_vault/features/vault/data/repositories/vault_repository.dart';
 import 'package:study_vault/features/vault/domain/models/models.dart';
 import '../../domain/models/models.dart';
@@ -413,6 +416,26 @@ class SharingRepository {
     final sourceString = 'Shared by @${share.ownerUsername?.replaceAll('@', '') ?? "scholar"}';
     final descriptionString = 'Copied from @${share.ownerUsername?.replaceAll('@', '') ?? "scholar"} • Original: ${share.resourceTitle}';
 
+    String? copiedFilePath = original.filePath;
+    String? copiedStoragePath = original.storagePath;
+
+    if (original.filePath != null && original.filePath!.isNotEmpty) {
+      final origFile = File(original.filePath!);
+      if (origFile.existsSync()) {
+        try {
+          final storageService = ImportStorageService();
+          final copied = await storageService.copyToMaterialsStorage(
+            sourceFile: origFile,
+            targetFileName: original.originalFileName ?? p.basename(original.filePath!),
+          );
+          copiedFilePath = copied.path;
+          copiedStoragePath = copied.path;
+        } catch (e) {
+          debugPrint('saveCopyToVault: local file clone fallback: $e');
+        }
+      }
+    }
+
     final copyMaterial = await _vaultRepo.createMaterial(
       userId: currentUserId,
       workspaceId: workspaceId,
@@ -424,8 +447,8 @@ class SharingRepository {
       originalFileName: original.originalFileName,
       type: original.type,
       content: original.content,
-      filePath: original.filePath,
-      storagePath: original.storagePath,
+      filePath: copiedFilePath,
+      storagePath: copiedStoragePath,
       mimeType: original.mimeType,
       fileSize: original.fileSize,
       remoteUrl: original.remoteUrl,

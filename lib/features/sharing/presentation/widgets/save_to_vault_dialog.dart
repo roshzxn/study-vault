@@ -4,6 +4,8 @@ import 'package:study_vault/core/design/tokens/tokens.dart';
 import 'package:study_vault/core/design/widgets/widgets.dart';
 import 'package:study_vault/features/academic/presentation/providers/academic_workspace_provider.dart';
 import 'package:study_vault/features/auth/presentation/providers/auth_provider.dart';
+import 'package:study_vault/features/dashboard/presentation/providers/dashboard_provider.dart';
+import 'package:study_vault/features/vault/presentation/providers/subject_vault_provider.dart';
 import 'package:study_vault/features/vault/presentation/providers/vault_provider.dart';
 import '../providers/sharing_providers.dart';
 import '../../domain/models/models.dart';
@@ -77,8 +79,12 @@ class _SaveToVaultDialogState extends ConsumerState<SaveToVaultDialog> {
         labelIds: _selectedLabelIds,
       );
 
-      // Refresh personal vault
+      // Refresh personal vault and dashboard
       ref.read(vaultProvider.notifier).loadData();
+      ref.invalidate(dashboardProvider);
+      if (_selectedSubjectId != null) {
+        ref.invalidate(subjectVaultProvider(_selectedSubjectId!));
+      }
 
       if (mounted) {
         Navigator.pop(context, true);
