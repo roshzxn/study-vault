@@ -575,9 +575,7 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
               Positioned(
                 left: 0,
                 right: 0,
-                bottom: AppBreakpoints.isMobile(context)
-                    ? MediaQuery.of(context).padding.bottom + 88.0
-                    : AppSpacing.md,
+                bottom: AppSpacing.md,
                 child: BulkActionBar(
                   selectedCount: state.selectedCount,
                   isAllSelected: state.isAllSelected,

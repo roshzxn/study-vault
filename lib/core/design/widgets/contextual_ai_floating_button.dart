@@ -3,10 +3,10 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
 
-/// Custom FAB location ensuring buttons float safely above the floating glass bottom navigation bar.
+/// Custom FAB location ensuring buttons float safely above the bottom navigation bar.
 class FloatingAboveNavLocation extends FloatingActionButtonLocation {
   final double bottomClearance;
-  const FloatingAboveNavLocation({this.bottomClearance = 124.0});
+  const FloatingAboveNavLocation({this.bottomClearance = 16.0});
 
   @override
   Offset getOffset(ScaffoldPrelayoutGeometry scaffoldGeometry) {

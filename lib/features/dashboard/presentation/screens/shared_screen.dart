@@ -226,7 +226,7 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
     return RefreshIndicator(
       onRefresh: () => ref.read(sharedWithMeProvider.notifier).loadItems(),
       child: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 120),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 24),
         itemCount: state.items.length,
         separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
         itemBuilder: (ctx, index) {
@@ -370,7 +370,7 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
     return RefreshIndicator(
       onRefresh: () => ref.read(sharedByMeProvider.notifier).loadItems(),
       child: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 120),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 24),
         itemCount: state.items.length,
         separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
         itemBuilder: (ctx, index) {
@@ -592,7 +592,7 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
               : RefreshIndicator(
                   onRefresh: () => ref.read(studyGroupsProvider.notifier).loadGroups(),
                   child: ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 120),
+                    padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 24),
                     itemCount: groupsState.groups.length,
                     separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
                     itemBuilder: (ctx, index) {
@@ -693,7 +693,7 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
               : RefreshIndicator(
                   onRefresh: () => ref.read(studyPacksProvider.notifier).loadPacks(),
                   child: ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 120),
+                    padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 24),
                     itemCount: packsState.packs.length,
                     separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
                     itemBuilder: (ctx, index) {

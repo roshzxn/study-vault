@@ -166,6 +166,7 @@ class PrivacyCenterScreen extends ConsumerWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => _handleExportData(context, ref),
           ),
+          const SizedBox(height: 32),
         ],
       ),
     );

@@ -50,44 +50,34 @@ class AppScaffold extends StatelessWidget {
     }
 
     if (isMobile && hasNav) {
-      final bottomPadding = MediaQuery.of(context).padding.bottom;
       final isKeyboardOpen = MediaQuery.of(context).viewInsets.bottom > 0;
       final screenWidth = MediaQuery.of(context).size.width;
       final isNarrow = screenWidth < 360;
-      final horizontalMargin = isNarrow ? 12.0 : 18.0;
-      final floatingBottomMargin = bottomPadding > 0 ? bottomPadding + 8.0 : 20.0;
+      final horizontalMargin = isNarrow ? 12.0 : 16.0;
       const navBarHeight = 68.0;
 
       return Scaffold(
         backgroundColor: backgroundColor ?? AppColors.background,
         appBar: topBar,
-        body: Stack(
-          fit: StackFit.expand,
-          children: [
-            // 1. Page Content fills the entire viewport
-            Positioned.fill(
-              child: body,
-            ),
-
-            // 2. Floating Action Button positioned safely above the floating navigation bar
-            if (floatingActionButton != null && !isKeyboardOpen)
-              Positioned(
-                right: 20.0,
-                bottom: navBarHeight + floatingBottomMargin + 14.0,
-                child: floatingActionButton!,
-              ),
-
-            // 3. True Floating Bottom Navigation Bar (floats above page content, centered with max width)
-            if (!isKeyboardOpen)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: floatingBottomMargin,
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 480),
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: horizontalMargin),
+        body: body,
+        floatingActionButton: floatingActionButton,
+        bottomNavigationBar: !isKeyboardOpen
+            ? SafeArea(
+                top: false,
+                left: false,
+                right: false,
+                child: Padding(
+                  padding: EdgeInsets.only(
+                    left: horizontalMargin,
+                    right: horizontalMargin,
+                    bottom: 12.0,
+                  ),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        maxWidth: 480,
+                        maxHeight: navBarHeight,
+                      ),
                       child: customBottomBar ??
                           AppBottomNavigation(
                             currentIndex: navigationIndex!,
@@ -98,9 +88,8 @@ class AppScaffold extends StatelessWidget {
                     ),
                   ),
                 ),
-              ),
-          ],
-        ),
+              )
+            : null,
       );
     }
 
