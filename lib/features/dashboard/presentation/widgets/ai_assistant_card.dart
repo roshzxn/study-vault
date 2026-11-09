@@ -74,6 +74,8 @@ class AIAssistantCard extends StatelessWidget {
                         color: AppColors.textPrimary,
                         fontSize: 15,
                       ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                     Text(
                       'Context-aware answers, note summaries, and exam flashcards',

@@ -145,11 +145,14 @@ class _DailyDueCardsSectionState extends State<DailyDueCardsSection> {
               children: [
                 Row(
                   children: [
-                    Text(
-                      'Daily Spaced Drill',
-                      style: AppTypography.title.copyWith(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
+                    Flexible(
+                      child: Text(
+                        'Daily Spaced Drill',
+                        style: AppTypography.title.copyWith(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                     const SizedBox(width: 8),

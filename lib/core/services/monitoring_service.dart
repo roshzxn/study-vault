@@ -37,6 +37,8 @@ class CrashMonitoringService {
       );
       if (originalOnError != null) {
         originalOnError(details);
+      } else if (kDebugMode) {
+        FlutterError.presentError(details);
       }
     };
 

@@ -241,7 +241,7 @@ class DashboardAcademicHeader extends ConsumerWidget {
             // Top AI Navigation Button (Responsive for narrow mobile screens)
             Builder(
               builder: (ctx) {
-                final isNarrow = MediaQuery.of(ctx).size.width < 380;
+                final isNarrow = MediaQuery.of(ctx).size.width < 420;
                 return Material(
                   color: Colors.transparent,
                   child: InkWell(
@@ -301,6 +301,8 @@ class DashboardAcademicHeader extends ConsumerWidget {
             // Notification Button
             IconButton(
               tooltip: 'Notifications',
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 38, minHeight: 38),
               onPressed: () => context.push('/shared'),
               icon: Stack(
                 clipBehavior: Clip.none,
@@ -501,12 +503,15 @@ class DashboardAcademicHeader extends ConsumerWidget {
                 label: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      state.activeWorkspace?.name ?? 'Workspace',
-                      style: AppTypography.caption.copyWith(
-                        color: AppColors.textPrimary,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 12,
+                    Flexible(
+                      child: Text(
+                        state.activeWorkspace?.name ?? 'Workspace',
+                        style: AppTypography.caption.copyWith(
+                          color: AppColors.textPrimary,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 12,
+                        ),
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                     const SizedBox(width: 4),
@@ -542,14 +547,17 @@ class DashboardAcademicHeader extends ConsumerWidget {
                 label: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      state.selectedPeriodName,
-                      style: AppTypography.caption.copyWith(
-                        color: state.isViewingHistoricalPeriod
-                            ? AppColors.warning
-                            : AppColors.textPrimary,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 12,
+                    Flexible(
+                      child: Text(
+                        state.selectedPeriodName,
+                        style: AppTypography.caption.copyWith(
+                          color: state.isViewingHistoricalPeriod
+                              ? AppColors.warning
+                              : AppColors.textPrimary,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 12,
+                        ),
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                     const SizedBox(width: 4),
