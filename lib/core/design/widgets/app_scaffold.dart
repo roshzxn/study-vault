@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../tokens/tokens.dart';
 import 'app_bottom_navigation.dart';
+import 'logout_dialog.dart';
 
 /// Responsive scaffold supporting adaptive navigation:
 /// - Bottom bar on mobile (< 600px)
@@ -279,6 +280,36 @@ class AppScaffold extends StatelessWidget {
                       },
                     ),
                   ),
+
+                  // Bottom Log Out Action in Desktop Sidebar & Tablet Rail
+                  Padding(
+                    padding: const EdgeInsets.all(AppSpacing.sm),
+                    child: isDesktop
+                        ? SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: AppColors.destructive,
+                                side: BorderSide(
+                                  color: AppColors.destructive.withValues(alpha: 0.5),
+                                ),
+                                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+                                shape: const RoundedRectangleBorder(borderRadius: AppRadius.button),
+                              ),
+                              onPressed: () => LogoutConfirmationDialog.show(context),
+                              icon: const Icon(Icons.logout_rounded, size: 16),
+                              label: const Text(
+                                'Log Out',
+                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                              ),
+                            ),
+                          )
+                        : IconButton(
+                            icon: const Icon(Icons.logout_rounded, color: AppColors.destructive),
+                            tooltip: 'Log Out',
+                            onPressed: () => LogoutConfirmationDialog.show(context),
+                          ),
+                  ),
                 ],
               ),
             ),
@@ -434,6 +465,11 @@ class AppScaffold extends StatelessWidget {
                               ),
                               const SizedBox(width: AppSpacing.sm),
                             ],
+                            IconButton(
+                              icon: const Icon(Icons.logout_rounded, color: AppColors.destructive, size: 20),
+                              tooltip: 'Log Out of Study Vault',
+                              onPressed: () => LogoutConfirmationDialog.show(context),
+                            ),
                           ],
                         ),
                       ),

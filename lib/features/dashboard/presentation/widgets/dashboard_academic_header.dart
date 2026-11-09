@@ -3,10 +3,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
+import 'package:study_vault/core/design/widgets/widgets.dart';
 import 'package:study_vault/features/dashboard/presentation/providers/dashboard_state.dart';
 import 'package:study_vault/features/sync/presentation/providers/sync_provider.dart';
 import 'package:study_vault/features/sharing/presentation/providers/sharing_providers.dart';
+import 'package:study_vault/features/sharing/presentation/widgets/qr_discovery_modal.dart';
 import 'package:study_vault/features/profile/presentation/providers/profile_provider.dart';
+import 'package:study_vault/features/auth/presentation/providers/auth_provider.dart';
 import 'period_selector_sheet.dart';
 
 /// Clean academic header displaying greeting, academic identity, avatar, notifications, sync status, and period picker.
@@ -129,6 +132,9 @@ class DashboardAcademicHeader extends ConsumerWidget {
 
     final fullName = state.userFullName ?? profile?['full_name'] ?? 'Scholar';
     final initial = fullName.trim().isNotEmpty ? fullName.trim()[0].toUpperCase() : 'S';
+    final studentProfile = ref.watch(currentStudentProfileProvider).valueOrNull;
+    final currentUser = ref.watch(authRepositoryProvider).getCurrentUser();
+    final usernameOrEmail = studentProfile?.displayUsername ?? currentUser?.email ?? (currentUser == null ? 'Guest Scholar' : 'Active Account');
 
     // Cloud sync status details
     final String syncLabel;
@@ -340,36 +346,131 @@ class DashboardAcademicHeader extends ConsumerWidget {
 
             const SizedBox(width: 4),
 
-            // Profile Avatar Button
-            Material(
-              color: Colors.transparent,
-              shape: const CircleBorder(),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: () => context.push('/profile'),
-                child: Ink(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [AppColors.primary, Color(0xFF4F46E5)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: AppColors.primaryLight.withValues(alpha: 0.5),
-                      width: 1.5,
-                    ),
-                  ),
-                  child: Center(
-                    child: Text(
-                      initial,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
+            // Profile Avatar with Quick Session Menu
+            PopupMenuButton<String>(
+              tooltip: 'Account & Session',
+              color: AppColors.surface,
+              elevation: 8,
+              shape: const RoundedRectangleBorder(
+                borderRadius: AppRadius.card,
+                side: BorderSide(color: AppColors.borderSubtle),
+              ),
+              offset: const Offset(0, 48),
+              onSelected: (val) {
+                switch (val) {
+                  case 'profile':
+                    context.push('/profile');
+                    break;
+                  case 'settings':
+                    context.push('/settings');
+                    break;
+                  case 'qr':
+                    QrDiscoveryModal.show(context);
+                    break;
+                  case 'logout':
+                    LogoutConfirmationDialog.show(context);
+                    break;
+                }
+              },
+              itemBuilder: (ctx) => [
+                PopupMenuItem(
+                  enabled: false,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        fullName,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
+                          color: AppColors.textPrimary,
+                        ),
+                        overflow: TextOverflow.ellipsis,
                       ),
+                      Text(
+                        usernameOrEmail,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: AppColors.textSecondary,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+                const PopupMenuDivider(),
+                const PopupMenuItem(
+                  value: 'profile',
+                  child: Row(
+                    children: [
+                      Icon(Icons.person_outline_rounded, size: 18, color: AppColors.textPrimary),
+                      SizedBox(width: 10),
+                      Text('View Profile', style: TextStyle(fontSize: 13)),
+                    ],
+                  ),
+                ),
+                const PopupMenuItem(
+                  value: 'settings',
+                  child: Row(
+                    children: [
+                      Icon(Icons.settings_outlined, size: 18, color: AppColors.textPrimary),
+                      SizedBox(width: 10),
+                      Text('Account Settings', style: TextStyle(fontSize: 13)),
+                    ],
+                  ),
+                ),
+                const PopupMenuItem(
+                  value: 'qr',
+                  child: Row(
+                    children: [
+                      Icon(Icons.qr_code_rounded, size: 18, color: AppColors.textPrimary),
+                      SizedBox(width: 10),
+                      Text('My QR Card', style: TextStyle(fontSize: 13)),
+                    ],
+                  ),
+                ),
+                const PopupMenuDivider(),
+                const PopupMenuItem(
+                  value: 'logout',
+                  child: Row(
+                    children: [
+                      Icon(Icons.logout_rounded, size: 18, color: AppColors.destructive),
+                      SizedBox(width: 10),
+                      Text(
+                        'Log Out',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.destructive,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              child: Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [AppColors.primary, Color(0xFF4F46E5)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: AppColors.primaryLight.withValues(alpha: 0.5),
+                    width: 1.5,
+                  ),
+                ),
+                child: Center(
+                  child: Text(
+                    initial,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
                     ),
                   ),
                 ),

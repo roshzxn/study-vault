@@ -310,12 +310,12 @@ class AuthController extends StateNotifier<AuthControllerState> {
     }
   }
 
-  Future<void> signOut() async {
+  Future<void> signOut({bool clearLocalCache = false}) async {
     state = state.copyWith(status: AuthStatus.loading);
     try {
       final currentUser = _repository.getCurrentUser();
       final userId = currentUser?.id ?? state.userId;
-      if (userId != null && userId.isNotEmpty) {
+      if (clearLocalCache && userId != null && userId.isNotEmpty) {
         try {
           await LocalDbService.instance.clearUserData(userId);
         } catch (e) {
@@ -330,6 +330,7 @@ class AuthController extends StateNotifier<AuthControllerState> {
     } catch (e) {
       debugPrint('Auth repo signOut note: $e');
     }
+    _ref?.read(guestModeProvider.notifier).state = false;
     state = const AuthControllerState(status: AuthStatus.unauthenticated);
   }
 

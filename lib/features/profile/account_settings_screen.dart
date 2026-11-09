@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
+import 'package:study_vault/core/design/widgets/widgets.dart';
 import 'package:study_vault/core/database/local_db_service.dart';
 import 'package:study_vault/core/ai/ai_config.dart';
 import 'package:study_vault/features/auth/presentation/providers/auth_provider.dart';
@@ -108,6 +109,13 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
         title: const Text('Account & Preferences'),
         backgroundColor: AppColors.background,
         elevation: 0,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout_rounded, color: AppColors.destructive),
+            tooltip: 'Log Out',
+            onPressed: () => LogoutConfirmationDialog.show(context),
+          ),
+        ],
       ),
       body: Center(
         child: ConstrainedBox(
@@ -160,6 +168,20 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
                   subtitle: const Text('Zero telemetry, on-device SQLite encryption'),
                   trailing: const Icon(Icons.chevron_right, size: 20),
                   onTap: () => context.push('/privacy'),
+                ),
+                const Divider(height: 1, color: AppColors.borderSubtle),
+                ListTile(
+                  leading: _buildTileIcon(Icons.logout_rounded, AppColors.destructive),
+                  title: const Text(
+                    'Log Out of Study Vault',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.destructive),
+                  ),
+                  subtitle: Text(
+                    user != null ? 'Signed in as $email' : 'Active Offline Session',
+                    style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  ),
+                  trailing: const Icon(Icons.chevron_right, size: 20, color: AppColors.destructive),
+                  onTap: () => LogoutConfirmationDialog.show(context),
                 ),
               ]),
               const SizedBox(height: AppSpacing.lg),
@@ -381,6 +403,27 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
                   ],
                 ),
               ),
+              const SizedBox(height: AppSpacing.xl),
+
+              // Full-Width Sign Out Action Button
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.destructive,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: const RoundedRectangleBorder(borderRadius: AppRadius.button),
+                  ),
+                  onPressed: () => LogoutConfirmationDialog.show(context),
+                  icon: const Icon(Icons.logout_rounded),
+                  label: Text(
+                    user != null ? 'Log Out of Study Vault' : 'End Guest Session / Sign In',
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xxl),
             ],
           ),
         ),

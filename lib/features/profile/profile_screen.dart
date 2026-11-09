@@ -3,13 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
-import 'package:study_vault/core/database/local_db_service.dart';
+import 'package:study_vault/core/design/widgets/widgets.dart';
 import 'package:study_vault/features/profile/presentation/providers/profile_provider.dart';
 import 'package:study_vault/features/sharing/presentation/widgets/qr_discovery_modal.dart';
 import 'package:study_vault/features/sharing/presentation/screens/privacy_sharing_settings_screen.dart';
 import 'package:study_vault/features/sharing/presentation/providers/sharing_providers.dart';
-import 'package:study_vault/features/auth/presentation/providers/auth_provider.dart';
-import 'package:study_vault/features/onboarding/presentation/providers/onboarding_provider.dart';
 import 'package:study_vault/features/academic/presentation/providers/academic_workspace_provider.dart';
 import 'package:study_vault/features/vault/presentation/providers/vault_provider.dart';
 import 'package:study_vault/features/sync/presentation/providers/sync_provider.dart';
@@ -116,6 +114,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             tooltip: 'Account Settings',
             onPressed: () => context.push('/settings'),
           ),
+          IconButton(
+            icon: const Icon(Icons.logout_rounded, color: AppColors.destructive),
+            tooltip: 'Log Out',
+            onPressed: () => LogoutConfirmationDialog.show(context),
+          ),
         ],
       ),
       body: profileAsync.when(
@@ -168,17 +171,44 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       Text(email, style: AppTypography.caption.copyWith(color: AppColors.textSecondary)),
                       const SizedBox(height: 12),
                       if (!_isEditing) ...[
-                        OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                          ),
-                          onPressed: () {
-                            _nameController.text = name;
-                            setState(() => _isEditing = true);
-                          },
-                          icon: const Icon(Icons.edit, size: 14),
-                          label: const Text('Edit Display Name', style: TextStyle(fontSize: 12)),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          alignment: WrapAlignment.center,
+                          children: [
+                            OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                              ),
+                              onPressed: () {
+                                _nameController.text = name;
+                                setState(() => _isEditing = true);
+                              },
+                              icon: const Icon(Icons.edit, size: 14),
+                              label: const Text('Edit Name', style: TextStyle(fontSize: 12)),
+                            ),
+                            OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                              ),
+                              onPressed: () => QrDiscoveryModal.show(context),
+                              icon: const Icon(Icons.qr_code_rounded, size: 14),
+                              label: const Text('QR Card', style: TextStyle(fontSize: 12)),
+                            ),
+                            OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: AppColors.destructive,
+                                side: BorderSide(color: AppColors.destructive.withValues(alpha: 0.6)),
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                              ),
+                              onPressed: () => LogoutConfirmationDialog.show(context),
+                              icon: const Icon(Icons.logout_rounded, size: 14),
+                              label: const Text('Log Out', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                            ),
+                          ],
                         ),
                       ] else ...[
                         Row(
@@ -487,52 +517,51 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
                 const SizedBox(height: AppSpacing.xl),
 
-                // 8. Log Out / Switch Account
+                // 8. Session & Account Management
+                _buildSectionHeader('SESSION & ACCOUNT'),
+                _buildCardGroup(
+                  children: [
+                    ListTile(
+                      leading: _buildTileIcon(Icons.manage_accounts_outlined, AppColors.primaryLight),
+                      title: const Text('Account Settings', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                      subtitle: Text(email, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                      trailing: const Icon(Icons.chevron_right, size: 20),
+                      onTap: () => context.push('/settings'),
+                    ),
+                    const Divider(height: 1, indent: 56),
+                    ListTile(
+                      leading: _buildTileIcon(Icons.logout_rounded, AppColors.destructive),
+                      title: const Text(
+                        'Log Out of Study Vault',
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.destructive),
+                      ),
+                      subtitle: const Text(
+                        'End your active session safely on this device',
+                        style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                      ),
+                      trailing: const Icon(Icons.chevron_right, size: 20, color: AppColors.destructive),
+                      onTap: () => LogoutConfirmationDialog.show(context),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.lg),
+
+                // Primary Log Out Button
                 SizedBox(
                   width: double.infinity,
-                  child: OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.destructive,
-                      side: const BorderSide(color: AppColors.destructive),
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.destructive,
+                      foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: const RoundedRectangleBorder(borderRadius: AppRadius.button),
                     ),
-                    onPressed: () async {
-                      final confirm = await showDialog<bool>(
-                        context: context,
-                        builder: (ctx) => AlertDialog(
-                          backgroundColor: AppColors.surface,
-                          shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-                          title: const Text('Log Out'),
-                          content: const Text(
-                            'Are you sure you want to log out? Your materials are safely saved in local storage and cloud sync.',
-                          ),
-                          actions: [
-                            TextButton(
-                              onPressed: () => Navigator.of(ctx).pop(false),
-                              child: const Text('Cancel'),
-                            ),
-                            FilledButton(
-                              style: FilledButton.styleFrom(backgroundColor: AppColors.destructive),
-                              onPressed: () => Navigator.of(ctx).pop(true),
-                              child: const Text('Log Out'),
-                            ),
-                          ],
-                        ),
-                      );
-                      if (confirm != true) return;
-
-                      if (user != null) {
-                        await LocalDbService.instance.clearUserData(user.id);
-                      }
-                      await ref.read(authControllerProvider.notifier).signOut();
-                      await ref.read(onboardingProvider.notifier).resetOnboarding();
-                      if (context.mounted) {
-                        context.go('/login');
-                      }
-                    },
+                    onPressed: () => LogoutConfirmationDialog.show(context),
                     icon: const Icon(Icons.logout_rounded),
-                    label: Text(user != null ? 'Log Out' : 'Switch / Sign In Account', style: const TextStyle(fontWeight: FontWeight.bold)),
+                    label: Text(
+                      user != null ? 'Log Out of Study Vault' : 'End Guest Session / Sign In',
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                    ),
                   ),
                 ),
               ],
