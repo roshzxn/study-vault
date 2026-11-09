@@ -10,9 +10,10 @@ import 'package:study_vault/core/database/local_db_service.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
 import 'package:study_vault/core/providers/ai_providers.dart';
 import 'package:study_vault/features/ai/presentation/providers/chat_provider.dart';
+import 'dart:convert';
 
-/// Clean academic message bubble supporting live streaming tokens,
-/// Markdown rendering, source citation navigation, and generation control.
+/// Professional AI Message Bubble.
+/// Implements rich academic rendering, grounding citations, and action-oriented footers.
 class StreamingMessageWidget extends ConsumerWidget {
   final ChatMessage message;
   final VoidCallback? onListen;
@@ -133,6 +134,63 @@ class StreamingMessageWidget extends ConsumerWidget {
     }
   }
 
+  Future<void> _generateStudyPlan(BuildContext context, WidgetRef ref) async {
+    final titleMatch = RegExp(r'^#+\s+(.+)$', multiLine: true).firstMatch(message.content);
+    final topic = titleMatch?.group(1)?.trim() ??
+        (message.sources?.isNotEmpty == true ? message.sources!.first.fileName : 'AI Study Topic');
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Designing your personalized study plan...'),
+        duration: Duration(seconds: 1),
+      ),
+    );
+
+    try {
+      final llm = ref.read(llmServiceProvider);
+      final planItems = await llm.generateExamMilestones(
+        subject: topic,
+        topics: [topic],
+        days: 7, // Default to 1 week
+        studyTime: '2 hours',
+        difficulty: 'medium',
+      );
+
+      if (planItems.isNotEmpty) {
+        final planId = 'plan_${DateTime.now().millisecondsSinceEpoch}';
+        await LocalDbService.instance.saveStudyPlan(
+          id: planId,
+          userId: 'guest',
+          title: 'Study Plan for $topic',
+          planData: jsonEncode(planItems),
+        );
+
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Study plan for "$topic" generated!'),
+              backgroundColor: AppColors.primary,
+              behavior: SnackBarBehavior.floating,
+              action: SnackBarAction(
+                label: 'View Plan',
+                textColor: Colors.white,
+                onPressed: () {
+                  context.push('/study/plans/$planId');
+                },
+              ),
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error generating study plan: $e')),
+        );
+      }
+    }
+  }
+
   void _openImageLightbox(BuildContext context, String path) {
     showDialog(
       context: context,
@@ -200,25 +258,25 @@ class StreamingMessageWidget extends ConsumerWidget {
         alignment: Alignment.centerRight,
         child: Container(
           constraints: BoxConstraints(
-            maxWidth: MediaQuery.of(context).size.width * 0.82,
+            maxWidth: MediaQuery.of(context).size.width * 0.8,
           ),
-          margin: const EdgeInsets.only(bottom: AppSpacing.md),
-          padding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 11,
-          ),
+          margin: const EdgeInsets.only(bottom: AppSpacing.md, right: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF27272A) : const Color(0xFFF4F4F5),
+            color: AppColors.aiBubbleUser,
             borderRadius: const BorderRadius.only(
               topLeft: Radius.circular(18),
               topRight: Radius.circular(18),
               bottomLeft: Radius.circular(18),
               bottomRight: Radius.circular(4),
             ),
-            border: Border.all(
-              color: isDark ? const Color(0xFF3F3F46) : const Color(0xFFE4E4E7),
-              width: 1.0,
-            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.2),
+                blurRadius: 4,
+                offset: const Offset(0, 2),
+              ),
+            ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.end,
@@ -235,7 +293,7 @@ class StreamingMessageWidget extends ConsumerWidget {
                         maxHeight: 180,
                         maxWidth: 240,
                       ),
-                      color: isDark ? Colors.black26 : Colors.black12,
+                      color: Colors.black26,
                       child: Stack(
                         alignment: Alignment.center,
                         children: [
@@ -251,12 +309,12 @@ class StreamingMessageWidget extends ConsumerWidget {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(Icons.image, size: 20, color: AppColors.primaryLight),
+                                  const Icon(Icons.image, size: 20, color: Colors.white),
                                   const SizedBox(width: 8),
                                   Flexible(
                                     child: Text(
                                       message.imagePath!.split(Platform.pathSeparator).last,
-                                      style: const TextStyle(fontSize: 12),
+                                      style: const TextStyle(color: Colors.white, fontSize: 12),
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
@@ -285,8 +343,8 @@ class StreamingMessageWidget extends ConsumerWidget {
               if (message.content.isNotEmpty)
                 Text(
                   message.content,
-                  style: TextStyle(
-                    color: isDark ? Colors.white : Colors.black87,
+                  style: const TextStyle(
+                    color: Colors.white,
                     fontSize: 15,
                     height: 1.45,
                     fontWeight: FontWeight.w400,
@@ -298,142 +356,135 @@ class StreamingMessageWidget extends ConsumerWidget {
       );
     }
 
-    // Assistant Message Layout (ChatGPT style with sparkle avatar)
+    // Assistant Message Layout (The "Hub" design)
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.lg),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            width: 30,
-            height: 30,
+            width: 32,
+            height: 32,
             margin: const EdgeInsets.only(top: 2, right: 12),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF18181B) : const Color(0xFFF4F4F5),
+              color: AppColors.surfaceVariant,
               shape: BoxShape.circle,
-              border: Border.all(
-                color: isDark ? const Color(0xFF27272A) : const Color(0xFFE4E4E7),
-                width: 1.0,
-              ),
+              border: Border.all(color: AppColors.border, width: 1.0),
             ),
             child: Icon(
               Icons.auto_awesome_rounded,
-              size: 15,
-              color: theme.colorScheme.primary,
+              size: 16,
+              color: AppColors.primaryLight,
             ),
           ),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (message.content.isEmpty && isPartial)
-                  _buildGeneratingPlaceholder(theme, isDark)
-                else
-                  _buildMarkdownContent(context, message.content, isStreaming: isPartial),
-
-                // Stop Generating button (discreet, during streaming)
-                if (isPartial && onStop != null) ...[
-                  const SizedBox(height: 8),
-                  TextButton.icon(
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      minimumSize: Size.zero,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      backgroundColor: AppColors.rose.withValues(alpha: 0.1),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                // The Message Bubble
+                Container(
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  decoration: BoxDecoration(
+                    color: AppColors.aiBubbleBot,
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(18),
+                      topRight: Radius.circular(18),
+                      bottomLeft: Radius.circular(18),
+                      bottomRight: Radius.circular(4),
                     ),
-                    icon: const Icon(Icons.stop_circle_outlined, size: 14, color: AppColors.rose),
-                    label: const Text(
-                      'Stop generating',
-                      style: TextStyle(fontSize: 12, color: AppColors.rose, fontWeight: FontWeight.bold),
-                    ),
-                    onPressed: onStop,
+                    border: Border.all(color: AppColors.borderSubtle, width: 1.0),
                   ),
-                ],
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (message.content.isEmpty && isPartial)
+                        _buildGeneratingPlaceholder(theme, isDark)
+                      else
+                        _buildMarkdownContent(context, message.content, isStreaming: isPartial),
 
-                // Source Citations
+                      // Stop Generating button
+                      if (isPartial && onStop != null) ...[
+                        const SizedBox(height: 8),
+                        TextButton.icon(
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            backgroundColor: AppColors.destructiveSubtle,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                          icon: const Icon(Icons.stop_circle_outlined, size: 14, color: AppColors.destructive),
+                          label: const Text(
+                            'Stop generating',
+                            style: TextStyle(fontSize: 12, color: AppColors.destructive, fontWeight: FontWeight.bold),
+                          ),
+                          onPressed: onStop,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+
+                // Grounding Sources (Placed below bubble for better readability)
                 if (message.sources != null && message.sources!.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  const Divider(height: 1, color: AppColors.border),
                   const SizedBox(height: 8),
                   _buildSourcesSection(context, message.sources!),
                 ],
 
-                // Action Bar
+                // Action Footer
                 if (!isPartial) ...[
-                  const SizedBox(height: 8),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.start,
                     children: [
-                      Expanded(
-                        child: SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
-                            children: [
-                              if (onListen != null)
-                                IconButton(
-                                  icon: const Icon(Icons.volume_up_outlined, size: 16),
-                                  color: AppColors.textSecondary,
-                                  tooltip: 'Read aloud',
-                                  onPressed: onListen,
-                                  constraints: const BoxConstraints(),
-                                  padding: const EdgeInsets.only(right: 12),
-                                ),
-                              IconButton(
-                                icon: const Icon(Icons.copy_outlined, size: 16),
-                                color: AppColors.textSecondary,
-                                tooltip: 'Copy response',
-                                onPressed: () {
-                                  Clipboard.setData(ClipboardData(text: message.content));
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('Copied response to clipboard'),
-                                      duration: Duration(seconds: 1),
-                                    ),
-                                  );
-                                },
-                                constraints: const BoxConstraints(),
-                                padding: const EdgeInsets.only(right: 12),
-                              ),
-                              IconButton(
-                                icon: const Icon(Icons.bookmark_add_outlined, size: 16),
-                                color: AppColors.emerald,
-                                tooltip: 'Save as Note',
-                                onPressed: () => _saveAsNote(context),
-                                constraints: const BoxConstraints(),
-                                padding: const EdgeInsets.only(right: 8),
-                              ),
-                              IconButton(
-                                icon: const Icon(Icons.style_outlined, size: 16),
-                                color: AppColors.amber,
-                                tooltip: 'Create Flashcards',
-                                onPressed: () => _createFlashcards(context, ref),
-                                constraints: const BoxConstraints(),
-                                padding: const EdgeInsets.only(right: 8),
-                              ),
-                              IconButton(
-                                icon: const Icon(Icons.quiz_outlined, size: 16),
-                                color: AppColors.cyan,
-                                tooltip: 'Practice Quiz',
-                                onPressed: () {
-                                  final titleMatch = RegExp(r'^#+\s+(.+)$', multiLine: true).firstMatch(message.content);
-                                  final topic = titleMatch?.group(1)?.trim() ??
-                                      (message.sources?.isNotEmpty == true ? message.sources!.first.fileName : 'AI Study Topic');
-                                  context.push('/study/quiz/${Uri.encodeComponent(topic)}');
-                                },
-                                constraints: const BoxConstraints(),
-                                padding: const EdgeInsets.only(right: 8),
-                              ),
-                            ],
-                          ),
-                        ),
+                      _buildActionButton(
+                        icon: Icons.volume_up_outlined,
+                        label: 'Listen',
+                        color: AppColors.textSecondary,
+                        onPressed: onListen,
                       ),
-                      if (message.content.contains('⚠️') && onRetry != null)
-                        TextButton.icon(
-                          icon: const Icon(Icons.refresh, size: 14),
-                          label: const Text('Retry', style: TextStyle(fontSize: 12)),
-                          onPressed: onRetry,
-                        ),
+                      _buildActionButton(
+                        icon: Icons.copy_outlined,
+                        label: 'Copy',
+                        color: AppColors.textSecondary,
+                        onPressed: () {
+                          Clipboard.setData(ClipboardData(text: message.content));
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Copied to clipboard'), duration: Duration(seconds: 1)),
+                          );
+                        },
+                      ),
+                      _buildActionButton(
+                        icon: Icons.bookmark_add_outlined,
+                        label: 'Save Note',
+                        color: AppColors.emerald,
+                        onPressed: () => _saveAsNote(context),
+                      ),
+                      _buildActionButton(
+                        icon: Icons.style_outlined,
+                        label: 'Flashcards',
+                        color: AppColors.amber,
+                        onPressed: () => _createFlashcards(context, ref),
+                      ),
+                      _buildActionButton(
+                        icon: Icons.calendar_month_outlined,
+                        label: 'Study Plan',
+                        color: AppColors.primary,
+                        onPressed: () => _generateStudyPlan(context, ref),
+                      ),
+                      _buildActionButton(
+                        icon: Icons.quiz_outlined,
+                        label: 'Quiz',
+                        color: AppColors.cyan,
+                        onPressed: () {
+                          final titleMatch = RegExp(r'^#+\s+(.+)$', multiLine: true).firstMatch(message.content);
+                          final topic = titleMatch?.group(1)?.trim() ??
+                              (message.sources?.isNotEmpty == true ? message.sources!.first.fileName : 'AI Study Topic');
+                          context.push('/study/quiz/${Uri.encodeComponent(topic)}');
+                        },
+                      ),
                     ],
                   ),
                 ],
@@ -445,48 +496,100 @@ class StreamingMessageWidget extends ConsumerWidget {
     );
   }
 
+  Widget _buildActionButton({
+    required IconData icon,
+    required String label,
+    required Color color,
+    required VoidCallback? onPressed,
+  }) {
+    if (onPressed == null) return const SizedBox.shrink();
+    return InkWell(
+      onTap: onPressed,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: color.withValues(alpha: 0.2)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 14, color: color),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: color),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildGeneratingPlaceholder(ThemeData theme, bool isDark) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8.0),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 7,
-            height: 7,
-            decoration: BoxDecoration(
-              color: theme.colorScheme.primary,
-              shape: BoxShape.circle,
-            ),
-          ),
-          const SizedBox(width: 5),
-          Container(
-            width: 7,
-            height: 7,
-            decoration: BoxDecoration(
-              color: theme.colorScheme.primary.withValues(alpha: 0.6),
-              shape: BoxShape.circle,
-            ),
-          ),
-          const SizedBox(width: 5),
-          Container(
-            width: 7,
-            height: 7,
-            decoration: BoxDecoration(
-              color: theme.colorScheme.primary.withValues(alpha: 0.3),
-              shape: BoxShape.circle,
-            ),
-          ),
-        ],
+      child: SizedBox(
+        height: 24,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: List.generate(3, (index) {
+            return TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0.0, end: 1.0),
+              duration: Duration(milliseconds: 600 + (index * 200)),
+              curve: Curves.easeInOut,
+              builder: (context, value, child) {
+                return Container(
+                  width: 7,
+                  height: 7,
+                  margin: const EdgeInsets.symmetric(horizontal: 3),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.primary.withValues(
+                      alpha: 0.3 + (value * 0.7),
+                    ),
+                    shape: BoxShape.circle,
+                  ),
+                );
+              },
+              onEnd: () {}, 
+            );
+          }),
+        ),
       ),
     );
   }
 
   Widget _buildMarkdownContent(BuildContext context, String content, {bool isStreaming = false}) {
-    final displayContent = isStreaming ? '$content ▎' : content;
+    // Pre-process content to turn [1], [2] into clickable markdown links [1](citation:1)
+    String processedContent = content;
+    if (message.sources != null && message.sources!.isNotEmpty) {
+      for (var i = 0; i < message.sources!.length; i++) {
+        final pattern = ' \\[\\${i + 1}\\]';
+        processedContent = processedContent.replaceAll(pattern, ' [${i + 1}](citation:${i + 1})');
+      }
+    }
+
+    final displayContent = isStreaming ? '$processedContent ▎' : processedContent;
     return MarkdownBody(
       data: displayContent,
       selectable: true,
+      onTapLink: (text, url, opensApp) {
+        if (url != null && url.startsWith('citation:')) {
+          final index = int.tryParse(url.replaceFirst('citation:', ''));
+          if (index != null && index > 0 && index <= (message.sources?.length ?? 0)) {
+            final source = message.sources![index - 1];
+            if (onOpenSource != null) {
+              onOpenSource!(source);
+            } else {
+              _showSourceDetail(context, source);
+            }
+          }
+          
+        }
+        
+      },
       styleSheet: MarkdownStyleSheet(
         p: const TextStyle(
           color: AppColors.textPrimary,

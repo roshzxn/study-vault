@@ -2,6 +2,9 @@ import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
 import 'package:study_vault/core/database/local_db_service.dart';
+import 'package:study_vault/core/error/error_handler.dart';
+import 'package:study_vault/core/error/failures.dart';
+import 'package:study_vault/core/error/result.dart';
 import 'package:study_vault/features/sync/data/repositories/outbox_repository.dart';
 import 'package:study_vault/features/sync/domain/models/outbox_operation.dart';
 import '../../domain/models/models.dart';
@@ -24,10 +27,10 @@ class VaultRepository {
   // ===========================================================================
 
   /// Seeds standard default academic labels for the user if none exist.
-  Future<void> ensureInitialized({
+  Future<Result<void>> ensureInitialized({
     required String userId,
     String? workspaceId,
-  }) async {
+  }) => ErrorHandler.run(() async {
     final db = await _localDb.database;
 
     final existing = await db.query(
@@ -65,17 +68,17 @@ class VaultRepository {
       }
       await batch.commit(noResult: true);
     }
-  }
+  }, errorMapper: (e) => CacheFailure('Failed to initialize labels', originalError: e));
 
   // ===========================================================================
   // 2. LABELS CRUD
   // ===========================================================================
 
   /// Fetches all available labels for the user.
-  Future<List<VaultLabel>> getLabels({
+  Future<Result<List<VaultLabel>>> getLabels({
     required String userId,
     String? workspaceId,
-  }) async {
+  }) => ErrorHandler.run(() async {
     final db = await _localDb.database;
     String where = 'user_id = ? AND deleted_at IS NULL';
     List<dynamic> whereArgs = [userId];
@@ -93,15 +96,15 @@ class VaultRepository {
     );
 
     return rows.map((r) => VaultLabel.fromMap(r)).toList();
-  }
+  }, errorMapper: (e) => CacheFailure('Failed to fetch labels', originalError: e));
 
   /// Creates a new custom label.
-  Future<VaultLabel> createLabel({
+  Future<Result<VaultLabel>> createLabel({
     required String userId,
     required String name,
     String? colorHex,
     String? workspaceId,
-  }) async {
+  }) => ErrorHandler.run(() async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) {
       throw ArgumentError('Label name cannot be empty.');
@@ -130,10 +133,10 @@ class VaultRepository {
     );
 
     return label;
-  }
+  }, errorMapper: (e) => e is ArgumentError ? ValidationFailure(e.message) : CacheFailure('Failed to create label', originalError: e));
 
   /// Renames an existing label.
-  Future<void> renameLabel(String labelId, String newName) async {
+  Future<Result<void>> renameLabel(String labelId, String newName) => ErrorHandler.run(() async {
     final trimmed = newName.trim();
     if (trimmed.isEmpty) {
       throw ArgumentError('Label name cannot be empty.');
@@ -162,10 +165,10 @@ class VaultRepository {
         payload: Map<String, dynamic>.from(row.first),
       );
     }
-  }
+  }, errorMapper: (e) => e is ArgumentError ? ValidationFailure(e.message) : CacheFailure('Failed to rename label', originalError: e));
 
   /// Deletes a label without affecting underlying materials.
-  Future<void> deleteLabel(String labelId) async {
+  Future<Result<void>> deleteLabel(String labelId) => ErrorHandler.run(() async {
     final db = await _localDb.database;
     final now = DateTime.now().toIso8601String();
     final row = await db.query('labels', where: 'id = ?', whereArgs: [labelId]);
@@ -192,10 +195,10 @@ class VaultRepository {
       entityId: labelId,
       operation: OutboxOperationType.delete,
     );
-  }
+  }, errorMapper: (e) => CacheFailure('Failed to delete label', originalError: e));
 
   /// Fetches all labels attached to a specific material.
-  Future<List<VaultLabel>> getMaterialLabels(String materialId) async {
+  Future<Result<List<VaultLabel>>> getMaterialLabels(String materialId) => ErrorHandler.run(() async {
     final db = await _localDb.database;
     final rows = await db.rawQuery('''
       SELECT l.* FROM labels l
@@ -205,10 +208,10 @@ class VaultRepository {
     ''', [materialId]);
 
     return rows.map((r) => VaultLabel.fromMap(r)).toList();
-  }
+  }, errorMapper: (e) => CacheFailure('Failed to fetch material labels', originalError: e));
 
   /// Sets all labels for a material in a single transaction.
-  Future<void> setMaterialLabels(String materialId, List<String> labelIds) async {
+  Future<Result<void>> setMaterialLabels(String materialId, List<String> labelIds) => ErrorHandler.run(() async {
     final db = await _localDb.database;
     final now = DateTime.now().toIso8601String();
 
@@ -222,39 +225,39 @@ class VaultRepository {
         }, conflictAlgorithm: ConflictAlgorithm.ignore);
       }
     });
-  }
+  }, errorMapper: (e) => CacheFailure('Failed to set material labels', originalError: e));
 
   /// Adds a single label to a material.
-  Future<void> addLabelToMaterial(String materialId, String labelId) async {
+  Future<Result<void>> addLabelToMaterial(String materialId, String labelId) => ErrorHandler.run(() async {
     final db = await _localDb.database;
     await db.insert('material_labels', {
       'material_id': materialId,
       'label_id': labelId,
       'created_at': DateTime.now().toIso8601String(),
     }, conflictAlgorithm: ConflictAlgorithm.ignore);
-  }
+  }, errorMapper: (e) => CacheFailure('Failed to add label to material', originalError: e));
 
   /// Removes a label from a material.
-  Future<void> removeLabelFromMaterial(String materialId, String labelId) async {
+  Future<Result<void>> removeLabelFromMaterial(String materialId, String labelId) => ErrorHandler.run(() async {
     final db = await _localDb.database;
     await db.delete(
       'material_labels',
       where: 'material_id = ? AND label_id = ?',
       whereArgs: [materialId, labelId],
     );
-  }
+  }, errorMapper: (e) => CacheFailure('Failed to remove label from material', originalError: e));
 
   // ===========================================================================
   // 3. FOLDERS CRUD & HIERARCHY
   // ===========================================================================
 
   /// Fetches folders matching given criteria, with real material and subfolder counts.
-  Future<List<VaultFolder>> getFolders({
+  Future<Result<List<VaultFolder>>> getFolders({
     required String userId,
     String? workspaceId,
     String? subjectId,
     String? parentId,
-  }) async {
+  }) => ErrorHandler.run(() async {
     final db = await _localDb.database;
 
     final whereParts = <String>['user_id = ?', 'is_archived = 0', 'deleted_at IS NULL'];
@@ -284,7 +287,6 @@ class VaultRepository {
 
     if (rows.isEmpty) return [];
 
-    // Aggregate material and subfolder counts for each folder
     final folderIds = rows.map((r) => r['id'] as String).toList();
     final placeholders = List.filled(folderIds.length, '?').join(',');
 
@@ -330,24 +332,24 @@ class VaultRepository {
         subfolderCount: subCountMap[id] ?? 0,
       );
     }).toList();
-  }
+  }, errorMapper: (e) => CacheFailure('Failed to fetch folders', originalError: e));
 
   /// Fetches a single folder by ID.
-  Future<VaultFolder?> getFolderById(String folderId) async {
+  Future<Result<VaultFolder?>> getFolderById(String folderId) => ErrorHandler.run(() async {
     final db = await _localDb.database;
     final rows = await db.query('folders', where: 'id = ? AND deleted_at IS NULL', whereArgs: [folderId]);
     if (rows.isEmpty) return null;
 
-    final counts = await getFolderContentCounts(folderId);
+    final counts = await _getFolderContentCounts(folderId);
     return VaultFolder.fromMap(
       rows.first,
       materialCount: counts['materials'] ?? 0,
       subfolderCount: counts['subfolders'] ?? 0,
     );
-  }
+  }, errorMapper: (e) => CacheFailure('Failed to fetch folder', originalError: e));
 
   /// Retrieves the hierarchical breadcrumb trail from root to the given folder.
-  Future<List<VaultFolder>> getBreadcrumbs(String folderId) async {
+  Future<Result<List<VaultFolder>>> getBreadcrumbs(String folderId) => ErrorHandler.run(() async {
     final db = await _localDb.database;
     final trail = <VaultFolder>[];
 
@@ -361,17 +363,17 @@ class VaultRepository {
     }
 
     return trail;
-  }
+  }, errorMapper: (e) => CacheFailure('Failed to fetch breadcrumbs', originalError: e));
 
   /// Creates a new user folder with non-empty name validation.
-  Future<VaultFolder> createFolder({
+  Future<Result<VaultFolder>> createFolder({
     required String userId,
     required String name,
     String? workspaceId,
     String? academicPeriodId,
     String? subjectId,
     String? parentId,
-  }) async {
+  }) => ErrorHandler.run(() async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) {
       throw ArgumentError('Folder name cannot be empty.');
@@ -402,10 +404,10 @@ class VaultRepository {
     );
 
     return folder;
-  }
+  }, errorMapper: (e) => e is ArgumentError ? ValidationFailure(e.message) : CacheFailure('Failed to create folder', originalError: e));
 
   /// Renames an existing folder safely.
-  Future<void> renameFolder(String folderId, String newName) async {
+  Future<Result<void>> renameFolder(String folderId, String newName) => ErrorHandler.run(() async {
     final trimmed = newName.trim();
     if (trimmed.isEmpty) {
       throw ArgumentError('Folder name cannot be empty.');
@@ -423,7 +425,7 @@ class VaultRepository {
       whereArgs: [folderId],
     );
 
-    final f = await getFolderById(folderId);
+    final f = await _getFolderByIdInternal(folderId);
     if (f != null) {
       await _outboxRepo.enqueue(
         userId: f.userId,
@@ -433,17 +435,16 @@ class VaultRepository {
         payload: f.toMap(),
       );
     }
-  }
+  }, errorMapper: (e) => e is ArgumentError ? ValidationFailure(e.message) : CacheFailure('Failed to rename folder', originalError: e));
 
   /// Moves a folder to a new parent folder, with strict cycle prevention.
-  Future<void> moveFolder(String folderId, String? newParentId) async {
+  Future<Result<void>> moveFolder(String folderId, String? newParentId) => ErrorHandler.run(() async {
     if (newParentId == folderId) {
       throw ArgumentError('A folder cannot be moved into itself.');
     }
 
     final db = await _localDb.database;
 
-    // Check if newParentId is a descendant of folderId (Cycle Prevention)
     if (newParentId != null && newParentId.isNotEmpty) {
       String? checkId = newParentId;
       while (checkId != null && checkId.isNotEmpty) {
@@ -472,7 +473,7 @@ class VaultRepository {
       whereArgs: [folderId],
     );
 
-    final f = await getFolderById(folderId);
+    final f = await _getFolderByIdInternal(folderId);
     if (f != null) {
       await _outboxRepo.enqueue(
         userId: f.userId,
@@ -482,10 +483,10 @@ class VaultRepository {
         payload: f.toMap(),
       );
     }
-  }
+  }, errorMapper: (e) => e is ArgumentError ? ValidationFailure(e.message) : CacheFailure('Failed to move folder', originalError: e));
 
   /// Returns real counts of materials and subfolders inside a folder.
-  Future<Map<String, int>> getFolderContentCounts(String folderId) async {
+  Future<Map<String, int>> _getFolderContentCounts(String folderId) async {
     final db = await _localDb.database;
 
     final matCount = Sqflite.firstIntValue(await db.rawQuery(
@@ -501,21 +502,28 @@ class VaultRepository {
     return {'materials': matCount, 'subfolders': subCount};
   }
 
+  /// Internal helper to get a folder without Result wrapper (used in other Result methods).
+  Future<VaultFolder?> _getFolderByIdInternal(String folderId) async {
+    final db = await _localDb.database;
+    final rows = await db.query('folders', where: 'id = ? AND deleted_at IS NULL', whereArgs: [folderId]);
+    if (rows.isEmpty) return null;
+    return VaultFolder.fromMap(rows.first);
+  }
+
   /// Soft deletes a folder with safe handling of its contents and enqueues outbox operation.
-  Future<void> deleteFolder(
+  Future<Result<void>> deleteFolder(
     String folderId, {
     bool deleteContents = false,
     String? moveContentsToParentId,
-  }) async {
+  }) => ErrorHandler.run(() async {
     final db = await _localDb.database;
     final now = DateTime.now().toIso8601String();
 
-    final target = await getFolderById(folderId);
+    final target = await _getFolderByIdInternal(folderId);
     final userId = target?.userId ?? 'default_user';
 
     await db.transaction((txn) async {
       if (moveContentsToParentId != null) {
-        // Move all materials and subfolders to destination parent
         await txn.update(
           'materials',
           {'folder_id': moveContentsToParentId, 'updated_at': now},
@@ -529,7 +537,6 @@ class VaultRepository {
           whereArgs: [folderId],
         );
       } else if (deleteContents) {
-        // Recursively delete subfolders and materials
         final subfolders = await txn.query(
           'folders',
           columns: ['id'],
@@ -538,10 +545,9 @@ class VaultRepository {
         );
         for (final sub in subfolders) {
           final sId = sub['id'] as String;
-          await deleteFolder(sId, deleteContents: true);
+          await _deleteFolderInternal(sId, deleteContents: true);
         }
 
-        // Soft-delete materials in this folder
         await txn.update(
           'materials',
           {'deleted_at': now, 'sync_status': 'pending'},
@@ -564,6 +570,34 @@ class VaultRepository {
       entityId: folderId,
       operation: OutboxOperationType.delete,
     );
+  }, errorMapper: (e) => CacheFailure('Failed to delete folder', originalError: e));
+
+  Future<void> _deleteFolderInternal(String folderId, {bool deleteContents = false}) async {
+    final db = await _localDb.database;
+    final now = DateTime.now().toIso8601String();
+    if (deleteContents) {
+      final subfolders = await db.query(
+        'folders',
+        columns: ['id'],
+        where: 'parent_id = ? AND deleted_at IS NULL',
+        whereArgs: [folderId],
+      );
+      for (final sub in subfolders) {
+        await _deleteFolderInternal(sub['id'] as String, deleteContents: true);
+      }
+      await db.update(
+        'materials',
+        {'deleted_at': now, 'sync_status': 'pending'},
+        where: 'folder_id = ? AND deleted_at IS NULL',
+        whereArgs: [folderId],
+      );
+    }
+    await db.update(
+      'folders',
+      {'deleted_at': now, 'sync_status': 'pending'},
+      where: 'id = ?',
+      whereArgs: [folderId],
+    );
   }
 
   // ===========================================================================
@@ -571,7 +605,7 @@ class VaultRepository {
   // ===========================================================================
 
   /// Queries materials matching filters, search queries, and sorting strategies.
-  Future<List<MaterialItem>> getMaterials({
+  Future<Result<List<MaterialItem>>> getMaterials({
     required String userId,
     String? workspaceId,
     String? subjectId,
@@ -580,57 +614,49 @@ class VaultRepository {
     MaterialSortOption sort = MaterialSortOption.recentlyUpdated,
     int? limit,
     int? offset,
-  }) async {
+  }) => ErrorHandler.run(() async {
     final db = await _localDb.database;
 
     final whereParts = <String>['m.user_id = ?', 'm.deleted_at IS NULL'];
     final whereArgs = <dynamic>[userId];
 
-    // Workspace scoping
     if (workspaceId != null) {
       whereParts.add('(m.workspace_id IS NULL OR m.workspace_id = ?)');
       whereArgs.add(workspaceId);
     }
 
-    // Direct Subject scoping
     final activeSubjectId = filter?.subjectId ?? subjectId;
     if (activeSubjectId != null && activeSubjectId.isNotEmpty) {
       whereParts.add('m.subject_id = ?');
       whereArgs.add(activeSubjectId);
     }
 
-    // Direct Academic Period scoping
     if (filter?.academicPeriodId != null && filter!.academicPeriodId!.isNotEmpty) {
       whereParts.add('m.academic_period_id = ?');
       whereArgs.add(filter.academicPeriodId);
     }
 
-    // Direct Folder scoping
     final activeFolderId = filter?.folderId ?? folderId;
     if (activeFolderId != null && activeFolderId.isNotEmpty) {
       whereParts.add('m.folder_id = ?');
       whereArgs.add(activeFolderId);
     }
 
-    // Type filter
     if (filter?.type != null) {
       whereParts.add('m.type = ?');
       whereArgs.add(filter!.type!.toDbString());
     }
 
-    // Favorite only
     if (filter != null && filter.isFavoriteOnly) {
       whereParts.add('m.is_favorite = 1');
     }
 
-    // Archive filter
     if (filter != null && filter.isArchivedOnly) {
       whereParts.add('m.is_archived = 1');
     } else {
       whereParts.add('m.is_archived = 0');
     }
 
-    // Inbox filter
     if (filter != null && filter.isInbox != null) {
       if (filter.isInbox!) {
         whereParts.add('m.is_inbox = 1');
@@ -639,48 +665,32 @@ class VaultRepository {
       }
     }
 
-    // Label filter (material must have at least one or all selected labels)
     if (filter != null && filter.labelIds.isNotEmpty) {
       final labelPlaceholders = List.filled(filter.labelIds.length, '?').join(',');
       whereParts.add('''
-        m.id IN (
-          SELECT material_id FROM material_labels
-          WHERE label_id IN ($labelPlaceholders)
+        EXISTS (
+          SELECT 1 FROM material_labels ml 
+          WHERE ml.material_id = m.id 
+          AND ml.label_id IN ($labelPlaceholders) 
+          AND ml.deleted_at IS NULL
         )
       ''');
       whereArgs.addAll(filter.labelIds);
     }
 
-    // Search query matching title, description, or original file name
-    final search = filter?.searchQuery?.trim();
-    if (search != null && search.isNotEmpty) {
-      whereParts.add('''
-        (
-          m.title LIKE ? OR
-          m.description LIKE ? OR
-          m.original_file_name LIKE ? OR
-          s.name LIKE ? OR
-          f.name LIKE ?
-        )
-      ''');
-      final term = '%$search%';
-      whereArgs.addAll([term, term, term, term, term]);
-    }
-
-    // Order By
-    String orderBy;
+    String orderBy = 'm.updated_at DESC';
     switch (sort) {
-      case MaterialSortOption.recentlyUpdated:
-        orderBy = 'm.updated_at DESC';
-        break;
-      case MaterialSortOption.recentlyOpened:
-        orderBy = 'COALESCE(m.last_opened_at, m.updated_at) DESC';
-        break;
-      case MaterialSortOption.nameAsc:
+      case MaterialSortOption.alphabetical:
         orderBy = 'm.title COLLATE NOCASE ASC';
         break;
-      case MaterialSortOption.nameDesc:
-        orderBy = 'm.title COLLATE NOCASE DESC';
+      case MaterialSortOption.size:
+        orderBy = 'm.file_size DESC';
+        break;
+      case MaterialSortOption.oldest:
+        orderBy = 'm.created_at ASC';
+        break;
+      case MaterialSortOption.recentlyUpdated:
+        orderBy = 'm.updated_at DESC';
         break;
     }
 
@@ -701,7 +711,6 @@ class VaultRepository {
     final rows = await db.rawQuery(querySql, whereArgs);
     if (rows.isEmpty) return [];
 
-    // Batch load labels for all returned materials
     final materialIds = rows.map((r) => r['id'] as String).toList();
     final labelsMap = await _getBatchMaterialLabels(db, materialIds);
 
@@ -714,7 +723,7 @@ class VaultRepository {
         folderName: r['folder_name'] as String?,
       );
     }).toList();
-  }
+  }, errorMapper: (e) => CacheFailure('Failed to fetch materials', originalError: e));
 
   Future<Map<String, List<VaultLabel>>> _getBatchMaterialLabels(
     Database db,
@@ -740,7 +749,7 @@ class VaultRepository {
   }
 
   /// Retrieves a single material by ID.
-  Future<MaterialItem?> getMaterialById(String id) async {
+  Future<Result<MaterialItem?>> getMaterialById(String id) => ErrorHandler.run(() async {
     final db = await _localDb.database;
     final rows = await db.rawQuery('''
       SELECT 
@@ -755,17 +764,28 @@ class VaultRepository {
 
     if (rows.isEmpty) return null;
 
-    final labels = await getMaterialLabels(id);
+    final labels = await _getMaterialLabelsInternal(id);
     return MaterialItem.fromMap(
       rows.first,
       labels: labels,
       subjectName: rows.first['subject_name'] as String?,
       folderName: rows.first['folder_name'] as String?,
     );
+  }, errorMapper: (e) => CacheFailure('Failed to fetch material', originalError: e));
+
+  Future<List<VaultLabel>> _getMaterialLabelsInternal(String materialId) async {
+    final db = await _localDb.database;
+    final rows = await db.rawQuery('''
+      SELECT l.* FROM labels l
+      INNER JOIN material_labels ml ON ml.label_id = l.id
+      WHERE ml.material_id = ? AND l.deleted_at IS NULL AND ml.deleted_at IS NULL
+      ORDER BY l.name COLLATE NOCASE ASC
+    ''', [materialId]);
+    return rows.map((r) => VaultLabel.fromMap(r)).toList();
   }
 
   /// Creates a new academic material record.
-  Future<MaterialItem> createMaterial({
+  Future<Result<MaterialItem>> createMaterial({
     required String userId,
     required String title,
     required VaultMaterialType type,
@@ -787,7 +807,7 @@ class VaultRepository {
     String? source,
     String? importStatus = 'imported',
     String? contentHash,
-  }) async {
+  }) => ErrorHandler.run(() async {
     final trimmedTitle = title.trim();
     if (trimmedTitle.isEmpty) {
       throw ArgumentError('Material title cannot be empty.');
@@ -824,10 +844,9 @@ class VaultRepository {
     await db.insert('materials', item.toMap());
 
     if (labelIds.isNotEmpty) {
-      await setMaterialLabels(item.id, labelIds);
+      await _setMaterialLabelsInternal(item.id, labelIds);
     }
 
-    // Enqueue outbox operation for cloud synchronization
     await _outboxRepo.enqueue(
       userId: userId,
       entityType: 'material',
@@ -836,11 +855,50 @@ class VaultRepository {
       payload: item.toMap(),
     );
 
-    return (await getMaterialById(item.id)) ?? item;
+    final finalMat = await _getMaterialByIdInternal(item.id);
+    return finalMat ?? item;
+  }, errorMapper: (e) => e is ArgumentError ? ValidationFailure(e.message) : CacheFailure('Failed to create material', originalError: e));
+
+  Future<void> _setMaterialLabelsInternal(String materialId, List<String> labelIds) async {
+    final db = await _localDb.database;
+    final now = DateTime.now().toIso8601String();
+    await db.transaction((txn) async {
+      await txn.delete('material_labels', where: 'material_id = ?', whereArgs: [materialId]);
+      for (final lid in labelIds) {
+        await txn.insert('material_labels', {
+          'material_id': materialId,
+          'label_id': lid,
+          'created_at': now,
+        }, conflictAlgorithm: ConflictAlgorithm.ignore);
+      }
+    });
+  }
+
+  Future<MaterialItem?> _getMaterialByIdInternal(String id) async {
+    final db = await _localDb.database;
+    final rows = await db.rawQuery('''
+      SELECT 
+        m.*,
+        s.name as subject_name,
+        f.name as folder_name
+      FROM materials m
+      LEFT JOIN academic_subjects s ON s.id = m.subject_id
+      LEFT JOIN folders f ON f.id = m.folder_id
+      WHERE m.id = ? AND m.deleted_at IS NULL
+    ''', [id]);
+
+    if (rows.isEmpty) return null;
+    final labels = await _getMaterialLabelsInternal(id);
+    return MaterialItem.fromMap(
+      rows.first,
+      labels: labels,
+      subjectName: rows.first['subject_name'] as String?,
+      folderName: rows.first['folder_name'] as String?,
+    );
   }
 
   /// Renames the logical display title of a material without affecting physical file paths.
-  Future<void> renameMaterial(String id, String newTitle) async {
+  Future<Result<void>> renameMaterial(String id, String newTitle) => ErrorHandler.run(() async {
     final trimmed = newTitle.trim();
     if (trimmed.isEmpty) {
       throw ArgumentError('Material title cannot be empty.');
@@ -858,7 +916,7 @@ class VaultRepository {
       whereArgs: [id],
     );
 
-    final mat = await getMaterialById(id);
+    final mat = await _getMaterialByIdInternal(id);
     if (mat != null) {
       await _outboxRepo.enqueue(
         userId: mat.userId,
@@ -868,16 +926,16 @@ class VaultRepository {
         payload: mat.toMap(),
       );
     }
-  }
+  }, errorMapper: (e) => e is ArgumentError ? ValidationFailure(e.message) : CacheFailure('Failed to rename material', originalError: e));
 
   /// Moves a material to another subject or folder while preserving all other metadata.
-  Future<void> moveMaterial(
+  Future<Result<void>> moveMaterial(
     String id, {
     String? workspaceId,
     String? academicPeriodId,
     String? subjectId,
     String? folderId,
-  }) async {
+  }) => ErrorHandler.run(() async {
     final db = await _localDb.database;
     final now = DateTime.now().toIso8601String();
     final updates = <String, dynamic>{
@@ -891,7 +949,7 @@ class VaultRepository {
 
     await db.update('materials', updates, where: 'id = ?', whereArgs: [id]);
 
-    final mat = await getMaterialById(id);
+    final mat = await _getMaterialByIdInternal(id);
     if (mat != null) {
       await _outboxRepo.enqueue(
         userId: mat.userId,
@@ -901,10 +959,10 @@ class VaultRepository {
         payload: mat.toMap(),
       );
     }
-  }
+  }, errorMapper: (e) => CacheFailure('Failed to move material', originalError: e));
 
   /// Toggles favorite status for a material.
-  Future<void> toggleFavorite(String id, bool isFavorite) async {
+  Future<Result<void>> toggleFavorite(String id, bool isFavorite) => ErrorHandler.run(() async {
     final db = await _localDb.database;
     final now = DateTime.now().toIso8601String();
     await db.update(
@@ -917,7 +975,7 @@ class VaultRepository {
       whereArgs: [id],
     );
 
-    final mat = await getMaterialById(id);
+    final mat = await _getMaterialByIdInternal(id);
     if (mat != null) {
       await _outboxRepo.enqueue(
         userId: mat.userId,
@@ -927,10 +985,10 @@ class VaultRepository {
         payload: mat.toMap(),
       );
     }
-  }
+  }, errorMapper: (e) => CacheFailure('Failed to toggle favorite', originalError: e));
 
   /// Archives a material (hides from active subject views without deleting).
-  Future<void> archiveMaterial(String id) async {
+  Future<Result<void>> archiveMaterial(String id) => ErrorHandler.run(() async {
     final db = await _localDb.database;
     final now = DateTime.now().toIso8601String();
     await db.update(
@@ -943,7 +1001,7 @@ class VaultRepository {
       whereArgs: [id],
     );
 
-    final mat = await getMaterialById(id);
+    final mat = await _getMaterialByIdInternal(id);
     if (mat != null) {
       await _outboxRepo.enqueue(
         userId: mat.userId,
@@ -953,10 +1011,10 @@ class VaultRepository {
         payload: mat.toMap(),
       );
     }
-  }
+  }, errorMapper: (e) => CacheFailure('Failed to archive material', originalError: e));
 
   /// Restores an archived material back to active organization.
-  Future<void> restoreMaterial(String id) async {
+  Future<Result<void>> restoreMaterial(String id) => ErrorHandler.run(() async {
     final db = await _localDb.database;
     final now = DateTime.now().toIso8601String();
     await db.update(
@@ -969,7 +1027,7 @@ class VaultRepository {
       whereArgs: [id],
     );
 
-    final mat = await getMaterialById(id);
+    final mat = await _getMaterialByIdInternal(id);
     if (mat != null) {
       await _outboxRepo.enqueue(
         userId: mat.userId,
@@ -979,10 +1037,10 @@ class VaultRepository {
         payload: mat.toMap(),
       );
     }
-  }
+  }, errorMapper: (e) => CacheFailure('Failed to restore material', originalError: e));
 
   /// Updates last_opened_at timestamp when a material is viewed or opened.
-  Future<void> markOpened(String id) async {
+  Future<Result<void>> markOpened(String id) => ErrorHandler.run(() async {
     final db = await _localDb.database;
     await db.update(
       'materials',
@@ -990,13 +1048,13 @@ class VaultRepository {
       where: 'id = ?',
       whereArgs: [id],
     );
-  }
+  }, errorMapper: (e) => CacheFailure('Failed to mark material as opened', originalError: e));
 
   /// Soft deletes a material and enqueues outbox operation.
-  Future<void> deleteMaterial(String id) async {
+  Future<Result<void>> deleteMaterial(String id) => ErrorHandler.run(() async {
     final db = await _localDb.database;
     final now = DateTime.now().toIso8601String();
-    final mat = await getMaterialById(id);
+    final mat = await _getMaterialByIdInternal(id);
     final userId = mat?.userId ?? 'default_user';
 
     await db.transaction((txn) async {
@@ -1021,20 +1079,20 @@ class VaultRepository {
       operation: OutboxOperationType.delete,
       payload: mat != null ? {'storage_path': mat.storagePath, 'file_path': mat.filePath} : {},
     );
-  }
+  }, errorMapper: (e) => CacheFailure('Failed to delete material', originalError: e));
 
   // ===========================================================================
   // 5. BULK ACTIONS
   // ===========================================================================
 
   /// Bulk moves selected materials to a new subject or folder.
-  Future<void> bulkMove(
+  Future<Result<void>> bulkMove(
     List<String> ids, {
     String? workspaceId,
     String? academicPeriodId,
     String? subjectId,
     String? folderId,
-  }) async {
+  }) => ErrorHandler.run(() async {
     if (ids.isEmpty) return;
     final db = await _localDb.database;
     final placeholders = List.filled(ids.length, '?').join(',');
@@ -1053,10 +1111,10 @@ class VaultRepository {
       where: 'id IN ($placeholders)',
       whereArgs: ids,
     );
-  }
+  }, errorMapper: (e) => CacheFailure('Failed to bulk move materials', originalError: e));
 
   /// Bulk attaches labels to selected materials.
-  Future<void> bulkAddLabels(List<String> ids, List<String> labelIds) async {
+  Future<Result<void>> bulkAddLabels(List<String> ids, List<String> labelIds) => ErrorHandler.run(() async {
     if (ids.isEmpty || labelIds.isEmpty) return;
     final db = await _localDb.database;
     final now = DateTime.now().toIso8601String();
@@ -1072,10 +1130,10 @@ class VaultRepository {
       }
     }
     await batch.commit(noResult: true);
-  }
+  }, errorMapper: (e) => CacheFailure('Failed to bulk add labels', originalError: e));
 
   /// Bulk archives selected materials.
-  Future<void> bulkArchive(List<String> ids) async {
+  Future<Result<void>> bulkArchive(List<String> ids) => ErrorHandler.run(() async {
     if (ids.isEmpty) return;
     final db = await _localDb.database;
     final placeholders = List.filled(ids.length, '?').join(',');
@@ -1089,10 +1147,10 @@ class VaultRepository {
       where: 'id IN ($placeholders)',
       whereArgs: ids,
     );
-  }
+  }, errorMapper: (e) => CacheFailure('Failed to bulk archive materials', originalError: e));
 
   /// Bulk deletes selected materials with their label associations and enqueues outbox operations.
-  Future<void> bulkDelete(List<String> ids) async {
+  Future<Result<void>> bulkDelete(List<String> ids) => ErrorHandler.run(() async {
     if (ids.isEmpty) return;
     final db = await _localDb.database;
     final now = DateTime.now().toIso8601String();
@@ -1138,19 +1196,19 @@ class VaultRepository {
         payload: payload,
       );
     }
-  }
+  }, errorMapper: (e) => CacheFailure('Failed to bulk delete materials', originalError: e));
 
   // ===========================================================================
   // 6. PHASE 7: INBOX, IMPORT & DUPLICATE MANAGEMENT
   // ===========================================================================
 
   /// Searches for an existing non-archived material matching by contentHash OR (originalFileName + fileSize).
-  Future<MaterialItem?> findDuplicateMaterial({
+  Future<Result<MaterialItem?>> findDuplicateMaterial({
     required String userId,
     String? contentHash,
     String? originalFileName,
     int? fileSize,
-  }) async {
+  }) => ErrorHandler.run(() async {
     final db = await _localDb.database;
 
     if (contentHash != null && contentHash.isNotEmpty) {
@@ -1164,7 +1222,7 @@ class VaultRepository {
       ''', [userId, contentHash]);
       if (rows.isNotEmpty) {
         final id = rows.first['id'] as String;
-        final labels = await getMaterialLabels(id);
+        final labels = await _getMaterialLabelsInternal(id);
         return MaterialItem.fromMap(
           rows.first,
           labels: labels,
@@ -1185,7 +1243,7 @@ class VaultRepository {
       ''', [userId, originalFileName, fileSize]);
       if (rows.isNotEmpty) {
         final id = rows.first['id'] as String;
-        final labels = await getMaterialLabels(id);
+        final labels = await _getMaterialLabelsInternal(id);
         return MaterialItem.fromMap(
           rows.first,
           labels: labels,
@@ -1196,31 +1254,29 @@ class VaultRepository {
     }
 
     return null;
-  }
+  }, errorMapper: (e) => CacheFailure('Failed to check for duplicate material', originalError: e));
 
   /// Retrieves materials currently residing in the user's Inbox awaiting organization.
-  Future<List<MaterialItem>> getInboxMaterials({
+  Future<Result<List<MaterialItem>>> getInboxMaterials({
     required String userId,
     String? workspaceId,
     MaterialSortOption sort = MaterialSortOption.recentlyUpdated,
     int? limit,
     int? offset,
-  }) async {
-    return getMaterials(
-      userId: userId,
-      workspaceId: workspaceId,
-      filter: const MaterialFilter(isInbox: true),
-      sort: sort,
-      limit: limit,
-      offset: offset,
-    );
-  }
+  }) => getMaterials(
+    userId: userId,
+    workspaceId: workspaceId,
+    filter: const MaterialFilter(isInbox: true),
+    sort: sort,
+    limit: limit,
+    offset: offset,
+  );
 
   /// Returns count of pending unorganized materials in the inbox.
-  Future<int> getInboxCount({
+  Future<Result<int>> getInboxCount({
     required String userId,
     String? workspaceId,
-  }) async {
+  }) => ErrorHandler.run(() async {
     final db = await _localDb.database;
     final whereParts = <String>['user_id = ?', 'is_inbox = 1', 'is_archived = 0', 'deleted_at IS NULL'];
     final whereArgs = <dynamic>[userId];
@@ -1233,17 +1289,17 @@ class VaultRepository {
       WHERE ${whereParts.join(' AND ')}
     ''', whereArgs);
     return (res.first['cnt'] as num?)?.toInt() ?? 0;
-  }
+  }, errorMapper: (e) => CacheFailure('Failed to fetch inbox count', originalError: e));
 
   /// Moves an inbox material into a permanent academic subject, folder, and attaches labels.
-  Future<void> organizeMaterial(
+  Future<Result<void>> organizeMaterial(
     String materialId, {
     required String workspaceId,
     required String academicPeriodId,
     required String subjectId,
     String? folderId,
     List<String>? labelIds,
-  }) async {
+  }) => ErrorHandler.run(() async {
     final db = await _localDb.database;
     final now = DateTime.now().toIso8601String();
     await db.update(
@@ -1261,10 +1317,10 @@ class VaultRepository {
     );
 
     if (labelIds != null) {
-      await setMaterialLabels(materialId, labelIds);
+      await _setMaterialLabelsInternal(materialId, labelIds);
     }
 
-    final mat = await getMaterialById(materialId);
+    final mat = await _getMaterialByIdInternal(materialId);
     if (mat != null) {
       await _outboxRepo.enqueue(
         userId: mat.userId,
@@ -1274,17 +1330,17 @@ class VaultRepository {
         payload: mat.toMap(),
       );
     }
-  }
+  }, errorMapper: (e) => CacheFailure('Failed to organize material', originalError: e));
 
   /// Bulk organizes multiple inbox materials into an academic subject and folder with optional labels.
-  Future<void> bulkOrganizeMaterials(
+  Future<Result<void>> bulkOrganizeMaterials(
     List<String> materialIds, {
     required String workspaceId,
     required String academicPeriodId,
     required String subjectId,
     String? folderId,
     List<String>? labelIds,
-  }) async {
+  }) => ErrorHandler.run(() async {
     if (materialIds.isEmpty) return;
     final db = await _localDb.database;
     final placeholders = List.filled(materialIds.length, '?').join(',');
@@ -1323,7 +1379,7 @@ class VaultRepository {
     });
 
     for (final mId in materialIds) {
-      final mat = await getMaterialById(mId);
+      final mat = await _getMaterialByIdInternal(mId);
       if (mat != null) {
         await _outboxRepo.enqueue(
           userId: mat.userId,
@@ -1334,10 +1390,10 @@ class VaultRepository {
         );
       }
     }
-  }
+  }, errorMapper: (e) => CacheFailure('Failed to bulk organize materials', originalError: e));
 
   /// Removes an item from the Inbox without organizing it into a subject.
-  Future<void> removeFromInbox(String materialId) async {
+  Future<Result<void>> removeFromInbox(String materialId) => ErrorHandler.run(() async {
     final db = await _localDb.database;
     final now = DateTime.now().toIso8601String();
     await db.update(
@@ -1350,7 +1406,7 @@ class VaultRepository {
       whereArgs: [materialId],
     );
 
-    final mat = await getMaterialById(materialId);
+    final mat = await _getMaterialByIdInternal(materialId);
     if (mat != null) {
       await _outboxRepo.enqueue(
         userId: mat.userId,
@@ -1360,5 +1416,5 @@ class VaultRepository {
         payload: mat.toMap(),
       );
     }
-  }
+  }, errorMapper: (e) => CacheFailure('Failed to remove material from inbox', originalError: e));
 }

@@ -53,12 +53,13 @@ class ImportRepository {
         final hash = await _storageService.calculateFileHash(file);
 
         // 3. Check duplicate
-        final duplicate = await _vaultRepository.findDuplicateMaterial(
+        final duplicateRes = await _vaultRepository.findDuplicateMaterial(
           userId: userId,
           contentHash: hash,
           originalFileName: item.originalFileName,
           fileSize: item.fileSize,
         );
+        final duplicate = duplicateRes.isSuccess ? (duplicateRes as Success).value : null;
 
         if (duplicate != null) {
           staged.add(item.copyWith(
@@ -77,10 +78,11 @@ class ImportRepository {
         final contentStr = item.content ?? item.title;
         final hash = _storageService.calculateStringHash(contentStr);
 
-        final duplicate = await _vaultRepository.findDuplicateMaterial(
+        final duplicateRes = await _vaultRepository.findDuplicateMaterial(
           userId: userId,
           contentHash: hash,
         );
+        final duplicate = duplicateRes.isSuccess ? (duplicateRes as Success).value : null;
 
         if (duplicate != null) {
           staged.add(item.copyWith(
@@ -140,7 +142,7 @@ class ImportRepository {
     }
 
     // Persist MaterialItem
-    return await _vaultRepository.createMaterial(
+        final res = await _vaultRepository.createMaterial(
       userId: userId,
       workspaceId: workspaceId,
       academicPeriodId: academicPeriodId,
@@ -161,6 +163,8 @@ class ImportRepository {
       importStatus: 'imported',
       contentHash: item.contentHash,
     );
+    if (res is FailureResult) throw res.failure;
+    return (res as Success).value;
   }
 
   /// Batch imports multiple staged items with progress callbacks and fault tolerance.

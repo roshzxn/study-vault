@@ -48,6 +48,11 @@ class AppColors {
   static const Color info = Color(0xFF3B82F6);
   static const Color infoSubtle = Color(0x1F3B82F6);
 
+  // AI Interface Palette
+  static const Color aiBubbleUser = Color(0xFF312E8C); // Deep Indigo
+  static const Color aiBubbleBot = Color(0xFF1E1E22); // Subtle surface variant
+  static const Color aiCitation = Color(0xFF4F46E5); // Indigo for citations
+
   // Vibrant Academic File Type Indicators (High-Vibrancy for Instant Recognition)
   static const Color filePdf = Color(0xFFF87171);
   static const Color fileNote = Color(0xFF818CF8);

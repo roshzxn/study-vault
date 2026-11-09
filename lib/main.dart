@@ -8,8 +8,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/theme/app_theme.dart';
 import 'core/router/app_router.dart';
 import 'core/config/supabase_config.dart';
+import 'core/config/environment_config.dart';
 import 'core/services/monitoring_service.dart';
 import 'core/services/memory_manager_service.dart';
+import 'core/design/widgets/config_error_screen.dart';
 import 'features/import/presentation/providers/import_provider.dart';
 
 void main() async {
@@ -61,7 +63,6 @@ class _StudyVaultAppState extends ConsumerState<StudyVaultApp> {
   void _initShareReceiver() {
     final shareService = ref.read(incomingShareServiceProvider);
 
-    // 1. Listen for incoming runtime shares (when app is already running or backgrounded)
     _shareSubscription = shareService.incomingShareStream.listen((items) {
       if (items.isNotEmpty && mounted) {
         ref.read(importProvider.notifier).stageItems(items);
@@ -70,7 +71,6 @@ class _StudyVaultAppState extends ConsumerState<StudyVaultApp> {
       }
     });
 
-    // 2. Check for cold-start share (when app was launched from Android Share Target)
     Future.microtask(() async {
       final initialItems = await shareService.getInitialSharedItems();
       if (initialItems != null && initialItems.isNotEmpty && mounted) {
@@ -91,6 +91,14 @@ class _StudyVaultAppState extends ConsumerState<StudyVaultApp> {
 
   @override
   Widget build(BuildContext context) {
+    // Production Hardening: Prevent launch if essential keys are missing in production
+    if (EnvironmentConfig.isProduction && !SupabaseConfig.isConfigured) {
+      return const MaterialApp(
+        debugShowCheckedModeBanner: false,
+        home: ConfigErrorScreen(missingKey: 'SUPABASE_URL / SUPABASE_ANON_KEY'),
+      );
+    }
+
     final router = ref.watch(appRouterProvider);
 
     return MaterialApp.router(

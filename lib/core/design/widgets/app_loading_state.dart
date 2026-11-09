@@ -99,6 +99,73 @@ class _AppSkeletonBoxState extends State<AppSkeletonBox>
   }
 }
 
+/// High-fidelity skeleton matching the exact layout of MaterialCard.
+class AppVaultMaterialSkeleton extends StatelessWidget {
+  final bool isGridView;
+  const AppVaultMaterialSkeleton({super.key, this.isGridView = false});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: AppRadius.card,
+        border: AppBorders.allStandard,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Top Row
+          Row(
+            children: [
+              const AppSkeletonBox(width: 60, height: 20, borderRadius: AppRadius.chip),
+              const SizedBox(width: 8),
+              const AppSkeletonBox(width: 40, height: 20, borderRadius: AppRadius.chip),
+              const Spacer(),
+              const AppSkeletonBox(width: 20, height: 20, borderRadius: BorderRadius.all(Radius.circular(10))),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          // Middle Row
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const AppSkeletonBox(width: 48, height: 48, borderRadius: BorderRadius.all(Radius.circular(10))),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const AppSkeletonBox(width: double.infinity, height: 16),
+                    const SizedBox(height: 6),
+                    const AppSkeletonBox(width: 120, height: 12),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          // Labels Row
+          Row(
+            children: [
+              const AppSkeletonBox(width: 50, height: 16, borderRadius: AppRadius.chip),
+              const SizedBox(width: 4),
+              const AppSkeletonBox(width: 50, height: 16, borderRadius: AppRadius.chip),
+            ],
+          ),
+          const Spacer(),
+          // Footer
+          const Align(
+            alignment: Alignment.bottomRight,
+            child: AppSkeletonBox(width: 80, height: 10),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Reusable list skeleton displaying animated shimmer placeholders.
 class AppListSkeleton extends StatelessWidget {
   final int count;
@@ -225,7 +292,9 @@ class AppDashboardSkeleton extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 AppSkeletonBox(width: 50, height: 16, borderRadius: AppRadius.chip),
+                SizedBox(height: 8),
                 AppSkeletonBox(width: 100, height: 16, borderRadius: AppRadius.chip),
+                SizedBox(height: 8),
                 AppSkeletonBox(width: 65, height: 12, borderRadius: AppRadius.chip),
               ],
             ),

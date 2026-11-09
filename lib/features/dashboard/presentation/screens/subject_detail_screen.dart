@@ -100,10 +100,11 @@ class _SubjectDetailScreenState extends ConsumerState<SubjectDetailScreen> {
   void _handleMoveMaterial(MaterialItem material, SubjectVaultNotifier notifier) async {
     final academicState = ref.read(academicWorkspaceProvider);
     final vaultRepo = ref.read(vaultRepositoryProvider);
-    final allFolders = await vaultRepo.getFolders(
+    final allFoldersRes = await vaultRepo.getFolders(
       userId: material.userId,
       workspaceId: material.workspaceId,
     );
+    final allFolders = allFoldersRes.isSuccess ? (allFoldersRes as Success).value : <VaultFolder>[];
 
     if (!mounted) return;
     final destination = await MoveDialog.show(
@@ -177,10 +178,11 @@ class _SubjectDetailScreenState extends ConsumerState<SubjectDetailScreen> {
   void _handleBulkMove(SubjectVaultState subState, SubjectVaultNotifier notifier) async {
     final academicState = ref.read(academicWorkspaceProvider);
     final vaultRepo = ref.read(vaultRepositoryProvider);
-    final allFolders = await vaultRepo.getFolders(
+    final allFoldersRes = await vaultRepo.getFolders(
       userId: academicState.activeWorkspace?.userId ?? 'guest',
       workspaceId: academicState.activeWorkspace?.id,
     );
+    final allFolders = allFoldersRes.isSuccess ? (allFoldersRes as Success).value : <VaultFolder>[];
 
     if (!mounted) return;
     final destination = await MoveDialog.show(

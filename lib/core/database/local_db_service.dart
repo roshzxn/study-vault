@@ -1357,6 +1357,32 @@ class LocalDbService {
     await batch.commit(noResult: true);
   }
 
+  Future<void> saveStudyPlan({
+    required String id,
+    required String userId,
+    required String title,
+    required String planData,
+    String? workspaceId,
+    String? subjectId,
+  }) async {
+    final db = await database;
+    final now = DateTime.now().toIso8601String();
+    await db.insert(
+      "ai_study_plans",
+      {
+        "id": id,
+        "user_id": userId,
+        "workspace_id": workspaceId,
+        "subject_id": subjectId,
+        "title": title,
+        "plan_data": planData,
+        "created_at": now,
+        "updated_at": now,
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
   Future<void> updateFlashcardMastery(String id, int masteryLevel) async {
     final db = await database;
     final now = DateTime.now().toIso8601String();

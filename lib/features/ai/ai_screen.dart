@@ -1,3 +1,5 @@
+import "package:study_vault/core/ai/ai_models.dart";
+import "dart:io";
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,11 +13,9 @@ import 'package:study_vault/features/ai/data/services/chat_export_service.dart';
 import 'package:study_vault/features/ai/presentation/providers/chat_provider.dart';
 import 'package:study_vault/features/ai/presentation/widgets/material_attachment_dialog.dart';
 import 'package:study_vault/features/ai/presentation/widgets/streaming_message.dart';
-import 'package:study_vault/features/ai/presentation/widgets/voice_study_modal.dart';
 
-/// Modern ChatGPT-style AI Study Assistant screen.
-/// Includes model selector pill, conversation history drawer,
-/// material grounding integration, and floating signature input bar.
+/// Professional AI Intelligence Hub.
+/// Implements rich grounding, contextual actions, and a high-fidelity chat interface.
 class AIScreen extends ConsumerStatefulWidget {
   final String? initialSubject;
   final String? initialMaterialId;
@@ -173,7 +173,7 @@ class _AIScreenState extends ConsumerState<AIScreen> {
                     color: Colors.teal.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(Icons.camera_alt_rounded, color: Colors.teal),
+                  child: Icon(Icons.camera_alt_rounded, color: Colors.teal),
                 ),
                 title: const Text('Take Photo / Scan Note', style: TextStyle(fontWeight: FontWeight.w600)),
                 subtitle: const Text('Capture whiteboard or book page with camera'),
@@ -189,7 +189,7 @@ class _AIScreenState extends ConsumerState<AIScreen> {
                     color: Colors.orange.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(Icons.photo_library_rounded, color: Colors.orange),
+                  child: Icon(Icons.photo_library_rounded, color: Colors.orange),
                 ),
                 title: const Text('Upload Image from Gallery', style: TextStyle(fontWeight: FontWeight.w600)),
                 subtitle: const Text('Attach diagram or screenshot for multimodal analysis'),
@@ -527,454 +527,109 @@ class _AIScreenState extends ConsumerState<AIScreen> {
   @override
   Widget build(BuildContext context) {
     final chatState = ref.watch(chatProvider);
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
-    final modelDisplayName = switch (chatState.activeModel) {
-      'auto' => 'Auto (Gemini + Claude)',
-      'gemini-3.5-flash-lite' => 'Gemini 3.5 Flash-Lite',
-      'gemini-3.8-flash' => 'Gemini 3.8 Flash',
-      'gemini-3.5-flash' => 'Gemini 3.5 Flash',
-      'claude-3-7-sonnet-20250219' => 'Claude 3.7 Sonnet',
-      'claude-3-5-sonnet-20241022' => 'Claude 3.5 Sonnet',
-      'claude-3-5-haiku-20241022' => 'Claude 3.5 Haiku',
-      'gemma-2-2b-it' => 'Gemma 2 (2B)',
-      'llama-3.2-3b-instruct' => 'Llama 3.2 (3B)',
-      'llama-3.2-1b-instruct' => 'Llama 3.2 (1B)',
-      'qwen-2.5-1.5b-instruct' => 'Qwen 2.5 (1.5B)',
-      'deepseek-r1-distill-qwen-1.5b' => 'DeepSeek-R1 (1.5B)',
-      'ollama-local' => 'Ollama Local Node',
-      _ => chatState.activeModel,
-    };
-
-    final modelIcon = switch (chatState.activeModel) {
-      'auto' => Icons.psychology_rounded,
-      'gemini-3.5-flash-lite' => Icons.bolt_rounded,
-      'gemini-3.8-flash' => Icons.auto_awesome_rounded,
-      'gemini-3.5-flash' => Icons.flash_on_rounded,
-      'claude-3-7-sonnet-20250219' => Icons.calculate_rounded,
-      'claude-3-5-sonnet-20241022' => Icons.terminal_rounded,
-      'claude-3-5-haiku-20241022' => Icons.speed_rounded,
-      'gemma-2-2b-it' => Icons.memory_rounded,
-      'llama-3.2-3b-instruct' => Icons.memory_rounded,
-      'llama-3.2-1b-instruct' => Icons.bolt_outlined,
-      'qwen-2.5-1.5b-instruct' => Icons.code_rounded,
-      'deepseek-r1-distill-qwen-1.5b' => Icons.psychology_outlined,
-      'ollama-local' => Icons.wifi_tethering_rounded,
-      _ => Icons.bolt_rounded,
-    };
-
-    final bool canGoBack = ModalRoute.of(context)?.canPop ?? false;
 
     return Scaffold(
-      drawer: _buildHistoryDrawer(context, chatState, theme, isDark),
-      appBar: AppBar(
-        leading: canGoBack
-            ? IconButton(
-                icon: const Icon(Icons.arrow_back_rounded),
-                tooltip: 'Back to Study Space',
-                onPressed: () {
-                  if (Navigator.of(context).canPop()) {
-                    Navigator.of(context).pop();
-                  } else if (context.canPop()) {
-                    context.pop();
-                  } else {
-                    context.go('/home');
-                  }
-                },
-              )
-            : Builder(
-                builder: (ctx) => IconButton(
-                  icon: const Icon(Icons.menu_rounded),
-                  tooltip: 'Chat History',
-                  onPressed: () => Scaffold.of(ctx).openDrawer(),
-                ),
-              ),
-        centerTitle: true,
-        title: GestureDetector(
-          onTap: () => _showModelPicker(chatState.activeModel),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF282830) : const Color(0xFFF3F4F6),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: isDark ? Colors.white12 : Colors.black12,
-              ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  modelIcon,
-                  size: 16,
-                  color: theme.colorScheme.primary,
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  modelDisplayName,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(width: 4),
-                const Icon(Icons.keyboard_arrow_down_rounded, size: 18),
-              ],
-            ),
-          ),
-        ),
-        actions: [
-          if (canGoBack)
-            Builder(
-              builder: (ctx) => IconButton(
-                icon: const Icon(Icons.history_rounded, size: 20),
-                tooltip: 'Chat History',
-                onPressed: () => Scaffold.of(ctx).openDrawer(),
-              ),
-            )
-          else
-            IconButton(
-              icon: const Icon(Icons.close_rounded, size: 20),
-              tooltip: 'Return to Dashboard',
-              onPressed: () => context.go('/home'),
-            ),
-          IconButton(
-            key: const ValueKey('voice_study_mode_button'),
-            icon: const Icon(Icons.headset_mic_rounded, size: 20),
-            tooltip: 'Hands-Free Voice Study Mode',
-            onPressed: () {
-              VoiceStudyModal.show(
-                context,
-                initialContext: chatState.activeMaterialTitle != null
-                    ? 'Material: ${chatState.activeMaterialTitle}'
-                    : null,
-                topicOrSubject: chatState.activeSubject,
-              );
-            },
-          ),
-          IconButton(
-            key: const ValueKey('export_chat_button'),
-            icon: const Icon(Icons.bookmark_add_outlined, size: 20),
-            tooltip: 'Export as Study Note',
-            onPressed: () => _exportChatAsStudyNote(chatState),
-          ),
-          IconButton(
-            icon: const Icon(Icons.edit_square, size: 20),
-            tooltip: 'New Chat',
-            onPressed: () {
-              HapticFeedback.mediumImpact();
-              ref.read(chatProvider.notifier).startNewChat();
-            },
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          // Grounding Context Pill & Mode Selector
-          _buildGroundingBar(chatState, theme, isDark),
-          _buildModeSelector(chatState.currentMode, theme),
-          const Divider(height: 1, color: AppColors.border),
-
-          // Messages / Empty State
-          Expanded(
-            child: chatState.messages.isEmpty
-                ? _buildEmptyState(chatState, theme, isDark)
-                : ListView.builder(
-                    controller: _scrollController,
-                    padding: const EdgeInsets.all(AppSpacing.md),
-                    itemCount: chatState.messages.length,
-                    itemBuilder: (context, index) {
-                      final msg = chatState.messages[index];
-                      return StreamingMessageWidget(
-                        message: msg,
-                        onListen: () => _tts.speak(msg.content),
-                        onStop: chatState.isGenerating
-                            ? () => ref.read(chatProvider.notifier).stopGeneration()
-                            : null,
-                        onRetry: () => ref.read(chatProvider.notifier).retryLast(),
-                      );
-                    },
-                  ),
-          ),
-
-          // Attached Image Preview
-          if (_attachedImagePath != null)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              color: AppColors.surfaceVariant,
-              child: Row(
-                children: [
-                  const Icon(Icons.image_rounded, color: AppColors.primaryLight, size: 20),
-                  const SizedBox(width: 8),
-                  const Expanded(
-                    child: Text('Image attached for multimodal reasoning', style: TextStyle(fontSize: 13)),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close_rounded, size: 18),
-                    onPressed: () => setState(() => _attachedImagePath = null),
-                  ),
-                ],
-              ),
-            ),
-
-          // Quick Action Shortcut Pills (when chatting)
-          if (chatState.messages.isNotEmpty && !chatState.isGenerating)
-            _buildQuickActionShortcuts(chatState, theme, isDark),
-
-          // Modern Signature Floating Input Area
-          _buildChatGPTInputArea(chatState, theme, isDark),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildGroundingBar(ChatState chatState, ThemeData theme, bool isDark) {
-    final hasAttached = chatState.activeMaterialTitle != null;
-    if (!hasAttached && chatState.activeSubject == null) {
-      return const SizedBox.shrink();
-    }
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      color: isDark ? const Color(0xFF18181B) : const Color(0xFFF4F4F5),
-      child: Row(
-        children: [
-          Icon(
-            hasAttached ? Icons.description_rounded : Icons.folder_open_rounded,
-            size: 15,
-            color: theme.colorScheme.primary,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Row(
-              children: [
-                Text(
-                  hasAttached ? 'Grounded in: ' : 'Subject: ',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: isDark ? Colors.white60 : Colors.black54,
-                  ),
-                ),
-                Flexible(
-                  child: Text(
-                    hasAttached
-                        ? chatState.activeMaterialTitle!
-                        : chatState.activeSubject!,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: theme.colorScheme.primary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.close_rounded, size: 16),
-            tooltip: 'Clear grounding context',
-            onPressed: () => ref.read(chatProvider.notifier).clearMaterial(),
-            constraints: const BoxConstraints(),
-            padding: const EdgeInsets.all(4),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildModeSelector(String currentMode, ThemeData theme) {
-    final modes = [
-      {'id': 'ask', 'label': 'Ask Q&A', 'icon': Icons.chat_bubble_outline_rounded},
-      {'id': 'tutor', 'label': 'Socratic Tutor', 'icon': Icons.psychology_outlined},
-      {'id': 'explain', 'label': 'Explain Simply', 'icon': Icons.lightbulb_outline_rounded},
-      {'id': 'summarize', 'label': 'Summarize', 'icon': Icons.summarize_outlined},
-      {'id': 'quiz', 'label': 'Practice Quiz', 'icon': Icons.quiz_outlined},
-    ];
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      color: theme.colorScheme.surface,
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: modes.map((m) {
-            final isSelected = currentMode == m['id'];
-            return Padding(
-              padding: const EdgeInsets.only(right: 6.0),
-              child: FilterChip(
-                selected: isSelected,
-                avatar: Icon(
-                  m['icon'] as IconData,
-                  size: 14,
-                  color: isSelected ? Colors.white : AppColors.textSecondary,
-                ),
-                label: Text(
-                  m['label'] as String,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                    color: isSelected ? Colors.white : AppColors.textPrimary,
-                  ),
-                ),
-                backgroundColor: AppColors.surfaceElevated,
-                selectedColor: theme.colorScheme.primary,
-                side: BorderSide(
-                  color: isSelected ? theme.colorScheme.primary : AppColors.cardBorder,
-                ),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                onSelected: (_) => ref.read(chatProvider.notifier).setMode(m['id'] as String),
-              ),
-            );
-          }).toList(),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildEmptyState(ChatState chatState, ThemeData theme, bool isDark) {
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 24.0),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 620),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.center,
+      backgroundColor: AppColors.background,
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(60),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          child: Row(
             children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF27272A) : const Color(0xFFF4F4F5),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: isDark ? Colors.white12 : Colors.black12,
-                  ),
-                ),
-                child: Center(
-                  child: Icon(
-                    Icons.auto_awesome_rounded,
-                    size: 26,
-                    color: theme.colorScheme.primary,
-                  ),
-                ),
+              IconButton(
+                icon: const Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
+                onPressed: () => context.pop(),
               ),
-              const SizedBox(height: 18),
-              Text(
-                'What do you want to learn today?',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.3,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Ask questions, solve problems, or quiz yourself. Answers are strictly grounded in your study materials with page citations.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: isDark ? Colors.white60 : Colors.black54,
-                  height: 1.45,
-                  fontSize: 13.5,
-                ),
-              ),
-              const SizedBox(height: 20),
-
-              // Attach material shortcut button
-              OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                  side: BorderSide(
-                    color: isDark ? Colors.white12 : Colors.black12,
-                  ),
-                  backgroundColor: isDark ? const Color(0xFF18181B) : Colors.white,
-                ),
-                icon: Icon(
-                  chatState.activeMaterialTitle != null
-                      ? Icons.description_rounded
-                      : Icons.attach_file_rounded,
-                  size: 16,
-                  color: theme.colorScheme.primary,
-                ),
-                label: Text(
-                  chatState.activeMaterialTitle != null
-                      ? 'Grounded: ${chatState.activeMaterialTitle}'
-                      : '+ Attach Material from Vault',
-                  style: TextStyle(
-                    color: theme.colorScheme.primary,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 13,
-                  ),
-                ),
-                onPressed: () => MaterialAttachmentDialog.show(context),
-              ),
-
-              const SizedBox(height: 28),
-
-              // ChatGPT style 2x2 prompt cards
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final isWide = constraints.maxWidth > 480;
-                  final cards = [
-                    (
-                      icon: Icons.lightbulb_outline_rounded,
-                      title: 'Explain Concepts',
-                      subtitle: 'Break down complex proofs with intuitive analogies',
-                      query: 'Explain key concepts from my study material with intuitive analogies.',
+              const SizedBox(width: 8),
+              Expanded(
+                child: GestureDetector(
+                  onTap: () => _showModelPicker(chatState.activeModel),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: AppColors.border),
                     ),
-                    (
-                      icon: Icons.summarize_outlined,
-                      title: 'Summarize Materials',
-                      subtitle: 'Extract formulas, theorems, and core definitions',
-                      query: 'Summarize my uploaded notes highlighting core formulas and definitions.',
-                    ),
-                    (
-                      icon: Icons.quiz_outlined,
-                      title: 'Mastery Quiz',
-                      subtitle: 'Generate challenging exam-level recall questions',
-                      query: 'Generate a 5-question mastery quiz testing my understanding of this topic.',
-                    ),
-                    (
-                      icon: Icons.psychology_outlined,
-                      title: 'Step-by-Step Mentoring',
-                      subtitle: 'Interactive reasoning hints and active recall',
-                      query: 'Act as my tutor and guide me step-by-step through solving problems on this material.',
-                    ),
-                  ];
-
-                  if (isWide) {
-                    return Column(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Row(
-                          children: [
-                            Expanded(child: _buildPromptCard(cards[0], isDark)),
-                            const SizedBox(width: 12),
-                            Expanded(child: _buildPromptCard(cards[1], isDark)),
-                          ],
+                        Icon(Icons.psychology_rounded, size: 16, color: AppColors.primaryLight),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            chatState.activeModel,
+                            style: AppTypography.caption.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.textPrimary,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
-                        const SizedBox(height: 12),
-                        Row(
-                          children: [
-                            Expanded(child: _buildPromptCard(cards[2], isDark)),
-                            const SizedBox(width: 12),
-                            Expanded(child: _buildPromptCard(cards[3], isDark)),
-                          ],
-                        ),
+                        const Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: AppColors.textSecondary),
                       ],
-                    );
-                  }
-
-                  return Column(
-                    children: cards
-                        .map((c) => Padding(
-                              padding: const EdgeInsets.only(bottom: 8.0),
-                              child: _buildPromptCard(c, isDark),
-                            ))
-                        .toList(),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              IconButton(
+                icon: const Icon(Icons.more_vert_rounded, color: AppColors.textPrimary),
+                onPressed: () {
+                  showModalBottomSheet(
+                    context: context,
+                    backgroundColor: AppColors.surface,
+                    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+                    builder: (ctx) => SafeArea(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ListTile(
+                            leading: const Icon(Icons.edit_outlined, color: AppColors.textSecondary),
+                            title: const Text('Rename Conversation', style: TextStyle(color: AppColors.textPrimary)),
+                            onTap: () {
+                              Navigator.pop(ctx);
+                              if (chatState.conversationId != null) {
+                                final conv = chatState.conversations
+                                    .where((c) => c.id == chatState.conversationId)
+                                    .firstOrNull;
+                                if (conv != null) {
+                                  _showRenameDialog(conv);
+                                } else {
+                                  _showRenameDialog(AiConversationItem(
+                                    id: chatState.conversationId!,
+                                    userId: 'guest',
+                                    title: 'Current Conversation',
+                                    mode: 'study',
+                                    createdAt: DateTime.now(),
+                                    updatedAt: DateTime.now(),
+                                  ));
+                                }
+                              }
+                            },
+                          ),
+                          ListTile(
+                            leading: const Icon(Icons.download_outlined, color: AppColors.textSecondary),
+                            title: const Text('Export as Study Note', style: TextStyle(color: AppColors.textPrimary)),
+                            onTap: () {
+                              Navigator.pop(ctx);
+                              _exportChatAsStudyNote(chatState);
+                            },
+                          ),
+                          ListTile(
+                            leading: const Icon(Icons.delete_outline, color: AppColors.destructive),
+                            title: const Text('Delete Conversation', style: TextStyle(color: AppColors.destructive)),
+                            onTap: () {
+                              Navigator.pop(ctx);
+                              if (chatState.conversationId != null) {
+                                ref.read(chatProvider.notifier).deleteConversation(chatState.conversationId!);
+                                context.pop();
+                              }
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
                   );
                 },
               ),
@@ -982,449 +637,318 @@ class _AIScreenState extends ConsumerState<AIScreen> {
           ),
         ),
       ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            // Grounding Bar (Active Context)
+            if (chatState.activeMaterialId != null || chatState.activeSubject != null)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 8),
+                color: AppColors.surfaceVariant,
+                child: Row(
+                  children: [
+                    const Icon(Icons.folder_shared_outlined, size: 16, color: AppColors.primaryLight),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        chatState.activeSubject ?? (chatState.activeMaterialId != null ? 'Material Grounding Active' : 'General Study Mode'),
+                        style: AppTypography.caption.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textPrimary,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close, size: 16, color: AppColors.textSecondary),
+                      onPressed: () => ref.read(chatProvider.notifier).clearMaterial(),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ],
+                ),
+              ),
+
+            // Chat Messages
+            Expanded(
+              child: chatState.messages.isEmpty
+                  ? _buildEmptyChatState()
+                  : ListView.builder(
+                      controller: _scrollController,
+                      padding: const EdgeInsets.all(AppSpacing.md),
+                      itemCount: chatState.messages.length,
+                      itemBuilder: (context, index) {
+                        final message = chatState.messages[index];
+                        return StreamingMessageWidget(
+                          message: message,
+                          onListen: () => _tts.speak(message.content),
+                          onStop: () => ref.read(chatProvider.notifier).stopGeneration(),
+                          onRetry: () => ref.read(chatProvider.notifier).retryLast(),
+                          onOpenSource: (source) => _showSourceDetail(context, source),
+                        );
+                      },
+                    ),
+            ),
+
+            // Input Area
+            _buildInputSection(),
+          ],
+        ),
+      ),
     );
   }
 
-  Widget _buildPromptCard(
-    ({IconData icon, String title, String subtitle, String query}) card,
-    bool isDark,
-  ) {
-    return Material(
-      color: isDark ? const Color(0xFF27272A) : const Color(0xFFF4F4F5),
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: () => _sendQuery(card.query),
-        child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: isDark ? Colors.white.withValues(alpha: 0.06) : Colors.black.withValues(alpha: 0.06),
+  Widget _buildEmptyChatState() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.xl),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.auto_awesome_rounded, size: 64, color: AppColors.primarySubtle),
+            const SizedBox(height: AppSpacing.lg),
+            Text(
+              'Your AI Study Partner',
+              style: AppTypography.headline.copyWith(color: AppColors.textPrimary),
+              textAlign: TextAlign.center,
             ),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              'Ask anything about your courses, let me summarize your notes, or generate a practice quiz for your next exam.',
+              style: AppTypography.body.copyWith(color: AppColors.textSecondary),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: AppSpacing.xl),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              alignment: WrapAlignment.center,
+              children: [
+                _buildQuickPrompt('Summarize my last lecture'),
+                _buildQuickPrompt('Create a 5-question quiz'),
+                _buildQuickPrompt('Explain this concept simply'),
+                _buildQuickPrompt('Plan my study week'),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildQuickPrompt(String text) {
+    return ActionChip(
+      label: Text(text, style: AppTypography.caption.copyWith(color: AppColors.textSecondary)),
+      backgroundColor: AppColors.surface,
+      side: const BorderSide(color: AppColors.border),
+      onPressed: () => _sendQuery(text),
+    );
+  }
+
+  Widget _buildInputSection() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpacing.md, 0, AppSpacing.md, AppSpacing.md),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Attached Image Preview
+          if (_attachedImagePath != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Stack(
+                      children: [
+                        SizedBox(
+                          width: 60,
+                          height: 60,
+                          child: Image.file(File(_attachedImagePath!), fit: BoxFit.cover),
+                        ),
+                        Positioned(
+                          top: 0,
+                          right: 0,
+                          child: GestureDetector(
+                            onTap: () => setState(() => _attachedImagePath = null),
+                            child: Container(
+                              color: Colors.black54,
+                              child: const Icon(Icons.close, size: 14, color: Colors.white),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+              ),
+            ),
+
+          // The Input Bar
+          Row(
+            children: [
+              Container(
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Row(
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.add_circle_outline_rounded, color: AppColors.textSecondary),
+                      onPressed: _showAttachmentOptions,
+                    ),
+                    Expanded(
+                      child: TextField(
+                        controller: _controller,
+                        style: AppTypography.body.copyWith(color: AppColors.textPrimary),
+                        decoration: const InputDecoration(
+                          hintText: 'Ask your AI tutor...',
+                          hintStyle: TextStyle(color: AppColors.textMuted),
+                          border: InputBorder.none,
+                          contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                        ),
+                        onSubmitted: _sendQuery,
+                      ),
+                    ),
+                    if (_isListening)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 8),
+                        child: SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primaryLight),
+                        ),
+                      ),
+                    IconButton(
+                      icon: Icon(
+                        _isListening ? Icons.stop_rounded : Icons.mic_rounded,
+                        color: _isListening ? AppColors.destructive : AppColors.textSecondary,
+                      ),
+                      onPressed: _toggleListening,
+                    ),
+                    const SizedBox(width: 8),
+                    GestureDetector(
+                      onTap: () => _sendQuery(_controller.text),
+                      child: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: const BoxDecoration(
+                          color: AppColors.primary,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.arrow_upward_rounded, color: Colors.white, size: 20),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                  ],
+                ),
+              ),
+            ],
           ),
+        ],
+      ),
+    );
+  }
+
+  void _showSourceDetail(BuildContext context, AiSource source) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.lg),
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  Icon(card.icon, size: 18, color: Theme.of(context).colorScheme.primary),
+                  const Icon(Icons.menu_book_rounded, color: AppColors.primary),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      card.title,
-                      style: const TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                      overflow: TextOverflow.ellipsis,
+                      source.fileName,
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 6),
               Text(
-                card.subtitle,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: isDark ? Colors.white60 : Colors.black54,
-                  height: 1.35,
+                'Page ${source.pageNumber} • Grounding Confidence: ${(source.similarity * 100).toStringAsFixed(0)}%',
+                style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+              ),
+              if (source.snippet != null && source.snippet!.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceVariant,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: AppColors.cardBorder),
+                  ),
+                  child: Text(
+                    source.snippet!,
+                    style: const TextStyle(fontSize: 13, height: 1.4),
+                  ),
                 ),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
+              ],
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  icon: const Icon(Icons.menu_book_rounded, size: 18),
+                  label: Text('Open Page ${source.pageNumber} in PDF Reader'),
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    final targetId = source.fileId.isNotEmpty && source.fileId != 'local_id'
+                        ? source.fileId
+                        : 'sample';
+                    final firstWords = (source.snippet ?? '')
+                        .trim()
+                        .split(RegExp(r'\s+'))
+                        .take(4)
+                        .join(' ');
+                    final queryPart = firstWords.isNotEmpty
+                        ? '&query=${Uri.encodeComponent(firstWords)}'
+                        : '';
+                    context.push('/files/$targetId?page=${source.pageNumber}$queryPart');
+                  },
+                ),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.cyan,
+                    side: const BorderSide(color: AppColors.cyan),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  icon: const Icon(Icons.quiz_outlined, size: 18),
+                  label: const Text('Quiz Me on this Document'),
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    context.push('/study/quiz/${Uri.encodeComponent(source.fileName)}');
+                  },
+                ),
               ),
             ],
           ),
         ),
       ),
     );
-  }
-
-  Widget _buildQuickActionShortcuts(ChatState chatState, ThemeData theme, bool isDark) {
-    final shortcuts = [
-      {'label': '📝 Summarize', 'query': 'Summarize key takeaways and core formulas from this material.'},
-      {'label': '🎯 Practice Quiz', 'query': 'Generate a 5-question practice quiz testing my understanding of this topic.'},
-      {'label': '💡 Key Pitfalls', 'query': 'What are common exam traps and misconceptions for this topic?'},
-      {'label': '🃏 Flashcards', 'query': 'Create 5 active recall flashcards with question on front and answer on back.'},
-      {'label': '🔍 Step-by-Step', 'query': 'Explain this step-by-step with a clear practical analogy.'},
-    ];
-
-    return Container(
-      height: 38,
-      margin: const EdgeInsets.only(bottom: 4),
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: shortcuts.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 6),
-        itemBuilder: (ctx, idx) {
-          final s = shortcuts[idx];
-          return ActionChip(
-            backgroundColor: AppColors.surfaceElevated,
-            side: const BorderSide(color: AppColors.cardBorder),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            label: Text(s['label']!, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
-            onPressed: () => _sendQuery(s['query']!),
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildChatGPTInputArea(ChatState chatState, ThemeData theme, bool isDark) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 8.0),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF121216) : Colors.white,
-        border: Border(
-          top: BorderSide(
-            color: isDark ? Colors.white.withValues(alpha: 0.06) : Colors.black.withValues(alpha: 0.06),
-          ),
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF27272A) : const Color(0xFFF4F4F5),
-                borderRadius: BorderRadius.circular(26),
-                border: Border.all(
-                  color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.06),
-                ),
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  // + Attachment Button
-                  IconButton(
-                    icon: const Icon(Icons.add_rounded, size: 24),
-                    color: isDark ? Colors.white70 : Colors.black54,
-                    tooltip: 'Attach Vault Material or Photo',
-                    onPressed: chatState.isGenerating ? null : _showAttachmentOptions,
-                  ),
-
-                  // Expanding Multi-line Text Field
-                  Expanded(
-                    child: TextField(
-                      controller: _controller,
-                      enabled: !chatState.isGenerating,
-                      minLines: 1,
-                      maxLines: 5,
-                      textInputAction: TextInputAction.send,
-                      onSubmitted: _sendQuery,
-                      onChanged: (_) => setState(() {}),
-                      decoration: InputDecoration(
-                        hintText: _isListening
-                            ? 'Listening...'
-                            : (chatState.isGenerating
-                                ? 'Generating response...'
-                                : (chatState.activeMaterialTitle != null
-                                    ? 'Ask about ${chatState.activeMaterialTitle}...'
-                                    : 'Message Study Vault...')),
-                        hintStyle: TextStyle(
-                          fontSize: 14,
-                          color: isDark ? Colors.white38 : Colors.black38,
-                        ),
-                        border: InputBorder.none,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
-                      ),
-                    ),
-                  ),
-
-                  // Voice Mic Button
-                  IconButton(
-                    icon: Icon(
-                      _isListening ? Icons.mic_rounded : Icons.mic_none_rounded,
-                      color: _isListening
-                          ? Colors.redAccent
-                          : (isDark ? Colors.white60 : Colors.black45),
-                    ),
-                    tooltip: 'Voice Input',
-                    onPressed: chatState.isGenerating ? null : _toggleListening,
-                  ),
-
-                  // Circular Send / Stop Button
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 4, right: 4),
-                    child: chatState.isGenerating
-                        ? Material(
-                            color: AppColors.rose,
-                            shape: const CircleBorder(),
-                            child: InkWell(
-                              customBorder: const CircleBorder(),
-                              onTap: () => ref.read(chatProvider.notifier).stopGeneration(),
-                              child: const Padding(
-                                padding: EdgeInsets.all(8.0),
-                                child: Icon(Icons.stop_rounded, size: 20, color: Colors.white),
-                              ),
-                            ),
-                          )
-                        : Material(
-                            color: _controller.text.trim().isNotEmpty
-                                ? (isDark ? Colors.white : Colors.black87)
-                                : (isDark ? Colors.white24 : Colors.black12),
-                            shape: const CircleBorder(),
-                            child: InkWell(
-                              customBorder: const CircleBorder(),
-                              onTap: _controller.text.trim().isNotEmpty
-                                  ? () => _sendQuery(_controller.text)
-                                  : null,
-                              child: Padding(
-                                padding: const EdgeInsets.all(8.0),
-                                child: Icon(
-                                  Icons.arrow_upward_rounded,
-                                  size: 20,
-                                  color: _controller.text.trim().isNotEmpty
-                                      ? (isDark ? Colors.black87 : Colors.white)
-                                      : (isDark ? Colors.white38 : Colors.black26),
-                                ),
-                              ),
-                            ),
-                          ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Study Vault AI can make mistakes. Verify important facts with your course materials.',
-              style: TextStyle(
-                fontSize: 11,
-                color: isDark ? Colors.white38 : Colors.black38,
-              ),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHistoryDrawer(
-    BuildContext context,
-    ChatState chatState,
-    ThemeData theme,
-    bool isDark,
-  ) {
-    final conversations = chatState.conversations;
-
-    // Grouping by date
-    final now = DateTime.now();
-    final today = <AiConversationItem>[];
-    final yesterday = <AiConversationItem>[];
-    final prev7Days = <AiConversationItem>[];
-    final older = <AiConversationItem>[];
-
-    for (final conv in conversations) {
-      final diff = now.difference(conv.updatedAt).inDays;
-      if (diff == 0 && now.day == conv.updatedAt.day) {
-        today.add(conv);
-      } else if (diff <= 1) {
-        yesterday.add(conv);
-      } else if (diff <= 7) {
-        prev7Days.add(conv);
-      } else {
-        older.add(conv);
-      }
-    }
-
-    return Drawer(
-      backgroundColor: isDark ? const Color(0xFF18181E) : Colors.white,
-      child: SafeArea(
-        child: Column(
-          children: [
-            // Drawer Header
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: Row(
-                children: [
-                  CircleAvatar(
-                    radius: 16,
-                    backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.15),
-                    child: Icon(Icons.school_rounded, color: theme.colorScheme.primary, size: 18),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Study Vault AI',
-                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close_rounded),
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                ],
-              ),
-            ),
-
-            // New Chat Button
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              child: SizedBox(
-                width: double.infinity,
-                child: FilledButton.tonalIcon(
-                  style: FilledButton.styleFrom(
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                  ),
-                  icon: const Icon(Icons.add_rounded, size: 20),
-                  label: const Text('New Chat', style: TextStyle(fontWeight: FontWeight.bold)),
-                  onPressed: () {
-                    Navigator.of(context).pop();
-                    ref.read(chatProvider.notifier).startNewChat();
-                  },
-                ),
-              ),
-            ),
-
-            const Divider(height: 16, color: AppColors.border),
-
-            // Conversations List
-            Expanded(
-              child: conversations.isEmpty
-                  ? Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.chat_bubble_outline_rounded,
-                              size: 40, color: isDark ? Colors.white24 : Colors.black26),
-                          const SizedBox(height: 10),
-                          Text(
-                            'No previous chats',
-                            style: TextStyle(color: isDark ? Colors.white54 : Colors.black45),
-                          ),
-                        ],
-                      ),
-                    )
-                  : ListView(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      children: [
-                        if (today.isNotEmpty) ...[
-                          _drawerSectionTitle('Today'),
-                          ...today.map((c) => _drawerConversationTile(c, chatState, theme, isDark)),
-                        ],
-                        if (yesterday.isNotEmpty) ...[
-                          _drawerSectionTitle('Yesterday'),
-                          ...yesterday.map((c) => _drawerConversationTile(c, chatState, theme, isDark)),
-                        ],
-                        if (prev7Days.isNotEmpty) ...[
-                          _drawerSectionTitle('Previous 7 Days'),
-                          ...prev7Days.map((c) => _drawerConversationTile(c, chatState, theme, isDark)),
-                        ],
-                        if (older.isNotEmpty) ...[
-                          _drawerSectionTitle('Older'),
-                          ...older.map((c) => _drawerConversationTile(c, chatState, theme, isDark)),
-                        ],
-                      ],
-                    ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _drawerSectionTitle(String title) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 14, 12, 6),
-      child: Text(
-        title,
-        style: const TextStyle(
-          fontSize: 11.5,
-          fontWeight: FontWeight.bold,
-          color: AppColors.textSecondary,
-        ),
-      ),
-    );
-  }
-
-  Widget _drawerConversationTile(
-    AiConversationItem conv,
-    ChatState chatState,
-    ThemeData theme,
-    bool isDark,
-  ) {
-    final isSelected = chatState.conversationId == conv.id;
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 4),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Material(
-        color: isSelected
-            ? theme.colorScheme.primary.withValues(alpha: 0.12)
-            : Colors.transparent,
-        borderRadius: BorderRadius.circular(10),
-        clipBehavior: Clip.antiAlias,
-        child: ListTile(
-        dense: true,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
-        leading: Icon(
-          Icons.chat_bubble_outline_rounded,
-          size: 17,
-          color: isSelected ? theme.colorScheme.primary : (isDark ? Colors.white60 : Colors.black54),
-        ),
-        title: Text(
-          conv.title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: 13.5,
-            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-            color: isSelected ? theme.colorScheme.primary : null,
-          ),
-        ),
-        trailing: PopupMenuButton<String>(
-          icon: Icon(
-            Icons.more_horiz_rounded,
-            size: 16,
-            color: isDark ? Colors.white38 : Colors.black38,
-          ),
-          padding: EdgeInsets.zero,
-          onSelected: (val) {
-            if (val == 'rename') {
-              _showRenameDialog(conv);
-            } else if (val == 'delete') {
-              ref.read(chatProvider.notifier).deleteConversation(conv.id);
-            }
-          },
-          itemBuilder: (ctx) => [
-            const PopupMenuItem(
-              value: 'rename',
-              child: Row(
-                children: [
-                  Icon(Icons.edit_outlined, size: 16),
-                  SizedBox(width: 8),
-                  Text('Rename'),
-                ],
-              ),
-            ),
-            const PopupMenuItem(
-              value: 'delete',
-              child: Row(
-                children: [
-                  Icon(Icons.delete_outline_rounded, size: 16, color: Colors.redAccent),
-                  SizedBox(width: 8),
-                  Text('Delete', style: TextStyle(color: Colors.redAccent)),
-                ],
-              ),
-            ),
-          ],
-        ),
-        onTap: () {
-          Navigator.of(context).pop();
-          ref.read(chatProvider.notifier).loadConversation(conv.id);
-        },
-      ),
-    ),
-  );
   }
 }

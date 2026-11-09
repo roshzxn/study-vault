@@ -1,5 +1,8 @@
+import "dart:io";
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
 
 /// Privacy-preserving crash and error monitoring service.
 /// Collects operational error telemetry and breadcrumbs while strictly scrubbing
@@ -25,7 +28,6 @@ class CrashMonitoringService {
     final originalOnError = FlutterError.onError;
     FlutterError.onError = (FlutterErrorDetails details) {
       final errStr = details.exception.toString();
-      // Ignore known upstream Syncfusion PDF viewer bug invoking AndroidDeviceInfo on Linux desktop
       if (errStr.contains("has no instance method 'cast'") && (errStr.contains('LTS') || errStr.contains('Linux'))) {
         return;
       }
@@ -42,7 +44,6 @@ class CrashMonitoringService {
 
     PlatformDispatcher.instance.onError = (error, stack) {
       final errStr = error.toString();
-      // Ignore known upstream Syncfusion PDF viewer bug invoking AndroidDeviceInfo on Linux desktop
       if (errStr.contains("has no instance method 'cast'") && (errStr.contains('LTS') || errStr.contains('Linux'))) {
         return true;
       }
@@ -58,7 +59,7 @@ class CrashMonitoringService {
       'timestamp': DateTime.now().toUtc().toIso8601String(),
       'category': category,
       'message': _sanitizeString(message),
-      'data': ?sanitizedData,
+      'data': sanitizedData,
     };
 
     _breadcrumbs.add(crumb);
@@ -94,18 +95,40 @@ class CrashMonitoringService {
     }
   }
 
+  /// Uploads collected errors and breadcrumbs to a monitoring endpoint.
+  Future<void> uploadTelemetry(String endpoint) async {
+    if (_recordedErrors.isEmpty) return;
+
+    try {
+      final payload = {
+        'errors': _recordedErrors,
+        'breadcrumbs': _breadcrumbs,
+        'device_info': {
+          'platform': Platform.operatingSystem,
+          'os_version': Platform.version,
+        },
+      };
+      await http.post(
+        Uri.parse(endpoint),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode(payload),
+      );
+      _recordedErrors.clear();
+    } catch (e) {
+      debugPrint('Failed to upload crash telemetry: $e');
+    }
+  }
+
   List<Map<String, dynamic>> get recentBreadcrumbs => List.unmodifiable(_breadcrumbs);
   List<Map<String, dynamic>> get recordedErrors => List.unmodifiable(_recordedErrors);
 
   @visibleForTesting
   void clearForTesting() {
-    _breadcrumbs.clear;
+    _breadcrumbs.clear();
     _recordedErrors.clear();
   }
 
-  /// Scrub passwords, tokens, API keys, and sensitive fields.
   static String _sanitizeString(String input) {
-    // Mask potential API keys (e.g. AIzaSy..., Bearer tokens)
     return input
         .replaceAll(RegExp(r'AIza[0-9A-Za-z-_]{16,}'), '[MASKED_KEY]')
         .replaceAll(RegExp(r'Bearer\s+[A-Za-z0-9-_.]+'), 'Bearer [MASKED_TOKEN]')
@@ -114,18 +137,7 @@ class CrashMonitoringService {
 
   static Map<String, dynamic> _sanitizeMap(Map<String, dynamic> map) {
     const sensitiveKeys = {
-      'password',
-      'token',
-      'secret',
-      'key',
-      'api_key',
-      'apiKey',
-      'prompt',
-      'content',
-      'notes',
-      'email',
-      'auth',
-      'credential',
+      'password', 'token', 'secret', 'key', 'api_key', 'apiKey', 'prompt', 'content', 'notes', 'email', 'auth', 'credential',
     };
 
     final sanitized = <String, dynamic>{};
@@ -144,9 +156,6 @@ class CrashMonitoringService {
   }
 }
 
-/// Privacy-conscious application telemetry and product analytics service.
-/// Records operational milestones without collecting student academic notes,
-/// search queries, or AI prompts.
 class AnalyticsService {
   static final AnalyticsService _instance = AnalyticsService._internal();
   static AnalyticsService get instance => _instance;
@@ -156,7 +165,6 @@ class AnalyticsService {
   final List<Map<String, dynamic>> _loggedEvents = [];
   static const int maxLoggedEvents = 100;
 
-  // Standard release event names
   static const String appLaunch = 'app_launch';
   static const String screenView = 'screen_view';
   static const String authLogin = 'auth_login';
@@ -174,7 +182,7 @@ class AnalyticsService {
     final event = {
       'timestamp': DateTime.now().toUtc().toIso8601String(),
       'name': name,
-      'parameters': ?sanitizedParams,
+      'parameters': sanitizedParams,
     };
 
     _loggedEvents.add(event);
@@ -184,6 +192,22 @@ class AnalyticsService {
 
     if (kDebugMode) {
       debugPrint('📊 [Analytics] $name ${sanitizedParams ?? ""}');
+    }
+  }
+
+  /// Uploads logged events to a telemetry endpoint.
+  Future<void> uploadTelemetry(String endpoint) async {
+    if (_loggedEvents.isEmpty) return;
+
+    try {
+      await http.post(
+        Uri.parse(endpoint),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'events': _loggedEvents}),
+      );
+      _loggedEvents.clear();
+    } catch (e) {
+      debugPrint('Failed to upload analytics telemetry: $e');
     }
   }
 

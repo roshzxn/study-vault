@@ -15,6 +15,9 @@ class VaultState {
   final Set<String> selectedMaterialIds;
   final String searchQuery;
   final bool isLoading;
+  final bool isPaginationLoading;
+  final int currentPage;
+  final bool hasMore;
   final String? errorMessage;
 
   const VaultState({
@@ -31,6 +34,9 @@ class VaultState {
     this.selectedMaterialIds = const {},
     this.searchQuery = '',
     this.isLoading = false,
+    this.isPaginationLoading = false,
+    this.currentPage = 0,
+    this.hasMore = true,
     this.errorMessage,
   });
 
@@ -53,6 +59,9 @@ class VaultState {
     Set<String>? selectedMaterialIds,
     String? searchQuery,
     bool? isLoading,
+    bool? isPaginationLoading,
+    int? currentPage,
+    bool? hasMore,
     String? errorMessage,
     bool clearError = false,
   }) {
@@ -70,6 +79,9 @@ class VaultState {
       selectedMaterialIds: selectedMaterialIds ?? this.selectedMaterialIds,
       searchQuery: searchQuery ?? this.searchQuery,
       isLoading: isLoading ?? this.isLoading,
+      isPaginationLoading: isPaginationLoading ?? this.isPaginationLoading,
+      currentPage: currentPage ?? this.currentPage,
+      hasMore: hasMore ?? this.hasMore,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
     );
   }

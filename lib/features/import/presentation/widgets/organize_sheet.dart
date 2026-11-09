@@ -113,10 +113,11 @@ class _OrganizeSheetState extends ConsumerState<OrganizeSheet> {
 
     // Load folders for selected subject
     if (_selectedSubject != null) {
-      _availableFolders = await vaultRepo.getFolders(
-        userId: userId,
-        subjectId: _selectedSubject!.id,
-      );
+          final foldersRes = await vaultRepo.getFolders(
+      userId: userId,
+      subjectId: _selectedSubject!.id,
+    );
+    _availableFolders = foldersRes.isSuccess ? (foldersRes as Success).value : <VaultFolder>[];
       if (widget.initialFolderId != null) {
         _selectedFolder = _availableFolders.cast<VaultFolder?>().firstWhere(
               (f) => f?.id == widget.initialFolderId,
@@ -126,7 +127,8 @@ class _OrganizeSheetState extends ConsumerState<OrganizeSheet> {
     }
 
     // Load labels
-    _availableLabels = await vaultRepo.getLabels(userId: userId);
+        final labelsRes = await vaultRepo.getLabels(userId: userId);
+    _availableLabels = labelsRes.isSuccess ? (labelsRes as Success).value : <VaultLabel>[];
 
     if (mounted) {
       setState(() => _isLoading = false);
@@ -142,10 +144,11 @@ class _OrganizeSheetState extends ConsumerState<OrganizeSheet> {
 
     final vaultRepo = ref.read(vaultRepositoryProvider);
     final authUser = ref.read(authRepositoryProvider).getCurrentUser();
-    final folders = await vaultRepo.getFolders(
+        final foldersRes = await vaultRepo.getFolders(
       userId: authUser?.id ?? 'guest',
       subjectId: subject.id,
     );
+    final folders = foldersRes.isSuccess ? (foldersRes as Success).value : <VaultFolder>[];
 
     if (mounted) {
       setState(() => _availableFolders = folders);
@@ -160,14 +163,16 @@ class _OrganizeSheetState extends ConsumerState<OrganizeSheet> {
       availableLabels: _availableLabels,
       initialSelectedLabelIds: _selectedLabelIds.toList(),
       onCreateLabel: (name) async {
-        return await vaultRepo.createLabel(
-          userId: authUser?.id ?? 'guest',
-          name: name,
-        );
+            final res = await vaultRepo.createLabel(
+      userId: authUser?.id ?? 'guest',
+      name: name,
+    );
+    return res.isSuccess ? (res as Success).value : null;
       },
     );
     if (result != null && mounted) {
-      final labels = await vaultRepo.getLabels(userId: authUser?.id ?? 'guest');
+          final labelsRes = await vaultRepo.getLabels(userId: authUser?.id ?? 'guest');
+    final labels = labelsRes.isSuccess ? (labelsRes as Success).value : <VaultLabel>[];
       setState(() {
         _availableLabels = labels;
         _selectedLabelIds.clear();
@@ -234,11 +239,13 @@ class _OrganizeSheetState extends ConsumerState<OrganizeSheet> {
             if (existing != null) {
               _selectedLabelIds.add(existing.id);
             } else {
-              final created = await vaultRepo.createLabel(userId: userId, name: lbl);
-              _selectedLabelIds.add(created.id);
+                  final createdRes = await vaultRepo.createLabel(userId: userId, name: lbl);
+    final created = createdRes.isSuccess ? (createdRes as Success).value : null;
+              if (created != null) _selectedLabelIds.add(created.id);
             }
           }
-          final refreshed = await vaultRepo.getLabels(userId: userId);
+              final refreshedRes = await vaultRepo.getLabels(userId: userId);
+    final refreshed = refreshedRes.isSuccess ? (refreshedRes as Success).value : <VaultLabel>[];
           setState(() => _availableLabels = refreshed);
         }
       }

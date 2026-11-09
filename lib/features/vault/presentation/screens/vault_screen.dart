@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
 import 'package:study_vault/core/design/widgets/app_empty_state.dart';
+import 'package:study_vault/core/design/widgets/app_loading_state.dart';
 import 'package:study_vault/features/academic/presentation/providers/academic_workspace_provider.dart';
 import '../../domain/models/models.dart';
 import '../providers/vault_provider.dart';
@@ -599,8 +600,16 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
 
   Widget _buildMainContent(BuildContext context, VaultState state, VaultNotifier notifier) {
     if (state.isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(color: AppColors.primaryLight),
+      return GridView.builder(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: state.isGridView ? 2 : 1,
+          mainAxisExtent: state.isGridView ? 195 : 165,
+          crossAxisSpacing: AppSpacing.md,
+          mainAxisSpacing: AppSpacing.md,
+        ),
+        itemCount: 6,
+        itemBuilder: (_, __) => const AppVaultMaterialSkeleton(),
       );
     }
 
@@ -743,130 +752,86 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
                 ? 2
                 : 1;
 
-        return RefreshIndicator(
-          onRefresh: notifier.loadData,
-          color: AppColors.primaryLight,
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: CustomScrollView(
-              slivers: [
-                // Folders Section (if any folders present)
-                if (state.folders.isNotEmpty) ...[
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                    child: Text(
-                      'Folders (${state.folders.length})',
-                      style: AppTypography.caption.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textSecondary,
+        return NotificationListener<ScrollNotification>(
+          onNotification: (notification) {
+            if (notification is ScrollEndNotification &&
+                notification.metrics.pixels >= notification.metrics.maxScrollExtent - 200) {
+              notifier.loadMore();
+            }
+            return false;
+          },
+          child: RefreshIndicator(
+            onRefresh: notifier.loadData,
+            color: AppColors.primaryLight,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: CustomScrollView(
+                slivers: [
+                  // Folders Section (if any folders present)
+                  if (state.folders.isNotEmpty) ...[
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                        child: Text(
+                          'Folders (${state.folders.length})',
+                          style: AppTypography.caption.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ),
-                SliverGrid(
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: isLarge ? 2 : 1,
-                    mainAxisExtent: 72,
-                    crossAxisSpacing: AppSpacing.md,
-                    mainAxisSpacing: AppSpacing.sm,
-                  ),
-                  delegate: SliverChildBuilderDelegate(
-                    (ctx, index) {
-                      final folder = state.folders[index];
-                      return FolderCard(
-                        folder: folder,
-                        onTap: () => notifier.selectFolder(folder.id),
-                        onRename: () => _handleRenameFolder(context, folder),
-                        onMove: () => _handleMoveFolder(context, folder),
-                        onDelete: () => _handleDeleteFolder(context, folder),
-                      );
-                    },
-                    childCount: state.folders.length,
-                  ),
-                ),
-                const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.lg)),
-              ],
+                    SliverGrid(
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: isLarge ? 2 : 1,
+                        mainAxisExtent: 72,
+                        crossAxisSpacing: AppSpacing.md,
+                        mainAxisSpacing: AppSpacing.sm,
+                      ),
+                      delegate: SliverChildBuilderDelegate(
+                        (ctx, index) {
+                          final folder = state.folders[index];
+                          return FolderCard(
+                            folder: folder,
+                            onTap: () => notifier.selectFolder(folder.id),
+                            onRename: () => _handleRenameFolder(context, folder),
+                            onMove: () => _handleMoveFolder(context, folder),
+                            onDelete: () => _handleDeleteFolder(context, folder),
+                          );
+                        },
+                        childCount: state.folders.length,
+                      ),
+                    ),
+                    const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.lg)),
+                  ],
 
-              // Materials Section (if any materials present)
-              if (state.materials.isNotEmpty) ...[
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                    child: Text(
-                      'Materials (${state.materials.length})',
-                      style: AppTypography.caption.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textSecondary,
+                  // Materials Section (if any materials present)
+                  if (state.materials.isNotEmpty) ...[
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                        child: Text(
+                          'Materials (${state.materials.length})',
+                          style: AppTypography.caption.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ),
-                if (state.isGridView)
-                  SliverGrid(
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: crossAxisCount,
-                      mainAxisExtent: 195,
-                      crossAxisSpacing: AppSpacing.md,
-                      mainAxisSpacing: AppSpacing.md,
-                    ),
-                    delegate: SliverChildBuilderDelegate(
-                      (ctx, index) {
-                        final material = state.materials[index];
-                        final isSel = state.selectedMaterialIds.contains(material.id);
-                        return MaterialCard(
-                          material: material,
-                          isSelected: isSel,
-                          isSelectionMode: state.isBulkSelectionMode,
-                          onTap: () {
-                            notifier.markOpened(material.id);
-                            context.push('/vault/material/${material.id}');
-                          },
-                          onLongPress: () {
-                            if (!state.isBulkSelectionMode) {
-                              notifier.toggleBulkMode();
-                              notifier.toggleSelectMaterial(material.id);
-                            }
-                          },
-                          onSelectChanged: (_) => notifier.toggleSelectMaterial(material.id),
-                          onToggleFavorite: () => notifier.toggleFavorite(material.id),
-                          onRename: () => _handleRenameMaterial(context, material),
-                          onMove: () => _handleMoveMaterial(context, material),
-                          onEditLabels: () => _handleEditLabels(context, material, state),
-                          onArchive: () => notifier.archiveMaterial(material.id),
-                          onRestore: () => notifier.restoreMaterial(material.id),
-                          onDelete: () => _handleDeleteMaterial(context, material),
-                          onShareStudent: () => ShareMaterialDialog.show(
-                            context: context,
-                            resourceId: material.id,
-                            resourceTitle: material.title,
-                          ),
-                          onShareGroup: () => ShareToGroupDialog.show(
-                            context,
-                            preselectedResourceId: material.id,
-                            preselectedResourceTitle: material.title,
-                          ),
-                          onCreatePack: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => CreateStudyPackScreen(initialMaterialIds: [material.id]),
-                            ),
-                          ),
-                        );
-                      },
-                      childCount: state.materials.length,
-                    ),
-                  )
-                else
-                  SliverList(
-                    delegate: SliverChildBuilderDelegate(
-                      (ctx, index) {
-                        final material = state.materials[index];
-                        final isSel = state.selectedMaterialIds.contains(material.id);
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                          child: SizedBox(
-                            height: 165,
-                            child: MaterialCard(
+                    if (state.isGridView)
+                      SliverGrid(
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: crossAxisCount,
+                          mainAxisExtent: 195,
+                          crossAxisSpacing: AppSpacing.md,
+                          mainAxisSpacing: AppSpacing.md,
+                        ),
+                        delegate: SliverChildBuilderDelegate(
+                          (ctx, index) {
+                            final material = state.materials[index];
+                            final isSel = state.selectedMaterialIds.contains(material.id);
+                            return MaterialCard(
                               material: material,
                               isSelected: isSel,
                               isSelectionMode: state.isBulkSelectionMode,
@@ -903,20 +868,88 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
                                   builder: (_) => CreateStudyPackScreen(initialMaterialIds: [material.id]),
                                 ),
                               ),
+                            );
+                          },
+                          childCount: state.materials.length,
+                        ),
+                      )
+                      : SliverList(
+                          delegate: SliverChildBuilderDelegate(
+                            (ctx, index) {
+                              final material = state.materials[index];
+                              final isSel = state.selectedMaterialIds.contains(material.id);
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                                child: SizedBox(
+                                  height: 165,
+                                  child: MaterialCard(
+                                    material: material,
+                                    isSelected: isSel,
+                                    isSelectionMode: state.isBulkSelectionMode,
+                                    onTap: () {
+                                      notifier.markOpened(material.id);
+                                      context.push('/vault/material/${material.id}');
+                                    },
+                                    onLongPress: () {
+                                      if (!state.isBulkSelectionMode) {
+                                        notifier.toggleBulkMode();
+                                        notifier.toggleSelectMaterial(material.id);
+                                      }
+                                    },
+                                    onSelectChanged: (_) => notifier.toggleSelectMaterial(material.id),
+                                    onToggleFavorite: () => notifier.toggleFavorite(material.id),
+                                    onRename: () => _handleRenameMaterial(context, material),
+                                    onMove: () => _handleMoveMaterial(context, material),
+                                    onEditLabels: () => _handleEditLabels(context, material, state),
+                                    onArchive: () => notifier.archiveMaterial(material.id),
+                                    onRestore: () => notifier.restoreMaterial(material.id),
+                                    onDelete: () => _handleDeleteMaterial(context, material),
+                                    onShareStudent: () => ShareMaterialDialog.show(
+                                      context: context,
+                                      resourceId: material.id,
+                                      resourceTitle: material.title,
+                                    ),
+                                    onShareGroup: () => ShareToGroupDialog.show(
+                                      context,
+                                      preselectedResourceId: material.id,
+                                      preselectedResourceTitle: material.title,
+                                    ),
+                                    onCreatePack: () => Navigator.of(context).push(
+                                      MaterialPageRoute(
+                                        builder: (_) => CreateStudyPackScreen(initialMaterialIds: [material.id]),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
-                        );
-                      },
-                      childCount: state.materials.length,
+                        ),
+                  ],
+                  // Pagination Loader
+                  if (state.isPaginationLoading)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                        child: Center(
+                          child: SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: AppColors.primaryLight,
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
-              ],
-              SliverToBoxAdapter(child: SizedBox(height: AppDimensions.bottomNavClearance(context))),
-            ],
+                  SliverToBoxAdapter(child: SizedBox(height: AppDimensions.bottomNavClearance(context))),
+                ],
+              ),
+            ),
           ),
-        ),
-      );
-    },
-  );
+        );
+      },
+    );
   }
 }

@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:syncfusion_flutter_pdf/pdf.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:study_vault/core/database/local_db_service.dart';
+import "package:study_vault/core/error/result.dart";
 import 'package:study_vault/core/theme/app_colors.dart';
 import 'package:study_vault/core/utils/permission_utils.dart';
 import 'package:study_vault/features/dashboard/presentation/providers/dashboard_provider.dart';
@@ -155,7 +156,7 @@ class MaterialUploadService {
         }
 
         // 5. Create canonical material in SQLite & enqueue outbox sync
-        final material = await vaultRepo.createMaterial(
+        final materialRes = await vaultRepo.createMaterial(
           userId: _currentUserId,
           workspaceId: workspaceId,
           academicPeriodId: academicPeriodId,
@@ -174,6 +175,10 @@ class MaterialUploadService {
           isInbox: folderId == null && subjectId == null,
           source: 'Storage',
         );
+        final material = materialRes.isSuccess ? (materialRes as Success).value : null;
+        if (material == null) {
+        continue;
+      }
 
         // 6. Mirror into files table for backward compatibility
         try {
@@ -279,7 +284,7 @@ class MaterialUploadService {
         final fileSize = await savedFile.length();
         final contentHash = await _storageService.calculateFileHash(savedFile);
 
-        final material = await vaultRepo.createMaterial(
+        final materialRes = await vaultRepo.createMaterial(
           userId: _currentUserId,
           workspaceId: workspaceId,
           academicPeriodId: academicPeriodId,
@@ -296,6 +301,10 @@ class MaterialUploadService {
           isInbox: folderId == null && subjectId == null,
           source: 'Gallery',
         );
+        final material = materialRes.isSuccess ? (materialRes as Success).value : null;
+        if (material == null) {
+        continue;
+      }
 
         uploaded.add(material);
 
@@ -352,7 +361,7 @@ class MaterialUploadService {
     final vaultRepo = _ref.read(vaultRepositoryProvider);
 
     try {
-      final material = await vaultRepo.createMaterial(
+      final materialRes = await vaultRepo.createMaterial(
         userId: _currentUserId,
         workspaceId: workspaceId,
         academicPeriodId: academicPeriodId,
@@ -364,6 +373,10 @@ class MaterialUploadService {
         source: 'Link',
         isInbox: folderId == null && subjectId == null,
       );
+      final material = materialRes.isSuccess ? (materialRes as Success).value : null;
+      if (material == null) {
+      return null;
+    }
 
       _invalidateProviders(subjectId);
       try {
@@ -420,7 +433,7 @@ class MaterialUploadService {
       final contentHash = _storageService.calculateStringHash(content);
       final vaultRepo = _ref.read(vaultRepositoryProvider);
 
-      final material = await vaultRepo.createMaterial(
+      final materialRes = await vaultRepo.createMaterial(
         userId: _currentUserId,
         workspaceId: workspaceId,
         academicPeriodId: academicPeriodId,
@@ -438,6 +451,10 @@ class MaterialUploadService {
         isInbox: folderId == null && subjectId == null,
         source: 'Note',
       );
+      final material = materialRes.isSuccess ? (materialRes as Success).value : null;
+      if (material == null) {
+      return null;
+    }
 
       // Auto-index markdown note in background for RAG
       try {
