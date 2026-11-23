@@ -75,7 +75,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       final onboardingState = ref.read(onboardingProvider);
       final isGuest = ref.read(guestModeProvider);
 
-      final currentSession = Supabase.instance.client.auth.currentSession;
+      Session? currentSession;
+      try {
+        currentSession = Supabase.instance.client.auth.currentSession;
+      } catch (_) {}
       final AuthStatus status = authState.value?.status ?? 
           (currentSession != null ? AuthStatus.authenticated : AuthStatus.unauthenticated);
       

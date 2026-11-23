@@ -17,7 +17,7 @@ android {
     defaultConfig {
         applicationId = "com.mif.studyvault"
         minSdk = flutter.minSdkVersion
-        targetSdk = 36
+        targetSdk = 35
 
 
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION

@@ -29,10 +29,14 @@ void main() async {
       ? SupabaseConfig.anonKey
       : 'placeholder-anon-key';
 
-  await Supabase.initialize(
-    url: supabaseUrl,
-    anonKey: supabaseAnonKey, // ignore: deprecated_member_use
-  );
+  try {
+    await Supabase.initialize(
+      url: supabaseUrl,
+      anonKey: supabaseAnonKey, // ignore: deprecated_member_use
+    );
+  } catch (e) {
+    debugPrint('[Main] Supabase init warning (offline/local fallback): $e');
+  }
 
   runApp(
     const ProviderScope(
