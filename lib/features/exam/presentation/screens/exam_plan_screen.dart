@@ -388,8 +388,10 @@ class _ExamPlanScreenState extends ConsumerState<ExamPlanScreen> {
                             ],
                           ),
                           const SizedBox(height: 12),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            alignment: WrapAlignment.end,
                             children: [
                               OutlinedButton.icon(
                                 style: OutlinedButton.styleFrom(
@@ -400,7 +402,6 @@ class _ExamPlanScreenState extends ConsumerState<ExamPlanScreen> {
                                 icon: const Icon(Icons.school_outlined, size: 14),
                                 label: const Text('AI Tutor', style: TextStyle(fontSize: 11)),
                               ),
-                              const SizedBox(width: 6),
                               OutlinedButton.icon(
                                 style: OutlinedButton.styleFrom(
                                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -410,7 +411,6 @@ class _ExamPlanScreenState extends ConsumerState<ExamPlanScreen> {
                                 icon: const Icon(Icons.style_outlined, size: 14),
                                 label: const Text('Flashcards', style: TextStyle(fontSize: 11)),
                               ),
-                              const SizedBox(width: 6),
                               ElevatedButton.icon(
                                 style: ElevatedButton.styleFrom(
                                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
