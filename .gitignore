@@ -59,3 +59,8 @@ app.*.map.json
 linux/flutter/ephemeral.old/
 windows/flutter/ephemeral.old/
 node_modules/
+
+# Promo Motion build artifacts
+promo-motion/frames/
+promo-motion/*.mp4
+

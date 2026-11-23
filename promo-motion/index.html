@@ -1,0 +1,1391 @@
+<!doctype html>
+<html lang="en">
+<!--
+  Generated with Bang Motion (v1.19.0)
+  Project: Study Vault — Personal Academic Companion & Knowledge Hub
+  Style: Cinematic Dark Academic & Cyberpunk Glass (16:9 1920x1080)
+  Stack: HTML5 + CSS3 + GSAP 3.12 + Three.js r161 + UnrealBloomPass + Web Audio Procedural SFX
+-->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Study Vault — Official Cinematic Motion Promo [VFX + SFX Edition]</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/"
+  }
+}
+</script>
+<style>
+:root {
+  --base: #040711;
+  --base-card: rgba(11, 18, 34, 0.82);
+  --border-card: rgba(59, 130, 246, 0.3);
+  --accent-blue: #3B82F6;
+  --accent-cyan: #38BDF8;
+  --accent-emerald: #10B981;
+  --accent-violet: #A855F7;
+  --accent-red: #EF4444;
+  --accent-gold: #F59E0B;
+  --ink: #F8FAFC;
+  --ink-muted: #94A3B8;
+  --fit: 1;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body {
+  width: 100%; height: 100%;
+  background: #010206;
+  overflow: hidden;
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+#filters { position: fixed; width: 0; height: 0; opacity: 0; pointer-events: none; }
+
+/* 1920x1080 Stage locked & scaled proportionally */
+#stage {
+  position: fixed;
+  left: 50%; top: 50%;
+  width: 1920px; height: 1080px;
+  transform: translate(-50%, -50%) scale(var(--fit));
+  overflow: hidden;
+  background: var(--base);
+  perspective: 1400px;
+}
+
+/* 3D Camera Rig */
+#world {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+  transform-style: preserve-3d;
+}
+
+#gl {
+  position: absolute;
+  inset: 0;
+  width: 1920px; height: 1080px;
+  display: block;
+}
+
+/* Atmospheric Glow Gradients */
+.bgfx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background: radial-gradient(75% 55% at 50% 105%, rgba(59, 130, 246, 0.28), rgba(168, 85, 247, 0.12) 48%, transparent 78%);
+}
+
+#dom {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Scene Framework */
+.scene {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* Typography Hierarchy */
+.hero {
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+  color: #FFFFFF;
+  text-shadow: 0 12px 50px rgba(0, 0, 0, 0.85);
+  line-height: 1.05;
+  text-align: center;
+}
+.hero.sm { font-size: 56px; }
+.hero.md { font-size: 88px; }
+.hero.lg { font-size: 122px; }
+.hero.xl { font-size: 154px; font-weight: 900; }
+
+.sub-hero {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--accent-cyan);
+  margin-bottom: 24px;
+  font-family: "JetBrains Mono", monospace;
+  opacity: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sub-hero::before, .sub-hero::after {
+  content: "";
+  display: inline-block;
+  width: 32px; height: 2px;
+  background: var(--accent-cyan);
+  opacity: 0.6;
+}
+
+.wd { display: inline-block; white-space: nowrap; }
+.ch { display: inline-block; will-change: transform, opacity, filter; opacity: 0; }
+
+/* Dynamic Anamorphic Lens Flare Line */
+.anamorphic-flare {
+  position: absolute;
+  left: 0; top: 50%;
+  width: 100%; height: 2px;
+  background: linear-gradient(90deg, transparent 5%, rgba(56, 189, 248, 0.8) 45%, #FFFFFF 50%, rgba(168, 85, 247, 0.8) 55%, transparent 95%);
+  box-shadow: 0 0 40px 8px rgba(56, 189, 248, 0.7);
+  opacity: 0;
+  transform: translateY(-50%) scaleX(0);
+  pointer-events: none;
+  mix-blend-mode: screen;
+  z-index: 50;
+}
+
+/* RGB Chromatic Aberration Screen Warp Filter */
+.chroma-warp {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  mix-blend-mode: screen;
+}
+.chroma-r, .chroma-b {
+  position: absolute;
+  inset: 0;
+  background: inherit;
+  opacity: 0.4;
+}
+
+/* Glowing Holographic Badges */
+.badge-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 30px;
+  border-radius: 999px;
+  background: rgba(30, 58, 138, 0.25);
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  backdrop-filter: blur(16px);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #E0F2FE;
+  box-shadow: 0 0 35px rgba(56, 189, 248, 0.35), inset 0 0 15px rgba(56, 189, 248, 0.2);
+  opacity: 0;
+}
+.pill-glow-dot {
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  background: var(--accent-emerald);
+  box-shadow: 0 0 16px var(--accent-emerald), 0 0 30px var(--accent-emerald);
+  animation: pulse-dot 1.5s infinite alternate ease-in-out;
+}
+@keyframes pulse-dot {
+  0% { transform: scale(0.85); opacity: 0.7; }
+  100% { transform: scale(1.25); opacity: 1; }
+}
+
+/* 3D Glassmorphic Feature Cards */
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 490px);
+  gap: 36px;
+  margin-top: 50px;
+  perspective: 1000px;
+}
+.feature-card {
+  position: relative;
+  background: var(--base-card);
+  border: 1px solid var(--border-card);
+  border-radius: 28px;
+  padding: 42px 38px;
+  backdrop-filter: blur(30px);
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65), inset 0 1px 1px rgba(255, 255, 255, 0.15);
+  opacity: 0;
+  transform: translateY(70px) rotateX(15deg);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+}
+.feature-card::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0; height: 3px;
+  background: linear-gradient(90deg, transparent, var(--card-accent, var(--accent-cyan)), transparent);
+  opacity: 0.8;
+}
+
+.card-icon {
+  width: 70px; height: 70px;
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36px;
+  margin-bottom: 26px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+.icon-blue { background: linear-gradient(135deg, #1E40AF, #3B82F6); box-shadow: 0 12px 30px rgba(59, 130, 246, 0.45); }
+.icon-emerald { background: linear-gradient(135deg, #065F46, #10B981); box-shadow: 0 12px 30px rgba(16, 185, 129, 0.45); }
+.icon-violet { background: linear-gradient(135deg, #5B21B6, #8B5CF6); box-shadow: 0 12px 30px rgba(139, 92, 246, 0.45); }
+
+.card-title {
+  font-size: 34px;
+  font-weight: 800;
+  margin-bottom: 14px;
+  color: #FFFFFF;
+}
+.card-desc {
+  font-size: 21px;
+  line-height: 1.55;
+  color: var(--ink-muted);
+}
+.card-tag {
+  align-self: flex-start;
+  margin-top: 28px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--card-accent, var(--accent-cyan));
+  padding: 8px 16px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Metric Display Counters */
+.metric-row {
+  display: flex;
+  gap: 90px;
+  margin-top: 55px;
+}
+.metric-box {
+  text-align: center;
+  opacity: 0;
+  position: relative;
+}
+.metric-val {
+  font-size: 106px;
+  font-weight: 900;
+  font-family: "JetBrains Mono", monospace;
+  background: linear-gradient(180deg, #FFFFFF 15%, var(--accent-cyan));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  line-height: 1;
+  filter: drop-shadow(0 0 30px rgba(56, 189, 248, 0.4));
+}
+.metric-lbl {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+  margin-top: 14px;
+}
+
+/* Outro Climax */
+.outro-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.outro-logo-icon {
+  font-size: 120px;
+  margin-bottom: 22px;
+  filter: drop-shadow(0 0 45px rgba(56, 189, 248, 0.75));
+  opacity: 0;
+}
+.outro-tags {
+  display: flex;
+  gap: 18px;
+  margin-top: 40px;
+  opacity: 0;
+}
+.tag-pill {
+  padding: 12px 26px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 19px;
+  font-weight: 700;
+  color: #F1F5F9;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+}
+
+/* Procedural Film Grain Overlay */
+.grain-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.075;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+  z-index: 90;
+}
+
+/* Light Leak & Lens Vignette */
+.leak {
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 2800px; height: 2800px;
+  margin: -1400px 0 0 -1400px;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.5) 0%, rgba(168, 85, 247, 0.25) 35%, transparent 68%);
+  mix-blend-mode: screen;
+  z-index: 60;
+}
+.vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, transparent 52%, rgba(1, 2, 6, 0.9) 100%);
+  z-index: 80;
+}
+
+/* Audio Status Pill */
+#audio-banner {
+  position: fixed;
+  top: 24px; right: 28px;
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 20px;
+  background: rgba(14, 21, 38, 0.85);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  border-radius: 999px;
+  backdrop-filter: blur(14px);
+  cursor: pointer;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent-cyan);
+  box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+  transition: all 0.25s ease;
+}
+#audio-banner:hover {
+  background: rgba(30, 58, 138, 0.9);
+  border-color: var(--accent-cyan);
+  transform: translateY(-2px);
+}
+.audio-live-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--accent-emerald);
+  box-shadow: 0 0 10px var(--accent-emerald);
+}
+
+/* Scrubber / Debug Controls */
+#ui {
+  position: fixed;
+  bottom: 24px; left: 50%;
+  transform: translateX(-50%);
+  display: none;
+  align-items: center;
+  gap: 16px;
+  background: rgba(11, 18, 34, 0.92);
+  padding: 12px 26px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(20px);
+  z-index: 9999;
+  font-family: "JetBrains Mono", monospace;
+  box-shadow: 0 12px 45px rgba(0,0,0,0.7);
+}
+#ui button {
+  background: var(--accent-blue);
+  color: #fff;
+  border: none;
+  padding: 8px 20px;
+  border-radius: 10px;
+  font-family: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+#ui button:hover { background: var(--accent-cyan); }
+#ui input[type=range] {
+  width: 480px;
+  cursor: pointer;
+}
+#clock {
+  color: var(--accent-cyan);
+  font-size: 16px;
+  min-width: 65px;
+}
+</style>
+</head>
+
+<body>
+<svg id="filters"><defs></defs></svg>
+
+<!-- Audio & SFX Indicator Button -->
+<div id="audio-banner">
+  <span class="audio-live-dot"></span>
+  <span id="audio-status">🔊 CINEMATIC SFX ACTIVE</span>
+</div>
+
+<div id="stage">
+  <div id="world">
+    <canvas id="gl"></canvas>
+    <div class="bgfx"></div>
+
+    <div id="dom">
+      <!-- SCENE 1: The Problem Hook (0.0s - 3.6s) -->
+      <section class="scene" id="sc1">
+        <div class="sub-hero" id="sc1-sub">ACADEMIC OVERLOAD</div>
+        <h1 class="hero lg" id="sc1-h1">SCATTERED SLIDES.</h1>
+        <h1 class="hero lg" id="sc1-h2" style="margin-top:14px; color:var(--accent-cyan)">LOST NOTES.</h1>
+        <h1 class="hero md" id="sc1-h3" style="margin-top:20px; color:var(--accent-red)">CHAOTIC EXAM WEEKS.</h1>
+      </section>
+
+      <!-- SCENE 2: The Solution Paradigm (3.6s - 7.6s) -->
+      <section class="scene" id="sc2">
+        <div class="badge-pill" id="sc2-pill">
+          <span class="pill-glow-dot"></span>
+          ZERO CLOUD LATENCY · 100% PRIVATE
+        </div>
+        <h1 class="hero xl" id="sc2-h1" style="margin-top:28px">
+          ONE VAULT.
+        </h1>
+        <h2 class="hero md" id="sc2-h2" style="margin-top:12px; background:linear-gradient(90deg, #60A5FA 0%, #34D399 100%); -webkit-background-clip:text; -webkit-text-fill-color:transparent;">
+          TOTAL ACADEMIC CONTROL.
+        </h2>
+      </section>
+
+      <!-- SCENE 3: Core Superpowers (7.6s - 12.0s) -->
+      <section class="scene" id="sc3">
+        <div class="sub-hero" id="sc3-sub">BUILT FOR POWER SCHOLARS</div>
+        <h1 class="hero md" id="sc3-h1">THREE PILLARS OF MASTERY</h1>
+        
+        <div class="cards-grid">
+          <div class="feature-card" id="card-1" style="--card-accent: #38BDF8;">
+            <div>
+              <div class="card-icon icon-blue">⚡</div>
+              <div class="card-title">Universal Import</div>
+              <div class="card-desc">Triage slides, syllabi, and reference PDFs directly from system share sheets in one tap.</div>
+            </div>
+            <div class="card-tag">SYSTEM TRIAGE</div>
+          </div>
+
+          <div class="feature-card" id="card-2" style="--card-accent: #10B981;">
+            <div>
+              <div class="card-icon icon-emerald">💾</div>
+              <div class="card-title">SQLite v5 Core</div>
+              <div class="card-desc">Completely offline-first. Instant searches, zero loading spinners, verified resilient.</div>
+            </div>
+            <div class="card-tag">OFFLINE FIRST</div>
+          </div>
+
+          <div class="feature-card" id="card-3" style="--card-accent: #A855F7;">
+            <div>
+              <div class="card-icon icon-violet">✨</div>
+              <div class="card-title">Gemini AI Tutor</div>
+              <div class="card-desc">Grounds notes with RAG. Generates interactive mock exams, flashcards, and conceptual breakdowns.</div>
+            </div>
+            <div class="card-tag">GOOGLE GEMINI</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCENE 4: Verification & Metrics (12.0s - 15.5s) -->
+      <section class="scene" id="sc4">
+        <div class="sub-hero" id="sc4-sub">ENGINEERED INTEGRITY</div>
+        <h1 class="hero lg" id="sc4-h1">ROCK-SOLID FOUNDATION</h1>
+        
+        <div class="metric-row">
+          <div class="metric-box" id="m1">
+            <div class="metric-val" id="val-1">194</div>
+            <div class="metric-lbl">Automated Tests</div>
+          </div>
+          <div class="metric-box" id="m2">
+            <div class="metric-val" id="val-2">0</div>
+            <div class="metric-lbl">Analysis Warnings</div>
+          </div>
+          <div class="metric-box" id="m3">
+            <div class="metric-val" id="val-3">100%</div>
+            <div class="metric-lbl">Offline Freedom</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCENE 5: Grand Finale Outro (15.5s - 19.0s) -->
+      <section class="scene" id="sc5">
+        <div class="outro-box">
+          <div class="outro-logo-icon" id="outro-icon">📚</div>
+          <h1 class="hero xl" id="outro-title" style="letter-spacing:-0.04em">STUDY VAULT</h1>
+          <p class="sub-hero" id="outro-desc" style="color:#CBD5E1; margin-top:16px; font-size:30px">
+            Your Personal Academic Companion & Knowledge Hub
+          </p>
+          <div class="outro-tags" id="outro-tags">
+            <span class="tag-pill">Flutter 3.x</span>
+            <span class="tag-pill">SQLite v5</span>
+            <span class="tag-pill">Supabase Sync</span>
+            <span class="tag-pill">Google Gemini</span>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="anamorphic-flare" id="flare"></div>
+  <div class="leak" id="leak"></div>
+  <div class="grain-overlay"></div>
+  <div class="vignette"></div>
+</div>
+
+<div id="ui">
+  <button id="btn-play">Pause</button>
+  <button id="btn-restart">Restart</button>
+  <input id="scrub" type="range" min="0" max="1000" value="0">
+  <span id="clock">0.00s</span>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+/* =========================================================================
+   PROCEDURAL WEB AUDIO SFX SYNTHESIZER
+   Zero external downloads. Pure dynamic synthesis.
+   ========================================================================= */
+class ProceduralAudioEngine {
+  constructor() {
+    this.ctx = null;
+    this.masterGain = null;
+    this.muted = false;
+    this.initialized = false;
+  }
+
+  init() {
+    if (this.initialized) return;
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AudioCtx();
+      this.masterGain = this.ctx.createGain();
+      this.masterGain.gain.setValueAtTime(0.55, this.ctx.currentTime);
+      this.masterGain.connect(this.ctx.destination);
+      this.initialized = true;
+      if (this.ctx.state === 'suspended') {
+        this.ctx.resume();
+      }
+    } catch (e) {
+      console.warn('AudioContext not allowed yet:', e);
+    }
+  }
+
+  // 1. Sub Bass Impact / Boom
+  impact({ freq = 90, drop = 28, dur = 0.85, gain = 0.9 } = {}) {
+    if (!this.initialized || this.muted) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, now);
+    osc.frequency.exponentialRampToValueAtTime(drop, now + dur);
+
+    g.gain.setValueAtTime(gain, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+    osc.connect(g);
+    g.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + dur);
+  }
+
+  // 2. High Velocity Cinematic Whoosh
+  whoosh({ dur = 0.45, highpass = 800 } = {}) {
+    if (!this.initialized || this.muted) return;
+    const now = this.ctx.currentTime;
+    const bufferSize = this.ctx.sampleRate * dur;
+    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * 0.4;
+    }
+
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = buffer;
+
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(300, now);
+    filter.frequency.exponentialRampToValueAtTime(highpass * 2.5, now + dur * 0.5);
+    filter.frequency.exponentialRampToValueAtTime(200, now + dur);
+    filter.Q.setValueAtTime(3.0, now);
+
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.01, now);
+    g.gain.linearRampToValueAtTime(0.7, now + dur * 0.4);
+    g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+    noise.connect(filter);
+    filter.connect(g);
+    g.connect(this.masterGain);
+    noise.start(now);
+  }
+
+  // 3. Cyberpunk Brass / Braam Hit
+  braam({ freq = 65, dur = 1.4 } = {}) {
+    if (!this.initialized || this.muted) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const osc2 = this.ctx.createOscillator();
+    const filter = this.ctx.createBiquadFilter();
+    const g = this.ctx.createGain();
+
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(freq, now);
+    osc.frequency.exponentialRampToValueAtTime(freq * 0.88, now + dur);
+
+    osc2.type = 'square';
+    osc2.frequency.setValueAtTime(freq * 1.01, now);
+    osc2.frequency.exponentialRampToValueAtTime(freq * 0.89, now + dur);
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(1400, now);
+    filter.frequency.exponentialRampToValueAtTime(300, now + dur);
+
+    g.gain.setValueAtTime(0.75, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+    osc.connect(filter);
+    osc2.connect(filter);
+    filter.connect(g);
+    g.connect(this.masterGain);
+
+    osc.start(now);
+    osc2.start(now);
+    osc.stop(now + dur);
+    osc2.stop(now + dur);
+  }
+
+  // 4. Digital UI Chirp / Data Glitch
+  chirp({ freq = 880, dur = 0.15 } = {}) {
+    if (!this.initialized || this.muted) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, now);
+    osc.frequency.exponentialRampToValueAtTime(freq * 2.2, now + dur);
+
+    g.gain.setValueAtTime(0.35, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+    osc.connect(g);
+    g.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + dur);
+  }
+
+  // 5. Crystal Hologram Shimmer
+  shimmer({ freq = 1200, dur = 1.0 } = {}) {
+    if (!this.initialized || this.muted) return;
+    const now = this.ctx.currentTime;
+    [1, 1.25, 1.5, 2.0].forEach((ratio, idx) => {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq * ratio, now + idx * 0.08);
+
+      g.gain.setValueAtTime(0.18, now + idx * 0.08);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.08 + dur);
+
+      osc.connect(g);
+      g.connect(this.masterGain);
+      osc.start(now + idx * 0.08);
+      osc.stop(now + idx * 0.08 + dur);
+    });
+  }
+
+  toggle() {
+    this.muted = !this.muted;
+    return !this.muted;
+  }
+}
+
+const sfx = new ProceduralAudioEngine();
+
+// Auto-init audio on user gesture
+const audioBanner = document.getElementById('audio-banner');
+const audioStatus = document.getElementById('audio-status');
+function activateAudio() {
+  sfx.init();
+  if (sfx.muted) {
+    sfx.muted = false;
+  }
+  audioStatus.textContent = '🔊 CINEMATIC SFX ACTIVE';
+  audioBanner.style.borderColor = 'var(--accent-cyan)';
+}
+audioBanner.addEventListener('click', () => {
+  if (!sfx.initialized) {
+    activateAudio();
+  } else {
+    const active = sfx.toggle();
+    audioStatus.textContent = active ? '🔊 CINEMATIC SFX ACTIVE' : '🔇 SFX MUTED';
+    audioBanner.style.borderColor = active ? 'var(--accent-cyan)' : 'rgba(255,255,255,0.2)';
+  }
+});
+window.addEventListener('click', () => sfx.init(), { once: true });
+window.addEventListener('keydown', () => sfx.init(), { once: true });
+
+/* ============ STAGE FIT AUTO-SCALE ============ */
+const stage = document.getElementById('stage');
+function onResize() {
+  const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+  stage.style.setProperty('--fit', scale);
+}
+window.addEventListener('resize', onResize);
+onResize();
+
+/* ============ MOTION BLUR & TEXT UTILS ============ */
+const defs = document.querySelector('#filters defs');
+let filterCount = 0;
+function makeBlur() {
+  const id = 'mb' + (filterCount++);
+  const NS = 'http://www.w3.org/2000/svg';
+  const f = document.createElementNS(NS, 'filter');
+  f.id = id;
+  f.setAttribute('x', '-60%'); f.setAttribute('y', '-60%');
+  f.setAttribute('width', '220%'); f.setAttribute('height', '220%');
+  const g = document.createElementNS(NS, 'feGaussianBlur');
+  g.setAttribute('stdDeviation', '0 0');
+  f.appendChild(g);
+  defs.appendChild(f);
+  return { url: `url(#${id})`, node: g };
+}
+
+function blurTween(timeline, targets, at, fromVal, toVal, dur, { ease = 'power3.out', ax = 1, ay = 0.08 } = {}) {
+  const b = makeBlur();
+  const obj = { v: fromVal };
+  timeline.set(targets, { filter: b.url }, at);
+  timeline.to(obj, {
+    v: toVal,
+    duration: dur,
+    ease,
+    onUpdate() {
+      b.node.setAttribute('stdDeviation', `${(obj.v * ax).toFixed(2)} ${(obj.v * ay).toFixed(2)}`);
+    }
+  }, at);
+  timeline.set(targets, { filter: 'none' }, at + dur);
+}
+
+function splitChars(el) {
+  const words = (el.textContent || '').trim().split(' ');
+  el.textContent = '';
+  const out = [];
+  words.forEach((w, i) => {
+    const wr = document.createElement('span');
+    wr.className = 'wd';
+    for (const c of w) {
+      const s = document.createElement('span');
+      s.className = 'ch';
+      s.textContent = c;
+      wr.appendChild(s);
+      out.push(s);
+    }
+    el.appendChild(wr);
+    if (i < words.length - 1) {
+      const sp = document.createElement('span');
+      sp.className = 'ch';
+      sp.innerHTML = '&nbsp;';
+      el.appendChild(sp);
+      out.push(sp);
+    }
+  });
+  return out;
+}
+
+/* ============ 3D WEBGL WORLD (STATE-DRIVEN) ============ */
+const W = 1920, H = 1080;
+const canvas = document.getElementById('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(W, H, false);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.35;
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x040711, 0.016);
+const camera = new THREE.PerspectiveCamera(48, W / H, 0.1, 500);
+
+// Global State Tweens (GSAP dictates all values)
+const S = {
+  camX: 0, camY: 0, camZ: 18, camRotX: 0, camRotY: 0, camRoll: 0,
+  shake: 0,
+  grid: 0.45,
+  gridSpeed: 1.0,
+  particles: 0.8,
+  vaultO: 0, vaultScale: 1, vaultRotY: 0, vaultRotX: 0,
+  shockwaveScale: 0.1, shockwaveO: 0,
+  bloom: 0.95
+};
+
+// Lighting
+const ambLight = new THREE.AmbientLight(0x3B82F6, 1.4);
+scene.add(ambLight);
+
+const dirLight = new THREE.DirectionalLight(0x38BDF8, 3.8);
+dirLight.position.set(7, 12, 14);
+scene.add(dirLight);
+
+const violetLight = new THREE.PointLight(0xA855F7, 5.0, 60);
+violetLight.position.set(-10, -5, 8);
+scene.add(violetLight);
+
+const emeraldLight = new THREE.PointLight(0x10B981, 4.0, 45);
+emeraldLight.position.set(10, -4, 6);
+scene.add(emeraldLight);
+
+// Shader Floor Grid
+const gridMat = new THREE.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  side: THREE.DoubleSide,
+  uniforms: {
+    uTime: { value: 0 },
+    uOpacity: { value: 0.45 },
+    uColor1: { value: new THREE.Color(0x1D4ED8) },
+    uColor2: { value: new THREE.Color(0x38BDF8) }
+  },
+  vertexShader: `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: `
+    varying vec2 vUv;
+    uniform float uTime;
+    uniform float uOpacity;
+    uniform vec3 uColor1;
+    uniform vec3 uColor2;
+    void main() {
+      vec2 p = vUv * 52.0;
+      p.y += uTime * 2.2;
+      vec2 g = abs(fract(p) - 0.5) / fwidth(p);
+      float line = 1.0 - min(min(g.x, g.y), 1.0);
+      float dist = length(vUv - 0.5) * 2.0;
+      float fade = 1.0 - smoothstep(0.04, 0.65, dist);
+      gl_FragColor = vec4(mix(uColor1, uColor2, fade), line * fade * uOpacity);
+    }
+  `
+});
+const gridMesh = new THREE.Mesh(new THREE.PlaneGeometry(180, 180), gridMat);
+gridMesh.rotation.x = -Math.PI / 2;
+gridMesh.position.y = -6.5;
+scene.add(gridMesh);
+
+// Floating Cosmic Particle Dust
+const PARTICLE_COUNT = 1600;
+const pPos = new Float32Array(PARTICLE_COUNT * 3);
+const pSeed = new Float32Array(PARTICLE_COUNT);
+for (let i = 0; i < PARTICLE_COUNT; i++) {
+  pPos[i * 3] = (Math.random() - 0.5) * 120;
+  pPos[i * 3 + 1] = (Math.random() - 0.5) * 65;
+  pPos[i * 3 + 2] = -Math.random() * 85 + 14;
+  pSeed[i] = Math.random() * 6.28;
+}
+const pGeo = new THREE.BufferGeometry();
+pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+pGeo.setAttribute('aSeed', new THREE.BufferAttribute(pSeed, 1));
+const pMat = new THREE.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  uniforms: {
+    uTime: { value: 0 },
+    uOpacity: { value: 0.85 },
+    uPix: { value: Math.min(window.devicePixelRatio, 2) },
+    uColor: { value: new THREE.Color(0x60A5FA) }
+  },
+  vertexShader: `
+    attribute float aSeed;
+    varying float vAlpha;
+    uniform float uTime;
+    uniform float uPix;
+    void main() {
+      vec3 p = position;
+      p.y += sin(uTime * 0.45 + aSeed) * 1.3;
+      p.x += cos(uTime * 0.35 + aSeed) * 0.9;
+      vec4 mv = modelViewMatrix * vec4(p, 1.0);
+      vAlpha = 0.35 + 0.65 * abs(sin(uTime * 0.9 + aSeed * 2.8));
+      gl_PointSize = (34.0 * uPix) / (-mv.z);
+      gl_Position = projectionMatrix * mv;
+    }
+  `,
+  fragmentShader: `
+    varying float vAlpha;
+    uniform float uOpacity;
+    uniform vec3 uColor;
+    void main() {
+      float d = length(gl_PointCoord - 0.5);
+      if (d > 0.5) discard;
+      gl_FragColor = vec4(uColor, pow(1.0 - d * 2.0, 2.2) * vAlpha * uOpacity);
+    }
+  `
+});
+scene.add(new THREE.Points(pGeo, pMat));
+
+// 3D Isometric "Study Vault" Holographic Core
+const vaultGroup = new THREE.Group();
+const vaultGeo = new THREE.IcosahedronGeometry(3.8, 1);
+const vaultWireMat = new THREE.MeshStandardMaterial({
+  color: 0x38BDF8,
+  wireframe: true,
+  emissive: 0x1E40AF,
+  emissiveIntensity: 0.95,
+  transparent: true,
+  opacity: 0
+});
+const vaultMesh = new THREE.Mesh(vaultGeo, vaultWireMat);
+vaultGroup.add(vaultMesh);
+
+// Inner Core Crystal
+const innerGeo = new THREE.OctahedronGeometry(2.1, 0);
+const innerMat = new THREE.MeshStandardMaterial({
+  color: 0x10B981,
+  emissive: 0x059669,
+  emissiveIntensity: 1.4,
+  roughness: 0.1,
+  metalness: 0.85,
+  transparent: true,
+  opacity: 0
+});
+const innerMesh = new THREE.Mesh(innerGeo, innerMat);
+vaultGroup.add(innerMesh);
+
+// Orbital Ring 1
+const ringGeo1 = new THREE.TorusGeometry(5.4, 0.08, 16, 120);
+const ringMat1 = new THREE.MeshBasicMaterial({ color: 0xA855F7, transparent: true, opacity: 0 });
+const ringMesh1 = new THREE.Mesh(ringGeo1, ringMat1);
+ringMesh1.rotation.x = Math.PI / 3;
+vaultGroup.add(ringMesh1);
+
+// Orbital Ring 2 (Cross Axis)
+const ringGeo2 = new THREE.TorusGeometry(6.2, 0.06, 16, 120);
+const ringMat2 = new THREE.MeshBasicMaterial({ color: 0x38BDF8, transparent: true, opacity: 0 });
+const ringMesh2 = new THREE.Mesh(ringGeo2, ringMat2);
+ringMesh2.rotation.y = Math.PI / 4;
+vaultGroup.add(ringMesh2);
+
+vaultGroup.position.set(0, 0, 2);
+scene.add(vaultGroup);
+
+// VFX: Expanding 3D Shockwave Ring
+const shockGeo = new THREE.RingGeometry(0.1, 0.35, 64);
+const shockMat = new THREE.MeshBasicMaterial({
+  color: 0x38BDF8,
+  side: THREE.DoubleSide,
+  transparent: true,
+  opacity: 0,
+  blending: THREE.AdditiveBlending
+});
+const shockwave = new THREE.Mesh(shockGeo, shockMat);
+shockwave.rotation.x = Math.PI / 2;
+shockwave.position.set(0, -1, 2);
+scene.add(shockwave);
+
+// Post-Processing Bloom Composer
+const composer = new EffectComposer(renderer);
+composer.setSize(W, H);
+composer.addPass(new RenderPass(scene, camera));
+const bloomPass = new UnrealBloomPass(new THREE.Vector2(W, H), 0.95, 0.65, 0.42);
+composer.addPass(bloomPass);
+composer.addPass(new OutputPass());
+
+// Mouse Parallax Controller
+let mouseX = 0, mouseY = 0;
+let targetMouseX = 0, targetMouseY = 0;
+window.addEventListener('mousemove', (e) => {
+  targetMouseX = (e.clientX / window.innerWidth - 0.5) * 1.5;
+  targetMouseY = (e.clientY / window.innerHeight - 0.5) * 1.0;
+});
+
+// Master 3D Render Loop
+function render3D(t) {
+  mouseX += (targetMouseX - mouseX) * 0.05;
+  mouseY += (targetMouseY - mouseY) * 0.05;
+
+  gridMat.uniforms.uTime.value = t * S.gridSpeed;
+  gridMat.uniforms.uOpacity.value = S.grid;
+  pMat.uniforms.uTime.value = t;
+  pMat.uniforms.uOpacity.value = S.particles;
+
+  // Vault Core Transforms
+  vaultWireMat.opacity = S.vaultO;
+  innerMat.opacity = S.vaultO;
+  ringMat1.opacity = S.vaultO * 0.75;
+  ringMat2.opacity = S.vaultO * 0.65;
+  vaultGroup.scale.setScalar(S.vaultScale);
+  vaultGroup.rotation.y = S.vaultRotY + t * 0.55;
+  vaultGroup.rotation.x = S.vaultRotX + Math.sin(t * 0.65) * 0.22;
+  innerMesh.rotation.y = -t * 0.85;
+  ringMesh1.rotation.z = t * 0.45;
+  ringMesh2.rotation.x = -t * 0.35;
+
+  // Shockwave ring
+  shockwave.scale.setScalar(S.shockwaveScale);
+  shockMat.opacity = S.shockwaveO;
+
+  // Camera Shake & Inertial Movement
+  const sh = S.shake;
+  camera.position.set(
+    S.camX + mouseX + Math.sin(t * 0.35) * 0.25 + (Math.sin(t * 125.0) * sh),
+    S.camY - mouseY + Math.cos(t * 0.28) * 0.2 + (Math.cos(t * 105.0) * sh),
+    S.camZ
+  );
+  camera.rotation.x = S.camRotX - mouseY * 0.05;
+  camera.rotation.y = S.camRotY + mouseX * 0.05;
+  camera.rotation.z = S.camRoll;
+
+  bloomPass.strength = S.bloom;
+  composer.render();
+}
+
+/* ============ MASTER GSAP TIMELINE (19 SECONDS) ============ */
+const DURATION = 19.0;
+const tl = gsap.timeline({
+  paused: true,
+  onComplete: () => {
+    tl.play(0); // Seamless Infinite Loop
+  }
+});
+
+// Cache DOM Elements
+const sc1 = document.getElementById('sc1');
+const sc1Sub = document.getElementById('sc1-sub');
+const sc1H1Chars = splitChars(document.getElementById('sc1-h1'));
+const sc1H2Chars = splitChars(document.getElementById('sc1-h2'));
+const sc1H3 = document.getElementById('sc1-h3');
+
+const sc2 = document.getElementById('sc2');
+const sc2Pill = document.getElementById('sc2-pill');
+const sc2H1Chars = splitChars(document.getElementById('sc2-h1'));
+const sc2H2 = document.getElementById('sc2-h2');
+
+const sc3 = document.getElementById('sc3');
+const sc3Sub = document.getElementById('sc3-sub');
+const sc3H1 = document.getElementById('sc3-h1');
+const card1 = document.getElementById('card-1');
+const card2 = document.getElementById('card-2');
+const card3 = document.getElementById('card-3');
+
+const sc4 = document.getElementById('sc4');
+const sc4Sub = document.getElementById('sc4-sub');
+const sc4H1 = document.getElementById('sc4-h1');
+const m1 = document.getElementById('m1');
+const m2 = document.getElementById('m2');
+const m3 = document.getElementById('m3');
+
+const sc5 = document.getElementById('sc5');
+const outroIcon = document.getElementById('outro-icon');
+const outroTitleChars = splitChars(document.getElementById('outro-title'));
+const outroDesc = document.getElementById('outro-desc');
+const outroTags = document.getElementById('outro-tags');
+
+const leak = document.getElementById('leak');
+const flare = document.getElementById('flare');
+const world = document.getElementById('world');
+
+/* =========================================================================
+   SYNCHRONIZED VISUAL BEATS + PROCEDURAL SFX
+   ========================================================================= */
+
+/* --- SCENE 1: (0.0s - 3.6s) The Problem Hook --- */
+tl.set(sc1, { autoAlpha: 1 }, 0.0);
+tl.call(() => sfx.whoosh({ dur: 0.6 }), null, 0.1);
+tl.fromTo(sc1Sub, { opacity: 0, y: -20 }, { opacity: 1, y: 0, duration: 0.8, ease: 'power2.out' }, 0.2);
+
+// Beat 1: Scattered Slides
+tl.call(() => sfx.impact({ freq: 85, drop: 30, gain: 0.8 }), null, 0.5);
+tl.fromTo(sc1H1Chars, 
+  { opacity: 0, y: 55, scale: 0.8 }, 
+  { opacity: 1, y: 0, scale: 1, stagger: 0.03, duration: 0.6, ease: 'back.out(1.8)' }, 
+  0.5
+);
+blurTween(tl, sc1H1Chars, 0.5, 14, 0, 0.6);
+
+// Beat 2: Lost Notes
+tl.call(() => sfx.impact({ freq: 110, drop: 35, gain: 0.85 }), null, 1.4);
+tl.fromTo(sc1H2Chars, 
+  { opacity: 0, y: 55, scale: 0.8 }, 
+  { opacity: 1, y: 0, scale: 1, stagger: 0.03, duration: 0.6, ease: 'back.out(1.8)' }, 
+  1.4
+);
+blurTween(tl, sc1H2Chars, 1.4, 14, 0, 0.6);
+
+// Beat 3: Chaotic Finals (Brass Braam + Camera Shake + Anamorphic Flare)
+tl.call(() => sfx.braam({ freq: 65, dur: 1.5 }), null, 2.3);
+tl.fromTo(sc1H3, 
+  { opacity: 0, scale: 1.45, filter: 'blur(18px)' }, 
+  { opacity: 1, scale: 1, filter: 'blur(0px)', duration: 0.5, ease: 'power4.out' }, 
+  2.3
+);
+// VFX: Anamorphic Horizontal Flare Sweep
+tl.fromTo(flare, 
+  { opacity: 0, scaleX: 0 }, 
+  { opacity: 1, scaleX: 1.2, duration: 0.25, yoyo: true, repeat: 1, ease: 'power3.out' }, 
+  2.3
+);
+tl.to(S, { shake: 0.28, bloom: 2.2, duration: 0.35, ease: 'power2.out' }, 2.3);
+tl.to(S, { shake: 0, bloom: 0.95, duration: 0.5 }, 2.65);
+
+// Camera slow push
+tl.to(S, { camZ: 14, duration: 3.5, ease: 'power1.inOut' }, 0.0);
+
+// Transition out of Scene 1 (Warp Whoosh)
+tl.call(() => sfx.whoosh({ dur: 0.4, highpass: 1200 }), null, 3.25);
+tl.to(sc1, { autoAlpha: 0, scale: 0.88, duration: 0.35, ease: 'power2.in' }, 3.3);
+tl.to(leak, { opacity: 0.9, scale: 1.3, duration: 0.22, yoyo: true, repeat: 1 }, 3.3);
+
+/* --- SCENE 2: (3.6s - 7.6s) The Reveal: One Vault --- */
+tl.set(sc2, { autoAlpha: 1 }, 3.6);
+tl.to(S, { vaultO: 1, camZ: 11, camRotX: -0.08, duration: 2.0, ease: 'power2.out' }, 3.6);
+
+// Shimmer sound for 3D crystal awakening
+tl.call(() => sfx.shimmer({ freq: 1100, dur: 1.2 }), null, 3.6);
+tl.call(() => sfx.chirp({ freq: 950 }), null, 3.8);
+
+tl.fromTo(sc2Pill, 
+  { opacity: 0, y: -30, scale: 0.85 }, 
+  { opacity: 1, y: 0, scale: 1, duration: 0.7, ease: 'back.out(1.5)' }, 
+  3.8
+);
+
+// Impact slam on "ONE VAULT" + Expanding 3D Shockwave
+tl.call(() => sfx.impact({ freq: 80, drop: 24, gain: 1.0 }), null, 4.3);
+tl.fromTo(S, 
+  { shockwaveScale: 0.1, shockwaveO: 0.9 }, 
+  { shockwaveScale: 18.0, shockwaveO: 0, duration: 1.2, ease: 'power2.out' }, 
+  4.3
+);
+
+tl.fromTo(sc2H1Chars, 
+  { opacity: 0, y: 65, rotateX: -65 }, 
+  { opacity: 1, y: 0, rotateX: 0, stagger: 0.04, duration: 0.7, ease: 'power3.out' }, 
+  4.3
+);
+blurTween(tl, sc2H1Chars, 4.3, 16, 0, 0.7);
+
+tl.fromTo(sc2H2, 
+  { opacity: 0, y: 30, letterSpacing: '0.15em' }, 
+  { opacity: 1, y: 0, letterSpacing: '-0.02em', duration: 0.8, ease: 'power3.out' }, 
+  5.1
+);
+
+// Camera drift
+tl.to(S, { camX: 1.5, camRotY: 0.1, duration: 3.5, ease: 'sine.inOut' }, 3.8);
+
+// Transition out of Scene 2
+tl.call(() => sfx.whoosh({ dur: 0.45 }), null, 7.1);
+tl.to(sc2, { autoAlpha: 0, y: -60, duration: 0.4, ease: 'power2.in' }, 7.2);
+tl.to(S, { vaultO: 0, duration: 0.4 }, 7.2);
+
+/* --- SCENE 3: (7.6s - 12.0s) Core Superpowers --- */
+tl.set(sc3, { autoAlpha: 1 }, 7.6);
+tl.to(S, { camX: 0, camRotY: 0, camZ: 15, duration: 1.5, ease: 'power2.out' }, 7.6);
+
+tl.fromTo(sc3Sub, { opacity: 0, y: -15 }, { opacity: 1, y: 0, duration: 0.5 }, 7.7);
+tl.fromTo(sc3H1, { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.6, ease: 'power2.out' }, 7.9);
+
+// 3D Glassmorphic Cards Stagger with High-Tech UI Chirps
+const cards = [card1, card2, card3];
+tl.call(() => sfx.chirp({ freq: 650 }), null, 8.3);
+tl.call(() => sfx.chirp({ freq: 850 }), null, 8.52);
+tl.call(() => sfx.chirp({ freq: 1100 }), null, 8.74);
+
+tl.fromTo(cards, 
+  { opacity: 0, y: 95, rotateX: 25 }, 
+  { opacity: 1, y: 0, rotateX: 0, stagger: 0.22, duration: 0.8, ease: 'back.out(1.4)' }, 
+  8.3
+);
+
+// Card floating hover motion
+tl.to(card1, { y: -14, duration: 1.5, yoyo: true, repeat: 1, ease: 'sine.inOut' }, 9.2);
+tl.to(card2, { y: -18, duration: 1.5, yoyo: true, repeat: 1, ease: 'sine.inOut' }, 9.4);
+tl.to(card3, { y: -14, duration: 1.5, yoyo: true, repeat: 1, ease: 'sine.inOut' }, 9.6);
+
+// Transition out of Scene 3
+tl.call(() => sfx.whoosh({ dur: 0.4 }), null, 11.3);
+tl.to(cards, { opacity: 0, scale: 0.8, stagger: 0.08, duration: 0.35, ease: 'power2.in' }, 11.4);
+tl.to([sc3Sub, sc3H1], { opacity: 0, duration: 0.3 }, 11.6);
+tl.set(sc3, { autoAlpha: 0 }, 11.8);
+
+/* --- SCENE 4: (11.8s - 15.4s) Verified Stats & Rigor --- */
+tl.set(sc4, { autoAlpha: 1 }, 11.8);
+tl.to(S, { camZ: 13, gridSpeed: 2.2, duration: 3.0, ease: 'power2.out' }, 11.8);
+
+tl.fromTo(sc4Sub, { opacity: 0, y: -20 }, { opacity: 1, y: 0, duration: 0.5 }, 12.0);
+tl.fromTo(sc4H1, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' }, 12.2);
+
+const metrics = [m1, m2, m3];
+tl.call(() => sfx.impact({ freq: 100, gain: 0.75 }), null, 12.6);
+tl.call(() => sfx.impact({ freq: 120, gain: 0.75 }), null, 12.78);
+tl.call(() => sfx.impact({ freq: 140, gain: 0.85 }), null, 12.96);
+
+tl.fromTo(metrics, 
+  { opacity: 0, scale: 0.5, y: 55 }, 
+  { opacity: 1, scale: 1, y: 0, stagger: 0.18, duration: 0.65, ease: 'back.out(2)' }, 
+  12.6
+);
+
+// Subtle camera shake on metrics slam
+tl.to(S, { shake: 0.16, duration: 0.25 }, 12.8);
+tl.to(S, { shake: 0, duration: 0.3 }, 13.05);
+
+// Transition out of Scene 4 (Lens Flare Burst)
+tl.call(() => sfx.whoosh({ dur: 0.5, highpass: 1000 }), null, 14.9);
+tl.to(sc4, { autoAlpha: 0, scale: 1.15, filter: 'blur(10px)', duration: 0.4, ease: 'power2.in' }, 15.0);
+tl.to(leak, { opacity: 1, scale: 1.5, duration: 0.35, yoyo: true, repeat: 1 }, 15.0);
+tl.fromTo(flare, 
+  { opacity: 0, scaleX: 0 }, 
+  { opacity: 1, scaleX: 1.4, duration: 0.3, yoyo: true, repeat: 1, ease: 'power2.out' }, 
+  15.0
+);
+
+/* --- SCENE 5: (15.4s - 19.0s) Grand Finale Outro --- */
+tl.set(sc5, { autoAlpha: 1 }, 15.4);
+tl.to(S, { vaultO: 0.7, vaultScale: 1.9, camZ: 16, gridSpeed: 1.0, duration: 3.0, ease: 'power2.out' }, 15.4);
+
+// Climax Braam + Shimmer
+tl.call(() => sfx.braam({ freq: 55, dur: 2.0 }), null, 15.5);
+tl.call(() => sfx.shimmer({ freq: 1300, dur: 1.5 }), null, 15.6);
+
+tl.fromTo(outroIcon, 
+  { opacity: 0, scale: 0, rotate: -45 }, 
+  { opacity: 1, scale: 1, rotate: 0, duration: 0.8, ease: 'back.out(2)' }, 
+  15.6
+);
+
+tl.fromTo(outroTitleChars, 
+  { opacity: 0, y: 75, scale: 0.7 }, 
+  { opacity: 1, y: 0, scale: 1, stagger: 0.04, duration: 0.75, ease: 'back.out(1.6)' }, 
+  16.0
+);
+blurTween(tl, outroTitleChars, 16.0, 18, 0, 0.75);
+
+tl.fromTo(outroDesc, 
+  { opacity: 0, y: 20 }, 
+  { opacity: 1, y: 0, duration: 0.8, ease: 'power2.out' }, 
+  16.7
+);
+
+tl.call(() => sfx.chirp({ freq: 950 }), null, 17.2);
+tl.fromTo(outroTags, 
+  { opacity: 0, y: 30 }, 
+  { opacity: 1, y: 0, duration: 0.7, ease: 'power2.out' }, 
+  17.2
+);
+
+// Hold outro beauty frame until end of loop
+tl.to(S, { camZ: 17.5, duration: 1.8, ease: 'none' }, 17.2);
+
+/* ============ RUNTIME TICKER & EXPORT BRIDGE ============ */
+function tick() {
+  const t = tl.time();
+  render3D(t);
+  
+  if (debugMode) {
+    scrubInput.value = (t / DURATION) * 1000;
+    clock.textContent = t.toFixed(2) + 's';
+  }
+}
+gsap.ticker.add(tick);
+
+/* ============ INTERACTIVE CONTROLS & DEBUG MODE ============ */
+const params = new URLSearchParams(window.location.search);
+const debugMode = params.get('debug') === '1';
+const cleanExport = params.get('clean') === '1';
+
+const ui = document.getElementById('ui');
+const btnPlay = document.getElementById('btn-play');
+const btnRestart = document.getElementById('btn-restart');
+const scrubInput = document.getElementById('scrub');
+const clock = document.getElementById('clock');
+
+if (debugMode) {
+  ui.style.display = 'flex';
+  btnPlay.addEventListener('click', () => {
+    if (tl.paused()) {
+      tl.play();
+      btnPlay.textContent = 'Pause';
+    } else {
+      tl.pause();
+      btnPlay.textContent = 'Play';
+    }
+  });
+  btnRestart.addEventListener('click', () => {
+    tl.restart();
+    btnPlay.textContent = 'Pause';
+  });
+  scrubInput.addEventListener('input', (e) => {
+    tl.pause();
+    btnPlay.textContent = 'Play';
+    const targetTime = (Number(e.target.value) / 1000) * DURATION;
+    tl.time(targetTime);
+    render3D(targetTime);
+  });
+}
+
+// Keyboard Hotkeys
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space') {
+    e.preventDefault();
+    if (tl.paused()) { tl.play(); if (debugMode) btnPlay.textContent = 'Pause'; }
+    else { tl.pause(); if (debugMode) btnPlay.textContent = 'Play'; }
+  } else if (e.key === 'r' || e.key === 'R') {
+    tl.restart();
+  }
+});
+
+// Autoplay unless ?clean=1 is passed for Puppeteer rendering
+if (!cleanExport) {
+  tl.play();
+}
+
+/* Headless Export Hook */
+window.OPENER = {
+  tl,
+  DURATION,
+  ready: true,
+  seek: (time) => {
+    tl.time(time);
+    render3D(time);
+  }
+};
+</script>
+</body>
+</html>
