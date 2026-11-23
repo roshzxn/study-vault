@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:study_vault/core/theme/app_colors.dart';
+import 'package:study_vault/core/design/tokens/tokens.dart';
 import 'package:study_vault/features/progress/presentation/providers/progress_provider.dart';
 
 class StudyTopicScreen extends ConsumerWidget {
@@ -39,7 +39,7 @@ class StudyTopicScreen extends ConsumerWidget {
         title: Text(topic),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 120),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.xxl),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

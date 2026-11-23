@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/design/tokens/app_colors.dart';
 import '../../../../core/design/tokens/app_typography.dart';
+import '../../../../core/design/tokens/app_spacing.dart';
 import '../providers/classroom_providers.dart';
 import '../../domain/models/models.dart';
 
@@ -86,7 +87,7 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
             backgroundColor: AppColors.surface,
             onRefresh: () => ref.read(classroomListProvider.notifier).loadClassrooms(),
             child: ListView.builder(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+              padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, AppSpacing.xxl),
               itemCount: classrooms.length,
               itemBuilder: (context, index) {
                 final c = classrooms[index];

@@ -44,7 +44,7 @@ class AcademicHistoryScreen extends ConsumerWidget {
               },
             )
           : ListView.builder(
-              padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, 120),
+              padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, AppSpacing.xxl),
               itemCount: state.history.length,
               itemBuilder: (context, index) {
                 final yearWithPeriods = state.history[index];

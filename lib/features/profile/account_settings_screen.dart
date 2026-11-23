@@ -121,7 +121,7 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 880),
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, 120),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.xxl),
             children: [
               // ===================================================================
               // 1. ACCOUNT & SECURITY

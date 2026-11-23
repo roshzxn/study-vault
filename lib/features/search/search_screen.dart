@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'presentation/providers/search_provider.dart';
 import 'package:go_router/go_router.dart';
-import '../../core/theme/app_colors.dart';
+import '../../core/design/tokens/tokens.dart';
 import '../academic/presentation/providers/academic_workspace_provider.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
@@ -250,7 +250,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       }
 
                       return ListView.separated(
-                        padding: const EdgeInsets.only(left: 16, right: 16, top: 12, bottom: 120),
+                        padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.xxl),
                         itemCount: filtered.length,
                         separatorBuilder: (context, index) => const SizedBox(height: 8),
                         itemBuilder: (context, index) {

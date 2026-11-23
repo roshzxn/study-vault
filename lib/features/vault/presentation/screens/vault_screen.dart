@@ -643,24 +643,27 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
       return LayoutBuilder(
         builder: (context, constraints) {
           final isLarge = constraints.maxWidth >= 600;
-          return Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 120),
-            child: GridView.builder(
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: isLarge ? 3 : 2,
-                crossAxisSpacing: AppSpacing.md,
-                mainAxisSpacing: AppSpacing.md,
-                childAspectRatio: 0.88,
-              ),
-              itemCount: subjects.length,
-              itemBuilder: (context, index) {
-                final item = subjects[index];
-                return SubjectCard(
-                  subjectWithCount: item,
-                  onTap: () => context.push('/subject/${item.subject.id}'),
-                );
-              },
+          return GridView.builder(
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.md,
+              AppSpacing.md,
+              AppDimensions.bottomNavClearance(context),
             ),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: isLarge ? 3 : 2,
+              crossAxisSpacing: AppSpacing.md,
+              mainAxisSpacing: AppSpacing.md,
+              childAspectRatio: 0.88,
+            ),
+            itemCount: subjects.length,
+            itemBuilder: (context, index) {
+              final item = subjects[index];
+              return SubjectCard(
+                subjectWithCount: item,
+                onTap: () => context.push('/subject/${item.subject.id}'),
+              );
+            },
           );
         },
       );

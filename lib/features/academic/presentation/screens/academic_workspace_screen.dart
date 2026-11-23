@@ -57,7 +57,7 @@ class AcademicWorkspaceScreen extends ConsumerWidget {
                   AppSpacing.lg,
                   AppSpacing.md,
                   AppSpacing.lg,
-                  120,
+                  AppSpacing.xxl,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,

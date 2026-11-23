@@ -153,7 +153,7 @@ class _StorageManagementScreenState extends ConsumerState<StorageManagementScree
               color: AppColors.primaryLight,
               onRefresh: _loadStorageData,
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 120),
+                padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, AppSpacing.xxl),
                 children: [
                   _buildOverviewCard(),
                   const SizedBox(height: AppSpacing.md),

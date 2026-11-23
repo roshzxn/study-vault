@@ -5,7 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:study_vault/core/database/local_db_service.dart';
 import 'package:study_vault/core/providers/exam_providers.dart';
 import 'package:study_vault/features/exam/domain/entities/exam.dart';
-import 'package:study_vault/core/theme/app_colors.dart';
+import 'package:study_vault/core/design/tokens/tokens.dart';
 import 'package:uuid/uuid.dart';
 
 class ExamSetupScreen extends ConsumerStatefulWidget {
@@ -112,7 +112,7 @@ class _ExamSetupScreenState extends ConsumerState<ExamSetupScreen> {
         title: const Text("Exam Prep Setup"),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(22, 22, 22, 120),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, AppSpacing.xxl),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
