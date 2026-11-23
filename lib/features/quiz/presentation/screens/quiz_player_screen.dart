@@ -287,38 +287,65 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
 
               return Padding(
                 padding: const EdgeInsets.only(bottom: 10),
-                child: AppPressable(
-                  borderRadius: AppRadius.card,
-                  backgroundColor: bgColor,
-                  border: Border.all(color: borderColor, width: 1.5),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                  onTap: _isAnswerSubmitted ? null : () => _submitAnswer(index),
-                  child: Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 14,
-                        backgroundColor: borderColor.withValues(alpha: 0.2),
-                        child: Text(
-                          String.fromCharCode(65 + index),
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: borderColor == AppColors.cardBorder ? AppColors.textPrimary : borderColor,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeInOutCubic,
+                  decoration: BoxDecoration(
+                    borderRadius: AppRadius.card,
+                    boxShadow: isSelected
+                        ? [
+                            BoxShadow(
+                              color: borderColor.withValues(alpha: 0.25),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: AppPressable(
+                    borderRadius: AppRadius.card,
+                    backgroundColor: bgColor,
+                    border: Border.all(color: borderColor, width: isSelected ? 2.0 : 1.5),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    onTap: _isAnswerSubmitted ? null : () => _submitAnswer(index),
+                    child: Row(
+                      children: [
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 220),
+                          curve: Curves.easeInOutCubic,
+                          width: 28,
+                          height: 28,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: borderColor.withValues(alpha: 0.2),
+                            border: Border.all(
+                              color: borderColor.withValues(alpha: 0.4),
+                              width: 1,
+                            ),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            String.fromCharCode(65 + index),
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: borderColor == AppColors.cardBorder ? AppColors.textPrimary : borderColor,
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Text(
-                          optionText,
-                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Text(
+                            optionText,
+                            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+                          ),
                         ),
-                      ),
-                      if (_isAnswerSubmitted && isCorrect)
-                        const Icon(Icons.check_circle, color: AppColors.emerald, size: 20),
-                      if (_isAnswerSubmitted && isSelected && !isCorrect)
-                        const Icon(Icons.cancel, color: AppColors.rose, size: 20),
-                    ],
+                        if (_isAnswerSubmitted && isCorrect)
+                          const Icon(Icons.check_circle, color: AppColors.emerald, size: 20),
+                        if (_isAnswerSubmitted && isSelected && !isCorrect)
+                          const Icon(Icons.cancel, color: AppColors.rose, size: 20),
+                      ],
+                    ),
                   ),
                 ),
               );
@@ -395,15 +422,37 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
               ),
               child: Column(
                 children: [
-                  CircleAvatar(
-                    radius: 40,
-                    backgroundColor: percentage >= 70
-                        ? AppColors.emerald.withValues(alpha: 0.15)
-                        : AppColors.amber.withValues(alpha: 0.15),
-                    child: Icon(
-                      percentage >= 70 ? Icons.emoji_events_rounded : Icons.psychology_rounded,
-                      size: 44,
-                      color: percentage >= 70 ? AppColors.emerald : AppColors.amber,
+                  SizedBox(
+                    width: 100,
+                    height: 100,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        SizedBox(
+                          width: 100,
+                          height: 100,
+                          child: CircularProgressIndicator(
+                            value: _questions.isNotEmpty ? (score / _questions.length) : 0.0,
+                            strokeWidth: 7,
+                            strokeCap: StrokeCap.round,
+                            backgroundColor: AppColors.cardBorder,
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              percentage >= 70 ? AppColors.emerald : AppColors.amber,
+                            ),
+                          ),
+                        ),
+                        CircleAvatar(
+                          radius: 36,
+                          backgroundColor: percentage >= 70
+                              ? AppColors.emerald.withValues(alpha: 0.15)
+                              : AppColors.amber.withValues(alpha: 0.15),
+                          child: Icon(
+                            percentage >= 70 ? Icons.emoji_events_rounded : Icons.psychology_rounded,
+                            size: 40,
+                            color: percentage >= 70 ? AppColors.emerald : AppColors.amber,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -415,6 +464,45 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
                   Text(
                     "You scored $score out of ${_questions.length} ($percentage%) on $topicName",
                     style: const TextStyle(color: AppColors.textSecondary, fontSize: 14),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: AppColors.emerald.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: AppColors.emerald.withValues(alpha: 0.3)),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.check_circle_rounded, size: 14, color: AppColors.emerald),
+                            const SizedBox(width: 4),
+                            Text("$score Correct", style: const TextStyle(color: AppColors.emerald, fontWeight: FontWeight.bold, fontSize: 12)),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: AppColors.rose.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: AppColors.rose.withValues(alpha: 0.3)),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.cancel_rounded, size: 14, color: AppColors.rose),
+                            const SizedBox(width: 4),
+                            Text("${_questions.length - score} Incorrect", style: const TextStyle(color: AppColors.rose, fontWeight: FontWeight.bold, fontSize: 12)),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),

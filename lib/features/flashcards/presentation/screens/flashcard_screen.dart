@@ -178,6 +178,17 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
     }
   }
 
+  void _handleHorizontalDragEnd(DragEndDetails details) {
+    final velocity = details.primaryVelocity ?? 0;
+    if (velocity < -200) {
+      // Swiped left -> Hard
+      _rateCard(FlashcardRating.hard);
+    } else if (velocity > 200) {
+      // Swiped right -> Easy
+      _rateCard(FlashcardRating.easy);
+    }
+  }
+
   void _restartDeck() {
     _flipController.reset();
     setState(() {
@@ -226,18 +237,38 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
       return Scaffold(
         appBar: AppBar(title: const Text("Flashcard Results")),
         body: Center(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(28.0),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: AppColors.emerald.withValues(alpha: 0.15),
-                    shape: BoxShape.circle,
+                SizedBox(
+                  width: 120,
+                  height: 120,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      SizedBox(
+                        width: 120,
+                        height: 120,
+                        child: CircularProgressIndicator(
+                          value: _cards.isNotEmpty ? (_masteredCount / _cards.length) : 0.0,
+                          strokeWidth: 8,
+                          strokeCap: StrokeCap.round,
+                          backgroundColor: AppColors.cardBorder,
+                          valueColor: const AlwaysStoppedAnimation<Color>(AppColors.emerald),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.all(18),
+                        decoration: BoxDecoration(
+                          color: AppColors.emerald.withValues(alpha: 0.15),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.emoji_events_rounded, size: 48, color: AppColors.emerald),
+                      ),
+                    ],
                   ),
-                  child: const Icon(Icons.emoji_events_rounded, size: 64, color: AppColors.emerald),
                 ),
                 const SizedBox(height: 24),
                 Text(
@@ -249,6 +280,45 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
                   "You mastered $_masteredCount of ${_cards.length} flashcards for '$topicName'.",
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: AppColors.textSecondary, fontSize: 14),
+                ),
+                const SizedBox(height: 20),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: AppColors.emerald.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppColors.emerald.withValues(alpha: 0.3)),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.check_circle_rounded, size: 16, color: AppColors.emerald),
+                          const SizedBox(width: 6),
+                          Text("$_masteredCount Mastered", style: const TextStyle(color: AppColors.emerald, fontWeight: FontWeight.bold, fontSize: 12)),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: AppColors.rose.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppColors.rose.withValues(alpha: 0.3)),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.refresh_rounded, size: 16, color: AppColors.rose),
+                          const SizedBox(width: 6),
+                          Text("$_reviewCount Review Needed", style: const TextStyle(color: AppColors.rose, fontWeight: FontWeight.bold, fontSize: 12)),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 32),
                 Row(
@@ -372,6 +442,7 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
             Expanded(
               child: GestureDetector(
                 onTap: _toggleFlip,
+                onHorizontalDragEnd: _handleHorizontalDragEnd,
                 child: AnimatedBuilder(
                   animation: _flipAnimation,
                   builder: (context, child) {
@@ -390,14 +461,14 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
                               child: _buildCardSide(
                                 title: 'ANSWER / DEFINITION',
                                 content: card['back'] ?? '',
-                                hint: 'Tap to see question',
+                                hint: 'Tap to see question • Swipe ← Hard | Easy →',
                                 isAnswer: true,
                               ),
                             )
                           : _buildCardSide(
                               title: 'QUESTION / TERM',
                               content: card['front'] ?? '',
-                              hint: 'Tap to reveal answer',
+                              hint: 'Tap to reveal answer • Swipe ← Hard | Easy →',
                               isAnswer: false,
                             ),
                     );
@@ -490,17 +561,25 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
     required String hint,
     required bool isAnswer,
   }) {
+    final gradientColors = isAnswer
+        ? const [Color(0xFF161F2E), Color(0xFF0F141C)]
+        : const [Color(0xFF1E212B), Color(0xFF141720)];
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(28),
       decoration: BoxDecoration(
-        color: isAnswer ? const Color(0xFF141923) : AppColors.surface,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: gradientColors,
+        ),
         borderRadius: AppRadius.card,
         border: Border.all(
           color: isAnswer
-              ? AppColors.fileImage.withValues(alpha: 0.45)
-              : AppColors.primaryLight.withValues(alpha: 0.35),
-          width: 1.2,
+              ? AppColors.fileImage.withValues(alpha: 0.5)
+              : AppColors.primaryLight.withValues(alpha: 0.4),
+          width: 1.4,
         ),
         boxShadow: const [
           BoxShadow(
@@ -532,12 +611,23 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
                   ),
                 ),
               ),
-              Icon(
-                Icons.touch_app_rounded,
-                color: isAnswer
-                    ? AppColors.fileImage.withValues(alpha: 0.6)
-                    : AppColors.primaryLight.withValues(alpha: 0.6),
-                size: 20,
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.swipe_rounded,
+                    color: (isAnswer ? AppColors.fileImage : AppColors.primaryLight).withValues(alpha: 0.45),
+                    size: 16,
+                  ),
+                  const SizedBox(width: 4),
+                  Icon(
+                    Icons.touch_app_rounded,
+                    color: isAnswer
+                        ? AppColors.fileImage.withValues(alpha: 0.6)
+                        : AppColors.primaryLight.withValues(alpha: 0.6),
+                    size: 18,
+                  ),
+                ],
               ),
             ],
           ),
@@ -561,9 +651,17 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
               ),
             ),
           ),
-          Text(
-            hint,
-            style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceElevated.withValues(alpha: 0.5),
+              borderRadius: AppRadius.chip,
+            ),
+            child: Text(
+              hint,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: AppColors.textMuted, fontSize: 11, fontWeight: FontWeight.w500),
+            ),
           ),
         ],
       ),
