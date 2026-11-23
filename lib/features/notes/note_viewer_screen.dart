@@ -26,11 +26,11 @@ class _NoteViewerScreenState extends ConsumerState<NoteViewerScreen> {
   void _toggleTTS(String text) async {
     if (_isPlaying) {
       await _tts.stop();
-      setState(() => _isPlaying = false);
+      if (mounted) setState(() => _isPlaying = false);
     } else {
-      setState(() => _isPlaying = true);
+      if (mounted) setState(() => _isPlaying = true);
       await _tts.speak(text);
-      setState(() => _isPlaying = false);
+      if (mounted) setState(() => _isPlaying = false);
     }
   }
 
@@ -156,7 +156,10 @@ class _NoteViewerScreenState extends ConsumerState<NoteViewerScreen> {
           ),
         ),
       ),
-    );
+    ).whenComplete(() {
+      titleCtrl.dispose();
+      contentCtrl.dispose();
+    });
   }
 
   void _confirmDelete(BuildContext context, String title) {

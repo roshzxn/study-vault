@@ -270,10 +270,10 @@ class AiConfig {
   static Future<String> getSelectedModel() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      return prefs.getString(_prefSelectedModel) ?? primaryModel;
+      return prefs.getString(_prefSelectedModel) ?? autoModel;
     } catch (e) {
       debugPrint('AiConfig: Error getting selected model: $e');
-      return primaryModel;
+      return autoModel;
     }
   }
 

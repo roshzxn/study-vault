@@ -239,7 +239,7 @@ class _OrganizeSheetState extends ConsumerState<OrganizeSheet> {
             }
           }
           final refreshed = await vaultRepo.getLabels(userId: userId);
-          setState(() => _availableLabels = refreshed);
+          if (mounted) setState(() => _availableLabels = refreshed);
         }
       }
     } catch (e) {

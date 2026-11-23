@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_vault/core/providers/database_providers.dart';
 import 'package:study_vault/features/scan/presentation/providers/scan_provider.dart';
+import 'package:study_vault/features/notes/presentation/providers/notes_provider.dart';
+import 'package:study_vault/features/vault/presentation/providers/vault_provider.dart';
+import 'package:study_vault/features/dashboard/presentation/providers/dashboard_provider.dart';
 
 class OCRReviewScreen extends ConsumerStatefulWidget {
   const OCRReviewScreen({super.key});
@@ -49,7 +52,9 @@ class _OCRReviewScreenState extends ConsumerState<OCRReviewScreen> {
       );
 
       ref.read(scanProvider.notifier).clear();
-      ref.invalidate(noteRepositoryProvider);
+      ref.invalidate(allNotesProvider);
+      ref.invalidate(vaultProvider);
+      ref.invalidate(dashboardProvider);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

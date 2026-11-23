@@ -334,6 +334,7 @@ class _AssignmentDetailScreenState extends ConsumerState<AssignmentDetailScreen>
                                   assignmentDescription: item.description,
                                   studentQuestion: q,
                                 );
+                                if (!mounted) return;
                                 setState(() {
                                   _socraticHint = hint;
                                   _isLoadingHint = false;
@@ -459,6 +460,7 @@ class _AssignmentDetailScreenState extends ConsumerState<AssignmentDetailScreen>
                                       rubric: item.rubric,
                                       draftContent: content,
                                     );
+                                    if (!mounted) return;
                                     setState(() {
                                       _preSubmissionReview = review;
                                       _isLoadingReview = false;

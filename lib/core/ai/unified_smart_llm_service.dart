@@ -41,10 +41,10 @@ class UnifiedSmartLlmService implements LlmService {
 
   /// Selects the optimal provider and model identifier for a given request.
   Future<({LlmProvider provider, String model})> resolveEngine(AiRequest request) async {
-    final explicitModel = request.modelOverride;
+    final explicitModel = request.modelOverride ?? await AiConfig.getSelectedModel();
 
     // 1. Explicit model selection (Not 'auto')
-    if (explicitModel != null && explicitModel.isNotEmpty && explicitModel != 'auto') {
+    if (explicitModel.isNotEmpty && explicitModel != 'auto') {
       if (AiConfig.isOpenSourceModel(explicitModel)) {
         return (provider: LlmProvider.openSource, model: explicitModel);
       } else if (AiConfig.isClaudeModel(explicitModel)) {

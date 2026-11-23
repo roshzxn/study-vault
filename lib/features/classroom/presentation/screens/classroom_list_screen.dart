@@ -379,7 +379,9 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
           ),
         ],
       ),
-    );
+    ).whenComplete(() {
+      codeCtrl.dispose();
+    });
   }
 
   void _showCreateClassDialog(BuildContext context) {
@@ -483,6 +485,11 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
           ),
         ],
       ),
-    );
+    ).whenComplete(() {
+      nameCtrl.dispose();
+      sectionCtrl.dispose();
+      subjectCtrl.dispose();
+      roomCtrl.dispose();
+    });
   }
 }

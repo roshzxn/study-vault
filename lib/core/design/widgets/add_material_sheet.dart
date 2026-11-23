@@ -426,7 +426,10 @@ class _AddMaterialSheetState extends ConsumerState<AddMaterialSheet> {
           ),
         ],
       ),
-    );
+    ).whenComplete(() {
+      urlCtrl.dispose();
+      titleCtrl.dispose();
+    });
   }
 
   Widget _buildActionTile({

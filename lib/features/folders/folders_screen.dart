@@ -57,7 +57,9 @@ class _FoldersScreenState extends ConsumerState<FoldersScreen> {
           ),
         ],
       ),
-    );
+    ).whenComplete(() {
+      nameCtrl.dispose();
+    });
   }
 
   void _confirmDeleteFolder(String id, String name) {

@@ -79,15 +79,18 @@ class _AIScreenState extends ConsumerState<AIScreen> {
   void _toggleListening() async {
     if (_isListening) {
       _speech.stopListening();
-      setState(() => _isListening = false);
+      if (mounted) setState(() => _isListening = false);
     } else {
       final available = await _speech.init();
+      if (!mounted) return;
       if (available) {
         setState(() => _isListening = true);
         _speech.startListening((recognized) {
-          setState(() {
-            _controller.text = recognized;
-          });
+          if (mounted) {
+            setState(() {
+              _controller.text = recognized;
+            });
+          }
         });
       } else {
         if (mounted) {
@@ -103,18 +106,16 @@ class _AIScreenState extends ConsumerState<AIScreen> {
     try {
       final picker = ImagePicker();
       final image = await picker.pickImage(source: source);
-      if (image != null) {
+      if (image != null && mounted) {
         setState(() {
           _attachedImagePath = image.path;
         });
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Image attached for multimodal AI reasoning'),
-              duration: Duration(seconds: 2),
-            ),
-          );
-        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Image attached for multimodal AI reasoning'),
+            duration: Duration(seconds: 2),
+          ),
+        );
       }
     } catch (e) {
       if (mounted) {

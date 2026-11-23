@@ -60,7 +60,7 @@ class _PrivacySharingSettingsScreenState extends ConsumerState<PrivacySharingSet
       // Check if taken
       final existing = await repo.getStudentByUsername(raw);
       if (existing != null && existing.id != userId) {
-        setState(() => _usernameError = '@$raw is already taken by another student.');
+        if (mounted) setState(() => _usernameError = '@$raw is already taken by another student.');
         return;
       }
 

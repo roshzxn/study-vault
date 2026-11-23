@@ -24,33 +24,47 @@ class SpeechService {
   }
 
   void startListening(Function(String) onResult) async {
-    await _speech.listen(
-      onResult: (result) => onResult(result.recognizedWords),
-      listenOptions: SpeechListenOptions(
-        listenMode: ListenMode.confirmation,
-        cancelOnError: true,
-        partialResults: true,
-      ),
-    );
+    if (!_isAvailable) return;
+    try {
+      await _speech.listen(
+        onResult: (result) => onResult(result.recognizedWords),
+        listenOptions: SpeechListenOptions(
+          listenMode: ListenMode.confirmation,
+          cancelOnError: true,
+          partialResults: true,
+        ),
+      );
+    } catch (e) {
+      debugPrint('SpeechService startListening error: $e');
+    }
   }
 
   void startContinuousListening({
     required Function(String recognizedWords, bool isFinal) onResult,
     Function(double soundLevel)? onSoundLevel,
   }) async {
-    await _speech.listen(
-      onResult: (result) => onResult(result.recognizedWords, result.finalResult),
-      onSoundLevelChange: onSoundLevel,
-      listenOptions: SpeechListenOptions(
-        listenMode: ListenMode.dictation,
-        cancelOnError: false,
-        partialResults: true,
-      ),
-    );
+    if (!_isAvailable) return;
+    try {
+      await _speech.listen(
+        onResult: (result) => onResult(result.recognizedWords, result.finalResult),
+        onSoundLevelChange: onSoundLevel,
+        listenOptions: SpeechListenOptions(
+          listenMode: ListenMode.dictation,
+          cancelOnError: false,
+          partialResults: true,
+        ),
+      );
+    } catch (e) {
+      debugPrint('SpeechService startContinuousListening error: $e');
+    }
   }
 
   void stopListening() async {
-    await _speech.stop();
+    try {
+      await _speech.stop();
+    } catch (e) {
+      debugPrint('SpeechService stopListening error: $e');
+    }
   }
 
   bool get isAvailable => _isAvailable;

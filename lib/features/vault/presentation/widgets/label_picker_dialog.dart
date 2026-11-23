@@ -62,7 +62,7 @@ class _LabelPickerDialogState extends State<LabelPickerDialog> {
       setState(() => _isCreating = true);
       try {
         final newLabel = await widget.onCreateLabel!(name);
-        if (newLabel != null) {
+        if (newLabel != null && mounted) {
           setState(() {
             _labels.add(newLabel);
             _selectedIds.add(newLabel.id);

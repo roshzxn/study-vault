@@ -109,7 +109,10 @@ class GeminiLlmService implements LlmService {
       );
     }
 
-    final selectedModel = request.modelOverride ?? await AiConfig.getSelectedModel();
+    final rawModel = request.modelOverride ?? await AiConfig.getSelectedModel();
+    final selectedModel = (rawModel == 'auto' || !rawModel.startsWith('gemini-'))
+        ? AiConfig.primaryModel
+        : rawModel;
     final candidateModels = [
       selectedModel,
       ...AiConfig.fallbackModels.where((m) => m != selectedModel),
@@ -189,7 +192,10 @@ class GeminiLlmService implements LlmService {
       );
     }
 
-    final selectedModel = request.modelOverride ?? await AiConfig.getSelectedModel();
+    final rawModel = request.modelOverride ?? await AiConfig.getSelectedModel();
+    final selectedModel = (rawModel == 'auto' || !rawModel.startsWith('gemini-'))
+        ? AiConfig.primaryModel
+        : rawModel;
     final candidateModels = [
       selectedModel,
       ...AiConfig.fallbackModels.where((m) => m != selectedModel),

@@ -1080,22 +1080,35 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
       );
     }
 
+    final lowerPath = storagePath.toLowerCase();
+    final lowerName = fileName.toLowerCase();
+    final isOfficeDoc = ['doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'rtf', 'csv', 'epub']
+        .any((ext) => lowerPath.endsWith('.$ext') || lowerName.endsWith('.$ext')) ||
+        fileType == 'DOCUMENT';
+
+    // 2.5 Office Documents & Slides (Word, PPT, Excel, etc.)
+    if (isOfficeDoc) {
+      return _buildOfficeDocumentView(file);
+    }
+
+    final isPdf = fileType == 'PDF' || lowerPath.endsWith('.pdf') || lowerName.endsWith('.pdf');
+
     // 3. Real PDF from local file system
-    if (storagePath.isNotEmpty && File(storagePath).existsSync()) {
+    if (isPdf && storagePath.isNotEmpty && File(storagePath).existsSync()) {
       return _buildPdfViewerWidget(isNetwork: false, source: storagePath);
     }
 
     // 4. Real PDF from direct Network URL
-    if (storagePath.startsWith('http://') || storagePath.startsWith('https://')) {
+    if (isPdf && (storagePath.startsWith('http://') || storagePath.startsWith('https://'))) {
       return _buildPdfViewerWidget(isNetwork: true, source: storagePath);
     }
 
-    if (remoteUrl.startsWith('http://') || remoteUrl.startsWith('https://')) {
+    if (isPdf && (remoteUrl.startsWith('http://') || remoteUrl.startsWith('https://'))) {
       return _buildPdfViewerWidget(isNetwork: true, source: remoteUrl);
     }
 
     // 5. PDF in Supabase remote storage
-    if (storagePath.isNotEmpty && !storagePath.startsWith('/')) {
+    if (isPdf && storagePath.isNotEmpty && !storagePath.startsWith('/')) {
       return FutureBuilder<String>(
         future: ref.read(fileRepositoryProvider).getAuthenticatedUrl(storagePath),
         builder: (context, snapshot) {
@@ -1125,8 +1138,113 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
 
     // 6. File not found or inaccessible state
     return _buildFailureState(
-      title: 'PDF unavailable',
+      title: 'Document unavailable',
       message: 'The material file is missing or inaccessible on your device storage.',
+    );
+  }
+
+  Widget _buildOfficeDocumentView(Map<String, dynamic> file) {
+    final fileName = file['name'] ?? 'Office Document';
+    final storagePath = (file['storage_path'] ?? '') as String;
+    final cloudUrl = (file['remote_url'] ?? '') as String;
+    final mime = file['mime_type'] as String?;
+    final ext = fileName.contains('.') ? fileName.split('.').last.toUpperCase() : 'DOC';
+
+    Color docColor = const Color(0xFF3B82F6);
+    IconData docIcon = Icons.description_rounded;
+    if (['PPT', 'PPTX'].contains(ext)) {
+      docColor = const Color(0xFFEA580C);
+      docIcon = Icons.slideshow_rounded;
+    } else if (['XLS', 'XLSX', 'CSV'].contains(ext)) {
+      docColor = const Color(0xFF10B981);
+      docIcon = Icons.table_chart_rounded;
+    }
+
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24.0),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: Card(
+            color: AppColors.surfaceElevated,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+              side: const BorderSide(color: AppColors.cardBorder),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(28.0),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(18),
+                    decoration: BoxDecoration(
+                      color: docColor.withValues(alpha: 0.15),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(docIcon, size: 48, color: docColor),
+                  ),
+                  const SizedBox(height: 18),
+                  Text(
+                    fileName,
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: docColor.withValues(alpha: 0.2),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      ext,
+                      style: TextStyle(color: docColor, fontWeight: FontWeight.bold, fontSize: 12),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    alignment: WrapAlignment.center,
+                    children: [
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: docColor,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                        onPressed: () => _handleOpenWith(storagePath, fileName, mime, remoteUrl: cloudUrl),
+                        icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                        label: const Text('Open in App'),
+                      ),
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                        onPressed: () => _handleShare(storagePath, fileName, remoteUrl: cloudUrl),
+                        icon: const Icon(Icons.share_rounded, size: 18),
+                        label: const Text('Share'),
+                      ),
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                        onPressed: () => _handleDownload(storagePath, fileName, remoteUrl: cloudUrl),
+                        icon: const Icon(Icons.download_rounded, size: 18),
+                        label: const Text('Download'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 

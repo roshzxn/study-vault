@@ -197,7 +197,10 @@ Generate a structured study guide with:
     final id = 'lecture_${DateTime.now().millisecondsSinceEpoch}';
 
     final now = DateTime.now().toIso8601String();
-    final user = Supabase.instance.client.auth.currentUser;
+    User? user;
+    try {
+      user = Supabase.instance.client.auth.currentUser;
+    } catch (_) {}
     final userId = user?.id ?? 'guest';
     final effectiveSubjectId = (widget.subjectId != null && widget.subjectId!.trim().isNotEmpty)
         ? widget.subjectId!.trim()

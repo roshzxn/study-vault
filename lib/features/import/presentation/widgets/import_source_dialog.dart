@@ -172,7 +172,10 @@ class ImportSourceDialog extends ConsumerWidget {
           ),
         ],
       ),
-    );
+    ).whenComplete(() {
+      titleController.dispose();
+      contentController.dispose();
+    });
   }
 
   void _showAddLinkDialog(BuildContext context, WidgetRef ref) {
@@ -247,7 +250,10 @@ class ImportSourceDialog extends ConsumerWidget {
           ),
         ],
       ),
-    );
+    ).whenComplete(() {
+      titleController.dispose();
+      urlController.dispose();
+    });
   }
 
   @override

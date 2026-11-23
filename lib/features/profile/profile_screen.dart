@@ -35,8 +35,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     try {
       await ref.read(updateProfileProvider)(fullName: _nameController.text.trim());
       ref.invalidate(profileDataProvider);
-      setState(() => _isEditing = false);
       if (mounted) {
+        setState(() => _isEditing = false);
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Profile updated!')));
       }
     } catch (e) {
@@ -125,7 +125,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         loading: () => const Center(child: CircularProgressIndicator(color: AppColors.primaryLight)),
         error: (err, _) => Center(child: Text('Error: $err', style: const TextStyle(color: AppColors.textSecondary))),
         data: (profile) {
-          final user = Supabase.instance.client.auth.currentUser;
+          User? user;
+          try {
+            user = Supabase.instance.client.auth.currentUser;
+          } catch (_) {}
           final name = profile?['full_name'] ?? (user != null ? 'Study Vault Scholar' : 'Guest Scholar');
           final email = user?.email ?? 'Offline Mode (Local Storage)';
           final initial = name.trim().isNotEmpty ? name.trim()[0].toUpperCase() : 'S';

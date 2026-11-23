@@ -32,8 +32,13 @@ class MaterialUploadService {
 
   MaterialUploadService(this._ref);
 
-  String get _currentUserId =>
-      Supabase.instance.client.auth.currentUser?.id ?? 'guest';
+  String get _currentUserId {
+    try {
+      return Supabase.instance.client.auth.currentUser?.id ?? 'guest';
+    } catch (_) {
+      return 'guest';
+    }
+  }
 
   /// Picks one or more files from device storage, requests necessary permissions,
   /// saves them to persistent app storage, creates database records, and triggers cloud sync.

@@ -66,13 +66,13 @@ class _QrDiscoveryModalState extends ConsumerState<QrDiscoveryModal> with Single
       }
 
       if (profile == null) {
-        setState(() => _lookupError = 'Student not found. Please check the @username.');
+        if (mounted) setState(() => _lookupError = 'Student not found. Please check the @username.');
       } else if (mounted) {
         Navigator.pop(context);
         StudentProfilePreviewModal.show(context: context, profile: profile);
       }
     } catch (e) {
-      setState(() => _lookupError = 'Error looking up student: $e');
+      if (mounted) setState(() => _lookupError = 'Error looking up student: $e');
     } finally {
       if (mounted) setState(() => _isSearching = false);
     }

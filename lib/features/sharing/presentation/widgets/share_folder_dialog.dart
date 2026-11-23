@@ -185,7 +185,7 @@ class _ShareFolderDialogState extends ConsumerState<ShareFolderDialog> {
                   label: const Text('Search student by @username'),
                   onPressed: () async {
                     final student = await StudentSearchSheet.show(context);
-                    if (student != null) setState(() => _selectedStudent = student);
+                    if (student != null && mounted) setState(() => _selectedStudent = student);
                   },
                 )
               else

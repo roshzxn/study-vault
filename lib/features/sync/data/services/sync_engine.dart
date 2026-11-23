@@ -24,6 +24,7 @@ class SyncEngine {
   SyncState _state = const SyncState();
   final List<void Function(SyncState)> _listeners = [];
   StreamSubscription<NetworkStatus>? _connectivitySub;
+  VoidCallback? onNetworkReconnected;
 
   SyncEngine({
     LocalDbService? localDb,
@@ -64,6 +65,7 @@ class SyncEngine {
       // Automatically trigger sync when coming back online
       if (wasOffline && isOnline && !_isSyncing) {
         debugPrint('[SyncEngine] Network re-established. Triggering background sync.');
+        onNetworkReconnected?.call();
       }
     });
   }

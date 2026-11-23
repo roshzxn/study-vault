@@ -50,7 +50,10 @@ class _ExamSetupScreenState extends ConsumerState<ExamSetupScreen> {
 
     setState(() => _isLoading = true);
     try {
-      final user = Supabase.instance.client.auth.currentUser;
+      User? user;
+      try {
+        user = Supabase.instance.client.auth.currentUser;
+      } catch (_) {}
       final userId = user?.id ?? 'guest';
 
       final exam = Exam(
@@ -172,7 +175,7 @@ class _ExamSetupScreenState extends ConsumerState<ExamSetupScreen> {
                     firstDate: DateTime.now(),
                     lastDate: DateTime(2100),
                   );
-                  if (date != null) setState(() => _selectedDate = date);
+                  if (date != null && mounted) setState(() => _selectedDate = date);
                 },
               ),
             ),

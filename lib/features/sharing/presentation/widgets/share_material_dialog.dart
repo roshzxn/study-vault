@@ -223,7 +223,7 @@ class _ShareMaterialDialogState extends ConsumerState<ShareMaterialDialog> {
                   label: const Text('Search student by @username'),
                   onPressed: () async {
                     final student = await StudentSearchSheet.show(context);
-                    if (student != null) {
+                    if (student != null && mounted) {
                       setState(() {
                         _selectedStudent = student;
                         _errorMessage = null;

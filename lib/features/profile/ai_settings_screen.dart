@@ -155,8 +155,8 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
     final key = _apiKeyController.text.trim();
     if (key.isEmpty) {
       await AiConfig.setApiKey('');
-      setState(() => _keyValidated = false);
       if (mounted) {
+        setState(() => _keyValidated = false);
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Gemini API key removed. Running in offline/fallback mode.')),
         );

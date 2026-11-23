@@ -99,7 +99,10 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
       final cards = await llm.generateFlashcardDeck(topic: widget.topic);
       if (cards.isNotEmpty) {
         final now = DateTime.now().toIso8601String();
-        final user = Supabase.instance.client.auth.currentUser;
+        User? user;
+        try {
+          user = Supabase.instance.client.auth.currentUser;
+        } catch (_) {}
         final userId = user?.id ?? 'guest';
         final dbCards = cards.asMap().entries.map((entry) {
           final idx = entry.key;

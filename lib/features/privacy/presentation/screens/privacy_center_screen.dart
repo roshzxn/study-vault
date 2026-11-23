@@ -9,7 +9,10 @@ class PrivacyCenterScreen extends ConsumerWidget {
   const PrivacyCenterScreen({super.key});
 
   Future<void> _handleDeleteAccount(BuildContext context, WidgetRef ref) async {
-    final user = Supabase.instance.client.auth.currentUser;
+    User? user;
+    try {
+      user = Supabase.instance.client.auth.currentUser;
+    } catch (_) {}
     final userId = user?.id ?? 'guest';
 
     final confirmed = await showDialog<bool>(
@@ -80,7 +83,10 @@ class PrivacyCenterScreen extends ConsumerWidget {
   }
 
   Future<void> _handleExportData(BuildContext context, WidgetRef ref) async {
-    final user = Supabase.instance.client.auth.currentUser;
+    User? user;
+    try {
+      user = Supabase.instance.client.auth.currentUser;
+    } catch (_) {}
     final userId = user?.id ?? 'guest';
 
     try {
