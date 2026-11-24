@@ -76,7 +76,7 @@ class ChatState {
     this.errorMessage,
     this.lastUserPrompt,
     this.conversationId,
-    this.activeModel = 'gemini-3.5-flash-lite',
+    this.activeModel = 'auto',
     this.statusMessage,
     this.conversations = const [],
     this.isLoadingHistory = false,
@@ -366,7 +366,7 @@ class ChatNotifier extends StateNotifier<ChatState> {
           academicContext: state.activeSubject != null ? 'Course: ${state.activeSubject}' : null,
           materialId: state.activeMaterialId,
           materialTitle: state.activeMaterialTitle,
-          modelOverride: state.activeModel,
+          modelOverride: state.activeModel == 'auto' ? null : state.activeModel,
           isStrictGrounded: state.activeMaterialId != null,
           conversationHistory: recentHistory.map((m) => AiChatMessage(
                 role: m.role,

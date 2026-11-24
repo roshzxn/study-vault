@@ -173,9 +173,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Tap on the model selector pill in the AppBar (defaults to Gemini 3.5 Flash-Lite)
-      expect(find.text('Gemini 3.5 Flash-Lite'), findsOneWidget);
-      await tester.tap(find.text('Gemini 3.5 Flash-Lite'));
+      // Tap on the model selector pill in the AppBar (defaults to Auto-Router)
+      expect(find.text('Auto (Gemini + Claude)'), findsOneWidget);
+      await tester.tap(find.text('Auto (Gemini + Claude)'));
       await tester.pumpAndSettle();
 
       // Verify bottom sheet contents
