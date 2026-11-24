@@ -91,7 +91,7 @@ class AIAssistantCard extends StatelessWidget {
               ),
               IconButton(
                 icon: const Icon(
-                  Icons.arrow_forward_rounded,
+                  Icons.arrow_forward_ios_rounded,
                   color: AppColors.primaryLight,
                   size: 20,
                 ),

@@ -609,45 +609,54 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     required String subtitle,
     required VoidCallback onTap,
   }) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: AppRadius.card,
-        child: Container(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: AppRadius.card,
-            border: Border.all(color: AppColors.borderSubtle),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(icon, color: color, size: 22),
-              const SizedBox(height: 8),
-              Text(title, style: AppTypography.title.copyWith(fontWeight: FontWeight.w800, fontSize: 18)),
-              const SizedBox(height: 2),
-              Text(subtitle, style: AppTypography.caption.copyWith(color: AppColors.textSecondary)),
-            ],
-          ),
-        ),
+    return AppPressable(
+      onTap: onTap,
+      borderRadius: AppRadius.card,
+      backgroundColor: AppColors.surface,
+      border: Border.all(color: const Color(0x1AFFFFFF), width: 0.5),
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: color, size: 22),
+          const SizedBox(height: 8),
+          Text(title, style: AppTypography.title.copyWith(fontWeight: FontWeight.w800, fontSize: 18, letterSpacing: -0.3)),
+          const SizedBox(height: 2),
+          Text(subtitle, style: AppTypography.caption.copyWith(color: AppColors.textSecondary)),
+        ],
       ),
     );
   }
 
   Widget _buildCardGroup({required List<Widget> children}) {
+    final dividedChildren = <Widget>[];
+    for (int i = 0; i < children.length; i++) {
+      dividedChildren.add(children[i]);
+      if (i < children.length - 1) {
+        dividedChildren.add(
+          const Padding(
+            padding: EdgeInsets.only(left: 60),
+            child: Divider(
+              color: Color(0x14FFFFFF),
+              height: 0.5,
+              thickness: 0.5,
+            ),
+          ),
+        );
+      }
+    }
+
     return Container(
       decoration: BoxDecoration(
         borderRadius: AppRadius.card,
-        border: Border.all(color: AppColors.borderSubtle),
+        border: Border.all(color: const Color(0x1AFFFFFF), width: 0.5),
       ),
       child: Material(
         color: AppColors.surface,
         borderRadius: AppRadius.card,
         clipBehavior: Clip.antiAlias,
         child: Column(
-          children: children,
+          children: dividedChildren,
         ),
       ),
     );

@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../tokens/tokens.dart';
@@ -6,7 +7,7 @@ import '../tokens/tokens.dart';
 class AppTheme {
   AppTheme._();
 
-  /// Primary dark theme (Obsidian / Zinc Academic)
+  /// Primary dark theme (Obsidian / Zinc Academic with Cupertino / iOS interactions)
   static ThemeData get darkTheme {
     final textTheme = GoogleFonts.interTextTheme(ThemeData.dark().textTheme);
 
@@ -16,6 +17,47 @@ class AppTheme {
       scaffoldBackgroundColor: AppColors.background,
       fontFamily: AppTypography.fontFamily,
       textTheme: textTheme,
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.linux: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.windows: CupertinoPageTransitionsBuilder(),
+        },
+      ),
+      tabBarTheme: TabBarThemeData(
+        indicatorColor: AppColors.primaryLight,
+        indicatorSize: TabBarIndicatorSize.tab,
+        dividerColor: Colors.transparent,
+        labelColor: AppColors.textPrimary,
+        unselectedLabelColor: AppColors.textMuted,
+        labelStyle: AppTypography.subtitle.copyWith(
+          fontWeight: FontWeight.w600,
+          fontSize: 13,
+          letterSpacing: -0.2,
+        ),
+        unselectedLabelStyle: AppTypography.subtitle.copyWith(
+          fontWeight: FontWeight.w500,
+          fontSize: 13,
+          letterSpacing: -0.2,
+        ),
+        indicator: BoxDecoration(
+          color: AppColors.surfaceElevated,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.12),
+            width: 0.5,
+          ),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x33000000),
+              blurRadius: 4,
+              offset: Offset(0, 1),
+            ),
+          ],
+        ),
+      ),
       colorScheme: const ColorScheme.dark(
         primary: AppColors.primary,
         onPrimary: Colors.white,
@@ -162,6 +204,47 @@ class AppTheme {
       scaffoldBackgroundColor: AppColors.lightBackground,
       fontFamily: AppTypography.fontFamily,
       textTheme: textTheme,
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.linux: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.windows: CupertinoPageTransitionsBuilder(),
+        },
+      ),
+      tabBarTheme: TabBarThemeData(
+        indicatorColor: AppColors.primary,
+        indicatorSize: TabBarIndicatorSize.tab,
+        dividerColor: Colors.transparent,
+        labelColor: AppColors.lightTextPrimary,
+        unselectedLabelColor: AppColors.lightTextMuted,
+        labelStyle: AppTypography.subtitle.copyWith(
+          fontWeight: FontWeight.w600,
+          fontSize: 13,
+          letterSpacing: -0.2,
+        ),
+        unselectedLabelStyle: AppTypography.subtitle.copyWith(
+          fontWeight: FontWeight.w500,
+          fontSize: 13,
+          letterSpacing: -0.2,
+        ),
+        indicator: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: AppColors.lightBorder,
+            width: 0.5,
+          ),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x14000000),
+              blurRadius: 4,
+              offset: Offset(0, 1),
+            ),
+          ],
+        ),
+      ),
       colorScheme: const ColorScheme.light(
         primary: AppColors.primary,
         onPrimary: Colors.white,

@@ -1,7 +1,10 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../tokens/tokens.dart';
 
-/// Minimal academic top bar adhering to Study Vault design tokens.
+/// Translucent academic top bar adhering to iOS HIG and Study Vault design tokens.
+/// Features subtle frosted glass backdrop filter, iOS back chevron, and hairline border.
 class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
   final String? title;
   final Widget? titleWidget;
@@ -9,6 +12,8 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
   final List<Widget>? actions;
   final PreferredSizeWidget? bottom;
   final bool showBottomBorder;
+  final bool? centerTitle;
+  final bool enableBlur;
 
   const AppTopBar({
     super.key,
@@ -18,6 +23,8 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
     this.actions,
     this.bottom,
     this.showBottomBorder = true,
+    this.centerTitle,
+    this.enableBlur = true,
   });
 
   @override
@@ -28,45 +35,77 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     final canPop = Navigator.of(context).canPop();
+    final effectiveCenterTitle = centerTitle ?? canPop;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.background,
-        border: showBottomBorder
-            ? const Border(bottom: AppBorders.standard)
-            : null,
-      ),
-      child: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        centerTitle: false,
-        leading: leading ??
-            (canPop
-                ? IconButton(
-                    icon: const Icon(
-                      AppIcons.back,
-                      size: AppIcons.md,
-                      color: AppColors.textPrimary,
-                    ),
-                    tooltip: 'Back',
-                    onPressed: () => Navigator.of(context).maybePop(),
-                  )
-                : null),
-        title: titleWidget ??
-            (title != null
-                ? Text(
-                    title!,
-                    style: AppTypography.title,
-                  )
-                : null),
-        actions: actions != null
-            ? [
-                ...actions!,
-                AppSpacing.h8,
-              ]
-            : null,
-        bottom: bottom,
+    final barContent = AppBar(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      centerTitle: effectiveCenterTitle,
+      leading: leading ??
+          (canPop
+              ? IconButton(
+                  icon: const Icon(
+                    AppIcons.back,
+                    size: 20,
+                    color: AppColors.textPrimary,
+                  ),
+                  tooltip: 'Back',
+                  splashRadius: 20,
+                  onPressed: () {
+                    HapticFeedback.lightImpact();
+                    Navigator.of(context).maybePop();
+                  },
+                )
+              : null),
+      title: titleWidget ??
+          (title != null
+              ? Text(
+                  title!,
+                  style: AppTypography.title.copyWith(
+                    letterSpacing: -0.3,
+                    fontWeight: FontWeight.w600,
+                  ),
+                )
+              : null),
+      actions: actions != null
+          ? [
+              ...actions!,
+              AppSpacing.h8,
+            ]
+          : null,
+      bottom: bottom,
+    );
+
+    final border = showBottomBorder
+        ? const Border(
+            bottom: BorderSide(
+              color: Color(0x1AFFFFFF),
+              width: 0.5,
+            ),
+          )
+        : null;
+
+    if (!enableBlur) {
+      return Container(
+        decoration: BoxDecoration(
+          color: AppColors.background,
+          border: border,
+        ),
+        child: barContent,
+      );
+    }
+
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+        child: Container(
+          decoration: BoxDecoration(
+            color: AppColors.background.withValues(alpha: 0.85),
+            border: border,
+          ),
+          child: barContent,
+        ),
       ),
     );
   }

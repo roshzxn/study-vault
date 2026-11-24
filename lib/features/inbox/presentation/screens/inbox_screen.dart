@@ -169,7 +169,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
         backgroundColor: AppColors.surface,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.textPrimary),
           onPressed: () {
             if (state.isBulkMode) {
               notifier.clearSelection();

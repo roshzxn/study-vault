@@ -138,7 +138,7 @@ class ContinueLearningCard extends StatelessWidget {
                   shape: const RoundedRectangleBorder(borderRadius: AppRadius.button),
                   visualDensity: VisualDensity.compact,
                 ),
-                icon: const Icon(Icons.arrow_forward_rounded, size: 16),
+                icon: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
                 label: const Text('Resume', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
                 onPressed: () {
                   HapticFeedback.lightImpact();

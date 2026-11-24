@@ -103,7 +103,7 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
         elevation: 0,
         leading: (GoRouter.maybeOf(context)?.canPop() ?? (Navigator.maybeOf(context)?.canPop() ?? false))
             ? IconButton(
-                icon: const Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
+                icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.textPrimary),
                 onPressed: () {
                   if (GoRouter.maybeOf(context)?.canPop() ?? false) {
                     context.pop();

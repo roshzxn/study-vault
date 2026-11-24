@@ -1,7 +1,8 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../tokens/tokens.dart';
 
-/// Draggable modal bottom sheet container with grab handle and surface background.
+/// Draggable modal bottom sheet container with grab handle and frosted glass surface.
 class AppBottomSheet extends StatelessWidget {
   final String? title;
   final Widget child;
@@ -37,60 +38,74 @@ class AppBottomSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: AppRadius.bottomSheet,
-        border: const Border(top: AppBorders.standard),
-        boxShadow: AppElevation.bottomSheet,
-      ),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Grab Handle
-            Center(
-              child: Container(
-                margin: const EdgeInsets.only(top: AppSpacing.sm, bottom: AppSpacing.xs),
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.borderHover,
-                  borderRadius: AppRadius.brFull,
-                ),
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 25, sigmaY: 25),
+        child: Container(
+          decoration: BoxDecoration(
+            color: const Color(0xF218181B), // 95% obsidian zinc
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            border: const Border(
+              top: BorderSide(
+                color: Color(0x1FFFFFFF),
+                width: 0.5,
               ),
             ),
-
-            // Header (optional)
-            if (title != null) ...[
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.xl,
-                  vertical: AppSpacing.sm,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        title!,
-                        style: AppTypography.title,
-                      ),
+            boxShadow: AppElevation.bottomSheet,
+          ),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Grab Handle (iOS HIG specification)
+                Center(
+                  child: Container(
+                    margin: const EdgeInsets.only(top: 10, bottom: 6),
+                    width: 36,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.28),
+                      borderRadius: BorderRadius.circular(2.5),
                     ),
-                    ?trailing,
-                  ],
+                  ),
                 ),
-              ),
-              const Divider(color: AppColors.border, height: 1),
-            ],
 
-            // Content
-            Padding(
-              padding: padding,
-              child: child,
+                // Header (optional)
+                if (title != null) ...[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xl,
+                      vertical: AppSpacing.sm,
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            title!,
+                            style: AppTypography.title.copyWith(
+                              letterSpacing: -0.3,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        ?trailing,
+                      ],
+                    ),
+                  ),
+                  const Divider(color: Color(0x1AFFFFFF), height: 1),
+                ],
+
+                // Content
+                Padding(
+                  padding: padding,
+                  child: child,
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

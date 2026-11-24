@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -43,6 +44,27 @@ void main() async {
       child: StudyVaultApp(),
     ),
   );
+}
+
+/// Global scroll behavior providing authentic iOS bouncy rubber-band physics across all platforms.
+class AppScrollBehavior extends CupertinoScrollBehavior {
+  const AppScrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
+  }
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) {
+    return const BouncingScrollPhysics(
+      parent: AlwaysScrollableScrollPhysics(),
+    );
+  }
 }
 
 class StudyVaultApp extends ConsumerStatefulWidget {
@@ -103,6 +125,7 @@ class _StudyVaultAppState extends ConsumerState<StudyVaultApp> {
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.dark,
+      scrollBehavior: const AppScrollBehavior(),
       routerConfig: router,
     );
   }

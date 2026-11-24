@@ -94,7 +94,7 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
       backgroundColor: AppColors.background,
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded),
+          icon: const Icon(Icons.arrow_back_ios_new_rounded),
           tooltip: 'Back to Profile',
           onPressed: () {
             if (GoRouter.maybeOf(context)?.canPop() ?? false) {

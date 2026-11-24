@@ -233,7 +233,7 @@ class _AddScreenState extends ConsumerState<AddScreen> {
         title: const Text('Add Material'),
         leading: _currentStep != AddMaterialStep.chooseType && _currentStep != AddMaterialStep.completion
             ? IconButton(
-                icon: const Icon(Icons.arrow_back_rounded),
+                icon: const Icon(Icons.arrow_back_ios_new_rounded),
                 onPressed: () => setState(() => _currentStep = AddMaterialStep.chooseType),
               )
             : IconButton(

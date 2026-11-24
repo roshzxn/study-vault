@@ -54,7 +54,7 @@ class _AssignmentDetailScreenState extends ConsumerState<AssignmentDetailScreen>
         appBar: AppBar(
           backgroundColor: AppColors.surface,
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back, color: AppColors.textPrimary),
+            icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.textPrimary),
             onPressed: () {
               if (context.canPop()) {
                 context.pop();
@@ -96,7 +96,7 @@ class _AssignmentDetailScreenState extends ConsumerState<AssignmentDetailScreen>
             backgroundColor: AppColors.surface,
             elevation: 0,
             leading: IconButton(
-              icon: const Icon(Icons.arrow_back, color: AppColors.textPrimary),
+              icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.textPrimary),
               onPressed: () {
                 if (context.canPop()) {
                   context.pop();

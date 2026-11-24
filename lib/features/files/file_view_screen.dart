@@ -430,7 +430,7 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
       ),
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded),
+          icon: const Icon(Icons.arrow_back_ios_new_rounded),
           tooltip: 'Back',
           onPressed: () {
             if (context.canPop()) {
@@ -1362,7 +1362,7 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
                       context.go('/home');
                     }
                   },
-                  icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                  icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
                   label: const Text('Go Back'),
                 ),
                 const SizedBox(width: 14),

@@ -125,7 +125,7 @@ class _StorageManagementScreenState extends ConsumerState<StorageManagementScree
         backgroundColor: AppColors.surface,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.textPrimary),
           tooltip: 'Back',
           onPressed: () {
             if (context.canPop()) {

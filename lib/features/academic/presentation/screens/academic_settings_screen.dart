@@ -78,7 +78,7 @@ class _AcademicSettingsScreenState extends ConsumerState<AcademicSettingsScreen>
       appBar: AppTopBar(
         title: 'Academic Settings',
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppColors.textPrimary),
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.textPrimary),
           onPressed: () {
             if (context.canPop()) {
               context.pop();
