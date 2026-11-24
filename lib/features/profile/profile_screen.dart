@@ -134,7 +134,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           final initial = name.trim().isNotEmpty ? name.trim()[0].toUpperCase() : 'S';
 
           return SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, 140),
+            padding: EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppDimensions.bottomNavClearance(context)),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

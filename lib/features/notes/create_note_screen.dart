@@ -239,26 +239,29 @@ class _CreateNoteScreenState extends ConsumerState<CreateNoteScreen> with Single
               ),
 
               // Formatting Toolbar
-              Container(
-                padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
-                decoration: const BoxDecoration(
-                  color: AppColors.surfaceElevated,
-                  border: Border(top: BorderSide(color: AppColors.cardBorder)),
-                ),
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      _toolbarItem(Icons.title, () => _insertText('# ', '')),
-                      _toolbarItem(Icons.text_fields, () => _insertText('## ', '')),
-                      _toolbarItem(Icons.format_bold, () => _insertText('**', '**')),
-                      _toolbarItem(Icons.format_italic, () => _insertText('*', '*')),
-                      _toolbarItem(Icons.format_list_bulleted, () => _insertText('\n* ', '')),
-                      _toolbarItem(Icons.format_list_numbered, () => _insertText('\n1. ', '')),
-                      _toolbarItem(Icons.check_box_outlined, () => _insertText('\n- [ ] ', '')),
-                      _toolbarItem(Icons.code, () => _insertText('`', '`')),
-                      _toolbarItem(Icons.format_quote, () => _insertText('\n> ', '')),
-                    ],
+              SafeArea(
+                top: false,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
+                  decoration: const BoxDecoration(
+                    color: AppColors.surfaceElevated,
+                    border: Border(top: BorderSide(color: AppColors.cardBorder)),
+                  ),
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        _toolbarItem(Icons.title, () => _insertText('# ', '')),
+                        _toolbarItem(Icons.text_fields, () => _insertText('## ', '')),
+                        _toolbarItem(Icons.format_bold, () => _insertText('**', '**')),
+                        _toolbarItem(Icons.format_italic, () => _insertText('*', '*')),
+                        _toolbarItem(Icons.format_list_bulleted, () => _insertText('\n* ', '')),
+                        _toolbarItem(Icons.format_list_numbered, () => _insertText('\n1. ', '')),
+                        _toolbarItem(Icons.check_box_outlined, () => _insertText('\n- [ ] ', '')),
+                        _toolbarItem(Icons.code, () => _insertText('`', '`')),
+                        _toolbarItem(Icons.format_quote, () => _insertText('\n> ', '')),
+                      ],
+                    ),
                   ),
                 ),
               ),
