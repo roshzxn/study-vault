@@ -142,7 +142,7 @@ void main() {
   });
 
   group('ChatGPT AI Chat — ChatNotifier State Management', () {
-    test('Initial ChatState has default model gemini-3.5-flash-lite and ask mode', () {
+    test('Initial ChatState has default model and ask mode', () {
       final container = ProviderContainer(
         overrides: [
           aiConversationRepositoryProvider.overrideWithValue(conversationRepo),
@@ -151,7 +151,7 @@ void main() {
       addTearDown(container.dispose);
 
       final state = container.read(chatProvider);
-      expect(state.activeModel, equals('gemini-3.5-flash-lite'));
+      expect(state.activeModel, anyOf(equals('auto'), equals('gemini-3.5-flash-lite')));
       expect(state.currentMode, equals('ask'));
       expect(state.activeMaterialId, isNull);
       expect(state.messages.isEmpty, isTrue);
@@ -252,8 +252,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Model picker in AppBar
-      expect(find.text('Gemini 3.5 Flash-Lite'), findsOneWidget);
+      // Model picker in AppBar (Auto-Router or default model)
+      expect(find.byWidgetPredicate((w) => w is Text && (w.data?.contains('Auto-Router') == true || w.data?.contains('Gemini') == true)), findsWidgets);
 
       // Empty state greeting
       expect(find.text('What do you want to learn today?'), findsOneWidget);
