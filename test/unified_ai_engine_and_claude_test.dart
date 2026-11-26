@@ -12,6 +12,26 @@ import 'package:study_vault/core/ai/claude_llm_service.dart';
 import 'package:study_vault/core/ai/llm_service.dart';
 import 'package:study_vault/core/ai/unified_smart_llm_service.dart';
 import 'package:study_vault/features/ai/ai_screen.dart';
+import 'package:study_vault/features/auth/domain/entities/auth_user.dart';
+import 'package:study_vault/features/auth/domain/repositories/auth_repository.dart';
+import 'package:study_vault/features/auth/presentation/providers/auth_provider.dart';
+
+class _FakeAuthRepo implements AuthRepository {
+  @override
+  AuthUser? getCurrentUser() => AuthUser(id: 'test_user', email: 'test@vault.edu');
+  @override
+  Future<void> signIn({required String email, required String password}) async {}
+  @override
+  Future<void> signUp({required String email, required String password, required String fullName}) async {}
+  @override
+  Future<void> signOut() async {}
+  @override
+  Future<void> resetPassword({required String email}) async {}
+  @override
+  Future<void> signInWithGoogle({String? redirectTo}) async {}
+  @override
+  Future<void> exchangeCodeOrUrl(String urlOrCode) async {}
+}
 
 class _FakeHttpClient extends http.BaseClient {
   final Future<http.StreamedResponse> Function(http.BaseRequest request) onSend;
@@ -165,8 +185,11 @@ void main() {
   group('AIScreen Multi-Model Selector Widget Tests', () {
     testWidgets('Model picker displays Auto-Router, Gemini and Claude options', (tester) async {
       await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(
+        ProviderScope(
+          overrides: [
+            authRepositoryProvider.overrideWithValue(_FakeAuthRepo()),
+          ],
+          child: const MaterialApp(
             home: AIScreen(),
           ),
         ),
@@ -174,8 +197,9 @@ void main() {
       await tester.pumpAndSettle();
 
       // Tap on the model selector pill in the AppBar (defaults to Auto-Router)
-      expect(find.text('Auto (Gemini + Claude)'), findsOneWidget);
-      await tester.tap(find.text('Auto (Gemini + Claude)'));
+      final autoPill = find.text('Auto-Router');
+      expect(autoPill, findsOneWidget);
+      await tester.tap(autoPill);
       await tester.pumpAndSettle();
 
       // Verify bottom sheet contents

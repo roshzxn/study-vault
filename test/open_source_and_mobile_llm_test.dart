@@ -112,9 +112,10 @@ void main() {
   });
 
   group('OpenSourceLlmService Stream & Generation Tests', () {
-    test('isAvailable is always true (with mobile edge synthesizer fallback)', () async {
+    test('isAvailable returns false when no local Ollama node or cloud key is configured', () async {
+      SharedPreferences.setMockInitialValues({});
       final service = OpenSourceLlmService();
-      expect(await service.isAvailable(), isTrue);
+      expect(await service.isAvailable(), isFalse);
     });
 
     test('Streams SSE tokens from OpenAI/Ollama compatible endpoint', () async {
@@ -315,7 +316,7 @@ void main() {
     });
 
     testWidgets('Tapping a preset chip updates active model and shows confirmation', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(800, 1400));
+      await tester.binding.setSurfaceSize(const Size(800, 2400));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       await tester.pumpWidget(

@@ -190,7 +190,20 @@ class HybridRetriever implements Retriever {
 
       // 5. Rank by score descending and deduplicate redundant chunks
       scoredChunks.sort((a, b) => b.score.compareTo(a.score));
-      return scoredChunks.take(query.topK).toList();
+      final uniqueChunks = <RetrievedChunk>[];
+      final seenKeys = <String>{};
+
+      for (final chunk in scoredChunks) {
+        final snippet = chunk.text.replaceAll(RegExp(r'\s+'), ' ').trim();
+        final prefix = snippet.length > 80 ? snippet.substring(0, 80) : snippet;
+        final key = '${chunk.materialId}_${chunk.pageNumber}_$prefix';
+        if (!seenKeys.contains(key)) {
+          seenKeys.add(key);
+          uniqueChunks.add(chunk);
+        }
+        if (uniqueChunks.length >= query.topK) break;
+      }
+      return uniqueChunks;
     } catch (e) {
       debugPrint('Hybrid retrieval failed: $e');
       return [];
@@ -206,7 +219,11 @@ class HybridRetriever implements Retriever {
     final whereClauses = <String>['user_id = ?', 'is_archived = 0'];
     final whereArgs = <dynamic>[query.userId];
 
-    if (query.materialId != null && query.materialId!.isNotEmpty) {
+    if (query.materialIds != null && query.materialIds!.isNotEmpty) {
+      final placeholders = List.filled(query.materialIds!.length, '?').join(',');
+      whereClauses.add('id IN ($placeholders)');
+      whereArgs.addAll(query.materialIds!);
+    } else if (query.materialId != null && query.materialId!.isNotEmpty) {
       whereClauses.add('id = ?');
       whereArgs.add(query.materialId);
     }
@@ -234,20 +251,31 @@ class HybridRetriever implements Retriever {
       materials[r['id'] as String] = (r['title'] as String?) ?? 'Study Material';
     }
 
-    // 2. Active shared materials (if includeShared is true and specific material is not isolated)
+    // 2. Active shared materials (if includeShared is true and specific single material is not isolated)
     if (query.includeShared && query.materialId == null) {
       try {
+        final shareWhereClauses = <String>[
+          's.recipient_id = ?',
+          "s.status = 'active'",
+          's.revoked_at IS NULL',
+          "(s.expires_at IS NULL OR s.expires_at > datetime('now'))",
+        ];
+        final shareWhereArgs = <dynamic>[query.userId];
+
+        if (query.materialIds != null && query.materialIds!.isNotEmpty) {
+          final placeholders = List.filled(query.materialIds!.length, '?').join(',');
+          shareWhereClauses.add('s.resource_id IN ($placeholders)');
+          shareWhereArgs.addAll(query.materialIds!);
+        }
+
         final shareRows = await db.rawQuery(
           '''
           SELECT s.resource_id, m.title
           FROM shares s
           JOIN materials m ON s.resource_id = m.id
-          WHERE s.recipient_id = ?
-            AND s.status = 'active'
-            AND s.revoked_at IS NULL
-            AND (s.expires_at IS NULL OR s.expires_at > datetime('now'))
+          WHERE ${shareWhereClauses.join(' AND ')}
           ''',
-          [query.userId],
+          shareWhereArgs,
         );
 
         for (final r in shareRows) {

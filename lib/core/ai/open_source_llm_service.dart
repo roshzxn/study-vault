@@ -17,8 +17,22 @@ class OpenSourceLlmService implements LlmService {
 
   @override
   Future<bool> isAvailable() async {
-    // Open source mode is always available because Study Vault includes an offline edge synthesizer fallback
-    return true;
+    // Only return true when an actual cloud open-weights key is configured or local Ollama endpoint responds
+    final cloudKey = await AiConfig.getOpenSourceCloudApiKey();
+    if (cloudKey.isNotEmpty) return true;
+
+    final rawEndpoint = await AiConfig.getOllamaEndpoint();
+    final cleanEndpoint = rawEndpoint.trim().replaceAll(RegExp(r'/+$'), '');
+    if (cleanEndpoint.isEmpty) return false;
+
+    try {
+      final res = await _httpClient
+          .get(Uri.parse('$cleanEndpoint/api/tags'))
+          .timeout(const Duration(milliseconds: 1200));
+      return res.statusCode == 200;
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Resolves the active model name and endpoint URL.
@@ -117,12 +131,25 @@ class OpenSourceLlmService implements LlmService {
 
       streamedResponse = await _httpClient.send(httpRequest).timeout(const Duration(seconds: 12));
     } catch (e) {
+      if (request.isStrictGrounded && request.mode == AiMode.documentQa) {
+        throw AiServiceException(
+          code: 'ENDPOINT_UNAVAILABLE',
+          message: 'Open-source LLM endpoint unavailable for Study Mode: $e',
+          originalError: e,
+        );
+      }
       debugPrint('OpenSourceLlmService: Network connection to ${connection.endpointUrl} failed ($e). Engaging mobile edge synthesizer.');
       yield* _generateEdgeStream(request, connection.modelName, cancelToken: cancelToken);
       return;
     }
 
     if (streamedResponse.statusCode != 200) {
+      if (request.isStrictGrounded && request.mode == AiMode.documentQa) {
+        throw AiServiceException(
+          code: 'HTTP_ERROR',
+          message: 'Open-source LLM returned HTTP ${streamedResponse.statusCode} for Study Mode.',
+        );
+      }
       debugPrint('OpenSourceLlmService: Received HTTP status ${streamedResponse.statusCode}. Falling back to mobile edge synthesizer.');
       yield* _generateEdgeStream(request, connection.modelName, cancelToken: cancelToken);
       return;
@@ -208,11 +235,24 @@ class OpenSourceLlmService implements LlmService {
           )
           .timeout(const Duration(seconds: 15));
     } catch (e) {
+      if (request.isStrictGrounded && request.mode == AiMode.documentQa) {
+        throw AiServiceException(
+          code: 'ENDPOINT_UNAVAILABLE',
+          message: 'Open-source LLM endpoint unavailable for Study Mode: $e',
+          originalError: e,
+        );
+      }
       debugPrint('OpenSourceLlmService: Generate request to ${connection.endpointUrl} failed ($e). Engaging mobile edge synthesizer.');
       return _generateEdgeResponse(request, connection.modelName);
     }
 
     if (response.statusCode != 200) {
+      if (request.isStrictGrounded && request.mode == AiMode.documentQa) {
+        throw AiServiceException(
+          code: 'HTTP_ERROR',
+          message: 'Open-source LLM returned HTTP ${response.statusCode} for Study Mode.',
+        );
+      }
       debugPrint('OpenSourceLlmService: HTTP status ${response.statusCode}. Engaging mobile edge synthesizer.');
       return _generateEdgeResponse(request, connection.modelName);
     }
@@ -229,6 +269,13 @@ class OpenSourceLlmService implements LlmService {
         modelUsed: connection.modelName,
       );
     } catch (e) {
+      if (request.isStrictGrounded) {
+        throw AiServiceException(
+          code: 'PARSE_ERROR',
+          message: 'Failed to parse Open-source LLM response: $e',
+          originalError: e,
+        );
+      }
       debugPrint('OpenSourceLlmService: JSON parsing failed ($e). Engaging mobile edge synthesizer.');
       return _generateEdgeResponse(request, connection.modelName);
     }

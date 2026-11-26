@@ -51,6 +51,10 @@ class DocumentProcessor {
       final directContent = material['content'] as String?;
       final mimeType = (material['mime_type'] as String? ?? '').toLowerCase();
 
+      final bool isPdf = (filePath != null && filePath.toLowerCase().endsWith('.pdf')) ||
+          (storagePath != null && storagePath.toLowerCase().endsWith('.pdf')) ||
+          mimeType.contains('pdf');
+
       // 2. Extract page-aware text
       final pages = <Map<String, String>>[];
 
@@ -58,7 +62,7 @@ class DocumentProcessor {
         // Direct text notes or pre-extracted content
         pages.add({'page': '1', 'text': directContent.trim()});
       } else if (filePath != null && File(filePath).existsSync()) {
-        if (filePath.toLowerCase().endsWith('.pdf') || mimeType.contains('pdf')) {
+        if (isPdf) {
           final bytes = await File(filePath).readAsBytes();
           final extracted = await _extractPdfText(bytes);
           pages.addAll(extracted);
@@ -82,7 +86,7 @@ class DocumentProcessor {
           final bytes = await Supabase.instance.client.storage
               .from('study-files')
               .download(storagePath);
-          if (storagePath.toLowerCase().endsWith('.pdf') || mimeType.contains('pdf')) {
+          if (isPdf) {
             final extracted = await _extractPdfText(bytes);
             pages.addAll(extracted);
           }
@@ -92,8 +96,9 @@ class DocumentProcessor {
       }
 
       if (pages.isEmpty) {
-        // No extractable text; mark ready with empty index
-        await _documentRepo.updateProcessingStatus(materialId, 'INDEXED');
+        // Distinguish scanned PDFs needing OCR vs non-extractable text files
+        final status = isPdf ? 'SCANNED_NEEDS_OCR' : 'NO_TEXT_FOUND';
+        await _documentRepo.updateProcessingStatus(materialId, status);
         return;
       }
 
@@ -109,7 +114,7 @@ class DocumentProcessor {
       );
 
       if (chunks.isEmpty) {
-        await _documentRepo.updateProcessingStatus(materialId, 'INDEXED');
+        await _documentRepo.updateProcessingStatus(materialId, 'NO_TEXT_FOUND');
         return;
       }
 
@@ -214,9 +219,14 @@ class DocumentProcessor {
     int chunkIndex = 0;
 
     for (final page in pages) {
-      final pageNum = int.tryParse(page['page'] ?? '1') ?? 1;
+      final parsedPageNum = int.tryParse(page['page'] ?? '1') ?? 1;
+      final pageNum = parsedPageNum < 1 ? 1 : parsedPageNum;
       final rawText = page['text'] ?? '';
-      final cleanText = rawText.replaceAll(RegExp(r'\s+'), ' ').trim();
+      final cleanText = rawText
+          .replaceAll('\u0000', '')
+          .replaceAll(RegExp(r'[\x01-\x08\x0B\x0C\x0E-\x1F\x7F]'), '')
+          .replaceAll(RegExp(r'\s+'), ' ')
+          .trim();
       if (cleanText.isEmpty) continue;
 
       // If page text is under 900 chars, keep as a single chunk

@@ -114,6 +114,11 @@ class AiSource {
     this.snippet,
   });
 
+  String get materialId => fileId;
+  String get materialTitle => fileName;
+  String get documentTitle => fileName;
+  double get relevanceScore => similarity;
+
   Map<String, dynamic> toMap() => {
         'file_id': fileId,
         'file_name': fileName,
@@ -223,6 +228,8 @@ class AiChunk {
   final bool isDone;
   final List<AiSource>? sources;
   final String? modelUsed;
+  final bool isAbstained;
+  final bool isPartialEvidence;
 
   const AiChunk({
     required this.delta,
@@ -230,6 +237,8 @@ class AiChunk {
     this.isDone = false,
     this.sources,
     this.modelUsed,
+    this.isAbstained = false,
+    this.isPartialEvidence = false,
   });
 }
 
@@ -241,6 +250,8 @@ class AiResponse {
   final String usedContext;
   final String modelUsed;
   final String? finishReason;
+  final bool isAbstained;
+  final bool isPartialEvidence;
 
   AiResponse({
     required this.answer,
@@ -249,6 +260,8 @@ class AiResponse {
     required this.usedContext,
     this.modelUsed = 'gemini-3.5-flash-lite',
     this.finishReason,
+    this.isAbstained = false,
+    this.isPartialEvidence = false,
   });
 }
 

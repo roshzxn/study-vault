@@ -376,7 +376,12 @@ class GeminiLlmService implements LlmService {
       ));
       return res.answer;
     } catch (e) {
-      return _generateOfflineFallback(query, context);
+      if (e is AiServiceException) rethrow;
+      throw AiServiceException(
+        code: 'QA_GENERATION_FAILED',
+        message: 'Material Q&A generation failed: $e',
+        originalError: e,
+      );
     }
   }
 
@@ -400,15 +405,13 @@ $context
         context: context,
       ));
       return res.answer;
-    } catch (_) {
-      return '''### 📋 Document Summary (Local Fallback)
-
-* **Overview**: Comprehensive review of key principles and operational constraints.
-* **Key Principles**: 
-  * Core invariants and structural guarantees.
-  * Practical trade-offs and real-world system applications.
-* **High-Yield Exam Takeaway**: Pay special attention to edge cases and comparative differences.
-''';
+    } catch (e) {
+      if (e is AiServiceException) rethrow;
+      throw AiServiceException(
+        code: 'SUMMARY_GENERATION_FAILED',
+        message: 'Summary generation failed: $e',
+        originalError: e,
+      );
     }
   }
 
@@ -422,10 +425,13 @@ $context
         context: context,
       ));
       return res.answer;
-    } catch (_) {
-      return '''1. What are the essential conditions and invariants that define this topic?
-2. How does the system resolve conflicts or recover from unexpected failures?
-3. What are the primary trade-offs in terms of time, memory, and complexity?''';
+    } catch (e) {
+      if (e is AiServiceException) rethrow;
+      throw AiServiceException(
+        code: 'QUESTION_GENERATION_FAILED',
+        message: 'Question generation failed: $e',
+        originalError: e,
+      );
     }
   }
 
@@ -580,20 +586,6 @@ Return ONLY a valid JSON array formatted like:
   }
 
   // --- Fallbacks & Helper Parsers ---
-
-  String _generateOfflineFallback(String query, String context) {
-    return '''### 🤖 AI Study Analysis (Offline / No Key)
-
-**Question**: $query
-
-${context.isNotEmpty ? "#### Grounded Context from Vault:\n$context\n\n" : ""}
-#### Core Conceptual Breakdown:
-1. **Definition & Purpose**: Understanding this concept is central to academic and technical mastery.
-2. **Key Invariants**: Review structural constraints, data flow, and operational guarantees.
-3. **Examination Pointers**: Focus on definitions, comparative tables, and solving sample numericals.
-
-> 💡 **Notice**: Connect your **Google Gemini API Key** in **Settings** (free from [aistudio.google.com](https://aistudio.google.com/)) to unlock live real-time AI reasoning!''';
-  }
 
   List<Map<String, dynamic>> _parseQuizJson(String raw) {
     try {

@@ -4,7 +4,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:study_vault/core/ai/ai_config.dart';
 import 'package:study_vault/core/ai/ai_models.dart';
 import 'package:study_vault/core/ai/citation_builder.dart';
+import 'package:study_vault/core/ai/citation_validator.dart';
 import 'package:study_vault/core/ai/context_builder.dart';
+import 'package:study_vault/core/ai/grounding_enforcer.dart';
 import 'package:study_vault/core/ai/llm_service.dart';
 import 'package:study_vault/core/ai/prompt_engine.dart';
 import 'package:study_vault/core/ai/retriever.dart';
@@ -44,10 +46,14 @@ class AiOrchestrator {
 
     final userId = currentUserId ?? _resolveCurrentUserId();
     final vaultContextAllowed = await AiConfig.isVaultContextEnabled();
+    const enforcer = GroundingEnforcer();
+    const validator = CitationValidator();
 
     List<RetrievedChunk> retrievedChunks = [];
     List<AiSource> sources = [];
     String contextText = request.context ?? '';
+    final effectiveMaterialIds = request.targetMaterialIds ??
+        (request.materialId != null ? [request.materialId!] : null);
 
     // Step 1: Perform RAG retrieval if vault context is enabled and no explicit context was forced
     if (vaultContextAllowed && (request.context == null || request.context!.isEmpty)) {
@@ -66,12 +72,23 @@ class AiOrchestrator {
           workspaceId: request.workspaceContext,
           subjectId: request.subjectContext,
           materialId: request.materialId,
+          materialIds: effectiveMaterialIds,
           topK: 5,
         ));
 
-        if (retrievedChunks.isNotEmpty) {
-          contextText = ContextBuilder.buildContextFromChunks(retrievedChunks);
-          sources = CitationBuilder.buildCitations(retrievedChunks);
+        final groundingResult = enforcer.evaluate(
+          request: request,
+          candidateChunks: retrievedChunks,
+        );
+
+        if (groundingResult.shouldAbstain) {
+          yield groundingResult.toAbstentionChunk();
+          return;
+        }
+
+        if (groundingResult.qualifyingChunks.isNotEmpty) {
+          contextText = groundingResult.wrappedContext;
+          sources = CitationBuilder.buildCitations(groundingResult.qualifyingChunks);
         }
       } catch (e) {
         debugPrint('RAG retrieval failed during stream orchestration: $e');
@@ -90,12 +107,20 @@ class AiOrchestrator {
 
     await for (final chunk in stream) {
       if (chunk.isDone) {
+        final sanitized = validator.sanitizeAnswer(
+          chunk.accumulatedText,
+          sources,
+          candidateChunks: retrievedChunks,
+        );
+        final validatedSources = validator.validateSources(sources, retrievedChunks);
         yield AiChunk(
           delta: chunk.delta,
-          accumulatedText: chunk.accumulatedText,
+          accumulatedText: sanitized,
           isDone: true,
-          sources: sources,
+          sources: validatedSources,
           modelUsed: chunk.modelUsed,
+          isAbstained: false,
+          isPartialEvidence: retrievedChunks.length <= 1,
         );
       } else {
         yield chunk;
@@ -117,10 +142,14 @@ class AiOrchestrator {
 
     final userId = currentUserId ?? _resolveCurrentUserId();
     final vaultContextAllowed = await AiConfig.isVaultContextEnabled();
+    const enforcer = GroundingEnforcer();
+    const validator = CitationValidator();
 
     List<RetrievedChunk> retrievedChunks = [];
     List<AiSource> sources = [];
     String contextText = request.context ?? '';
+    final effectiveMaterialIds = request.targetMaterialIds ??
+        (request.materialId != null ? [request.materialId!] : null);
 
     if (vaultContextAllowed && (request.context == null || request.context!.isEmpty)) {
       try {
@@ -138,12 +167,22 @@ class AiOrchestrator {
           workspaceId: request.workspaceContext,
           subjectId: request.subjectContext,
           materialId: request.materialId,
+          materialIds: effectiveMaterialIds,
           topK: 5,
         ));
 
-        if (retrievedChunks.isNotEmpty) {
-          contextText = ContextBuilder.buildContextFromChunks(retrievedChunks);
-          sources = CitationBuilder.buildCitations(retrievedChunks);
+        final groundingResult = enforcer.evaluate(
+          request: request,
+          candidateChunks: retrievedChunks,
+        );
+
+        if (groundingResult.shouldAbstain) {
+          return groundingResult.toAbstentionResponse();
+        }
+
+        if (groundingResult.qualifyingChunks.isNotEmpty) {
+          contextText = groundingResult.wrappedContext;
+          sources = CitationBuilder.buildCitations(groundingResult.qualifyingChunks);
         }
       } catch (e) {
         debugPrint('RAG retrieval failed during synchronous orchestration: $e');
@@ -158,13 +197,26 @@ class AiOrchestrator {
 
     final rawResponse = await _llm.generate(enrichedRequest);
 
+    final sanitizedAnswer = validator.sanitizeAnswer(
+      rawResponse.answer,
+      sources,
+      candidateChunks: retrievedChunks,
+    );
+    final validatedSources = validator.validateSources(sources, retrievedChunks);
+
+    final double computedConfidence = sources.isNotEmpty
+        ? sources.map((s) => s.similarity).reduce((a, b) => a > b ? a : b)
+        : (request.attachments.isNotEmpty ? 0.85 : 0.0);
+
     return AiResponse(
-      answer: rawResponse.answer,
-      sources: sources,
-      confidence: sources.isNotEmpty ? sources.first.similarity : 0.8,
+      answer: sanitizedAnswer,
+      sources: validatedSources,
+      confidence: computedConfidence,
       usedContext: contextText,
       modelUsed: rawResponse.modelUsed,
       finishReason: rawResponse.finishReason,
+      isAbstained: false,
+      isPartialEvidence: retrievedChunks.length <= 1,
     );
   }
 
@@ -172,19 +224,24 @@ class AiOrchestrator {
   Future<QuizSet> generateQuiz(
     String topic, {
     String? materialId,
+    List<String>? materialIds,
     String? subjectId,
     int count = 5,
     String difficulty = 'medium',
+    bool isStrictGrounded = true,
   }) async {
     final userId = _resolveCurrentUserId();
+    final effectiveMaterialIds = materialIds ?? (materialId != null ? [materialId] : null);
     String context = '';
     final sources = <String>[];
 
+    List<RetrievedChunk> chunks = [];
     try {
-      final chunks = await _retriever.retrieve(RetrievalQuery(
+      chunks = await _retriever.retrieve(RetrievalQuery(
         queryText: topic,
         userId: userId,
         materialId: materialId,
+        materialIds: effectiveMaterialIds,
         subjectId: subjectId,
         topK: 4,
       ));
@@ -194,6 +251,16 @@ class AiOrchestrator {
       }
     } catch (e) {
       debugPrint('AiOrchestrator: Failed to retrieve context for quiz ($topic): $e');
+    }
+
+    if (isStrictGrounded && chunks.isEmpty) {
+      return QuizSet(
+        id: 'quiz_${DateTime.now().millisecondsSinceEpoch}',
+        topic: topic,
+        title: 'Practice Quiz: $topic',
+        questions: const [],
+        sources: const [],
+      );
     }
 
     final prompt = PromptEngine.buildQuizPrompt(
@@ -207,6 +274,8 @@ class AiOrchestrator {
       mode: AiMode.quiz,
       userMessage: prompt,
       context: context,
+      targetMaterialIds: effectiveMaterialIds,
+      isStrictGrounded: isStrictGrounded,
       outputFormat: AiOutputFormat.json,
     ));
 
@@ -225,17 +294,22 @@ class AiOrchestrator {
   Future<List<FlashcardItem>> generateFlashcards(
     String topic, {
     String? materialId,
+    List<String>? materialIds,
     int count = 5,
     String difficulty = 'medium',
+    bool isStrictGrounded = true,
   }) async {
     final userId = _resolveCurrentUserId();
+    final effectiveMaterialIds = materialIds ?? (materialId != null ? [materialId] : null);
     String context = '';
 
+    List<RetrievedChunk> chunks = [];
     try {
-      final chunks = await _retriever.retrieve(RetrievalQuery(
+      chunks = await _retriever.retrieve(RetrievalQuery(
         queryText: topic,
         userId: userId,
         materialId: materialId,
+        materialIds: effectiveMaterialIds,
         topK: 4,
       ));
       if (chunks.isNotEmpty) {
@@ -243,6 +317,10 @@ class AiOrchestrator {
       }
     } catch (e) {
       debugPrint('AiOrchestrator: Failed to retrieve context for flashcards ($topic): $e');
+    }
+
+    if (isStrictGrounded && chunks.isEmpty) {
+      return const [];
     }
 
     final prompt = PromptEngine.buildFlashcardsPrompt(
@@ -256,10 +334,89 @@ class AiOrchestrator {
       mode: AiMode.flashcards,
       userMessage: prompt,
       context: context,
+      targetMaterialIds: effectiveMaterialIds,
+      isStrictGrounded: isStrictGrounded,
       outputFormat: AiOutputFormat.json,
     ));
 
     return _parseFlashcardsJsonSafely(response.answer, topic, difficulty);
+  }
+
+  /// Generates a strictly grounded examination summary of study materials.
+  Future<AiResponse> generateSummary({
+    required String topic,
+    String? materialId,
+    List<String>? materialIds,
+    String? subjectId,
+    SummaryDepth depth = SummaryDepth.detailed,
+    bool isStrictGrounded = true,
+  }) async {
+    final userId = _resolveCurrentUserId();
+    final effectiveMaterialIds = materialIds ?? (materialId != null ? [materialId] : null);
+
+    List<RetrievedChunk> retrievedChunks = [];
+    try {
+      retrievedChunks = await _retriever.retrieve(RetrievalQuery(
+        queryText: topic,
+        userId: userId,
+        materialId: materialId,
+        materialIds: effectiveMaterialIds,
+        subjectId: subjectId,
+        topK: 6,
+      ));
+    } catch (e) {
+      debugPrint('AiOrchestrator: Failed to retrieve context for summary ($topic): $e');
+    }
+
+    const enforcer = GroundingEnforcer();
+    final groundingResult = enforcer.evaluate(
+      request: AiRequest(
+        mode: AiMode.summary,
+        userMessage: topic,
+        materialId: materialId,
+        targetMaterialIds: effectiveMaterialIds,
+        isStrictGrounded: isStrictGrounded,
+      ),
+      candidateChunks: retrievedChunks,
+    );
+
+    if (groundingResult.shouldAbstain) {
+      return groundingResult.toAbstentionResponse();
+    }
+
+    final prompt = PromptEngine.buildSummaryPrompt(
+      context: groundingResult.wrappedContext,
+      title: topic,
+      depth: depth,
+    );
+
+    final rawResponse = await _llm.generate(AiRequest(
+      mode: AiMode.summary,
+      userMessage: prompt,
+      context: groundingResult.wrappedContext,
+      targetMaterialIds: effectiveMaterialIds,
+      isStrictGrounded: isStrictGrounded,
+    ));
+
+    final sources = CitationBuilder.buildCitations(groundingResult.qualifyingChunks);
+    const validator = CitationValidator();
+    final sanitized = validator.sanitizeAnswer(
+      rawResponse.answer,
+      sources,
+      candidateChunks: groundingResult.qualifyingChunks,
+    );
+    final validatedSources = validator.validateSources(sources, groundingResult.qualifyingChunks);
+
+    return AiResponse(
+      answer: sanitized,
+      sources: validatedSources,
+      confidence: groundingResult.confidence,
+      usedContext: groundingResult.wrappedContext,
+      modelUsed: rawResponse.modelUsed,
+      finishReason: rawResponse.finishReason,
+      isAbstained: false,
+      isPartialEvidence: groundingResult.isPartialEvidence,
+    );
   }
 
   /// Generates an exam study plan roadmap.
@@ -454,20 +611,7 @@ class AiOrchestrator {
       debugPrint('AiOrchestrator: JSON parsing failed for quiz: $e');
     }
 
-    return [
-      QuizQuestion(
-        question: "What is the primary architectural principle governing this topic?",
-        options: [
-          "Preserving data invariants and consistent state transitions",
-          "Ignoring race conditions during asynchronous execution",
-          "Eliminating memory management overhead permanently",
-          "Replacing transactional recovery with volatile storage",
-        ],
-        correctIndex: 0,
-        explanation: "Maintaining state validity and invariants is fundamental to this domain.",
-        difficulty: defaultDifficulty,
-      ),
-    ];
+    return const [];
   }
 
   List<FlashcardItem> _parseFlashcardsJsonSafely(String raw, String topic, String difficulty) {
@@ -490,14 +634,7 @@ class AiOrchestrator {
       debugPrint('AiOrchestrator: JSON parsing failed for flashcards: $e');
     }
 
-    return [
-      FlashcardItem(
-        front: "What is the fundamental mechanism of $topic?",
-        back: "A foundational architecture ensuring data consistency, isolation, and reliable execution.",
-        topic: topic,
-        difficulty: difficulty,
-      ),
-    ];
+    return const [];
   }
 
   List<StudyPlanItem> _parseStudyPlanJsonSafely(String raw, int totalDays, List<String> topics) {

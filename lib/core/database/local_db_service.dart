@@ -36,7 +36,7 @@ class LocalDbService {
     String path = _customPath ?? join(await getDatabasesPath(), 'study_vault_local.db');
     return await openDatabase(
       path,
-      version: 6,
+      version: 7,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
       onOpen: _onOpen,
@@ -263,6 +263,16 @@ class LocalDbService {
     if (oldVersion < 6) {
       await _createClassroomTables(db);
     }
+
+    if (oldVersion < 7) {
+      await _upgradeToVersion7(db);
+    }
+  }
+
+  Future<void> _upgradeToVersion7(Database db) async {
+    // Phase 11 AI Multi-material and feedback schema upgrades
+    await _safeExecute(db, 'ALTER TABLE ai_conversations ADD COLUMN material_ids_json TEXT');
+    await _safeExecute(db, 'ALTER TABLE ai_messages ADD COLUMN feedback INTEGER DEFAULT 0');
   }
 
   Future<void> _createPhase9Tables(Database db) async {
@@ -431,6 +441,7 @@ class LocalDbService {
         workspace_id TEXT,
         subject_id TEXT,
         material_id TEXT,
+        material_ids_json TEXT,
         title TEXT NOT NULL,
         mode TEXT NOT NULL,
         created_at TEXT NOT NULL,
@@ -438,6 +449,7 @@ class LocalDbService {
       )
     ''');
     await _safeExecute(db, 'CREATE INDEX IF NOT EXISTS idx_ai_conversations_user ON ai_conversations(user_id)');
+    await _safeExecute(db, 'ALTER TABLE ai_conversations ADD COLUMN material_ids_json TEXT');
 
     // Phase 11 AI Messages
     await db.execute('''
@@ -449,11 +461,13 @@ class LocalDbService {
         content TEXT NOT NULL,
         sources TEXT,
         image_path TEXT,
+        feedback INTEGER DEFAULT 0,
         created_at TEXT NOT NULL
       )
     ''');
     await _safeExecute(db, 'CREATE INDEX IF NOT EXISTS idx_ai_messages_conv ON ai_messages(conversation_id)');
     await _safeExecute(db, 'ALTER TABLE ai_messages ADD COLUMN image_path TEXT');
+    await _safeExecute(db, 'ALTER TABLE ai_messages ADD COLUMN feedback INTEGER DEFAULT 0');
 
     // Material indexing status columns
     await _safeExecute(db, "ALTER TABLE materials ADD COLUMN indexing_status TEXT DEFAULT 'NOT_INDEXED'");

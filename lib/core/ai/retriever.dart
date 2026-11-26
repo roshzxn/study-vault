@@ -6,6 +6,7 @@ class RetrievalQuery {
   final String? subjectId;
   final String? academicPeriodId;
   final String? materialId;
+  final List<String>? materialIds;
   final int topK;
   final double minSimilarity;
   final bool includeShared;
@@ -17,6 +18,7 @@ class RetrievalQuery {
     this.subjectId,
     this.academicPeriodId,
     this.materialId,
+    this.materialIds,
     this.topK = 5,
     this.minSimilarity = 0.35,
     this.includeShared = true,
@@ -29,6 +31,7 @@ class RetrievalQuery {
     String? subjectId,
     String? academicPeriodId,
     String? materialId,
+    List<String>? materialIds,
     int? topK,
     double? minSimilarity,
     bool? includeShared,
@@ -40,6 +43,7 @@ class RetrievalQuery {
       subjectId: subjectId ?? this.subjectId,
       academicPeriodId: academicPeriodId ?? this.academicPeriodId,
       materialId: materialId ?? this.materialId,
+      materialIds: materialIds ?? this.materialIds,
       topK: topK ?? this.topK,
       minSimilarity: minSimilarity ?? this.minSimilarity,
       includeShared: includeShared ?? this.includeShared,

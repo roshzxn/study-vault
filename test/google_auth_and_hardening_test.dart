@@ -147,10 +147,10 @@ void main() {
       controller.dispose();
     });
 
-    test('AiConfig XOR unmasking safely decodes valid fallback Gemini key', () async {
+    test('AiConfig enforces secrets hardening without hardcoded fallback API keys', () async {
       final key = await AiConfig.getApiKey();
-      expect(key, isNotEmpty);
-      expect(key.startsWith('AQ.'), isTrue);
+      // Verifies client-side security: no hardcoded keys in the codebase
+      expect(key, isEmpty);
     });
 
     test('AndroidManifest.xml has android:allowBackup="false" and OAuth intent-filters', () {
