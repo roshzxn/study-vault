@@ -2,12 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
-import 'package:study_vault/core/design/widgets/app_pressable.dart';
-import 'package:study_vault/core/design/widgets/add_material_sheet.dart';
-import 'package:study_vault/features/vault/presentation/widgets/create_folder_dialog.dart';
-import 'package:study_vault/features/vault/presentation/providers/vault_provider.dart';
+import '../../domain/models/home_layout_config.dart';
+import '../providers/home_customization_provider.dart';
 
-/// Clean row of quick academic actions adhering to Section 15 constraints.
+/// Horizontal scrollable strip of user-pinned student quick actions.
 class DashboardQuickActions extends ConsumerWidget {
   final bool isPersonalLearning;
   final VoidCallback onAddSubject;
@@ -20,139 +18,155 @@ class DashboardQuickActions extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      physics: const BouncingScrollPhysics(),
-      child: Row(
+    final config = ref.watch(homeCustomizationProvider);
+
+    return SizedBox(
+      height: 46,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
         children: [
-          // 1. Add Material (Primary)
-          _ActionButton(
+          ...config.pinnedQuickActions.map((action) {
+            final spec = _specFor(context, action);
+            return Padding(
+              padding: const EdgeInsets.only(right: AppSpacing.xs),
+              child: _QuickActionPill(
+                icon: spec.icon,
+                label: spec.label,
+                isPrimary: action == config.pinnedQuickActions.first,
+                accentColor: spec.color,
+                onTap: spec.onTap,
+              ),
+            );
+          }),
+          _QuickActionPill(
             icon: Icons.add_rounded,
-            label: 'Add Material',
-            accentColor: AppColors.primary,
-            onTap: () => AddMaterialSheet.show(context),
-            isPrimary: true,
-          ),
-          const SizedBox(width: AppSpacing.sm),
-
-          // 2. New Folder
-          _ActionButton(
-            icon: Icons.create_new_folder_outlined,
-            label: 'New Folder',
-            accentColor: AppColors.fileFolder,
-            onTap: () async {
-              final name = await CreateFolderDialog.show(context: context);
-              if (name != null && name.trim().isNotEmpty) {
-                await ref.read(vaultProvider.notifier).createFolder(name.trim());
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Folder "${name.trim()}" created in Library'),
-                      backgroundColor: AppColors.emerald,
-                    ),
-                  );
-                }
-              }
-            },
-          ),
-          const SizedBox(width: AppSpacing.sm),
-
-          // 3. Scan (Camera OCR)
-          _ActionButton(
-            icon: Icons.document_scanner_outlined,
-            label: 'Scan Note',
-            accentColor: AppColors.emerald,
-            onTap: () => context.push('/scan'),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-
-          // 4. Create Note
-          _ActionButton(
-            icon: Icons.edit_note_rounded,
-            label: 'Create Note',
-            accentColor: AppColors.fileNote,
-            onTap: () => context.push('/notes/create'),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-
-          // 5. Add Subject
-          _ActionButton(
-            icon: Icons.auto_stories_outlined,
             label: isPersonalLearning ? 'Add Topic' : 'Add Subject',
-            accentColor: AppColors.fileImage,
+            accentColor: AppColors.primaryLight,
             onTap: onAddSubject,
           ),
         ],
       ),
     );
   }
+
+  ({IconData icon, String label, Color color, VoidCallback onTap}) _specFor(
+    BuildContext context,
+    QuickActionId action,
+  ) {
+    switch (action) {
+      case QuickActionId.focusTimer:
+        return (
+          icon: Icons.timer_outlined,
+          label: 'Start Focus',
+          color: AppColors.success,
+          onTap: () => context.go('/planner?tab=3'),
+        );
+      case QuickActionId.addTask:
+        return (
+          icon: Icons.check_circle_outline_rounded,
+          label: 'New Task',
+          color: AppColors.primaryLight,
+          onTap: () => context.go('/tasks?action=add'),
+        );
+      case QuickActionId.importTimetable:
+        return (
+          icon: Icons.calendar_view_week_rounded,
+          label: 'Timetable',
+          color: AppColors.info,
+          onTap: () => context.go('/planner?tab=0'),
+        );
+      case QuickActionId.quickNote:
+        return (
+          icon: Icons.note_add_outlined,
+          label: 'Quick Note',
+          color: AppColors.amber,
+          onTap: () => context.push('/notes/create'),
+        );
+      case QuickActionId.scanDoc:
+        return (
+          icon: Icons.document_scanner_outlined,
+          label: 'Scan Note',
+          color: AppColors.cyan,
+          onTap: () => context.push('/scan'),
+        );
+      case QuickActionId.askAi:
+        return (
+          icon: Icons.auto_awesome_rounded,
+          label: 'Ask AI',
+          color: AppColors.primary,
+          onTap: () => context.go('/ai'),
+        );
+      case QuickActionId.flashcards:
+        return (
+          icon: Icons.style_outlined,
+          label: 'Flashcards',
+          color: const Color(0xFFBF5AF2),
+          onTap: () => context.go('/tools'),
+        );
+      case QuickActionId.attendance:
+        return (
+          icon: Icons.fact_check_outlined,
+          label: 'Attendance',
+          color: AppColors.success,
+          onTap: () => context.go('/planner?tab=4'),
+        );
+    }
+  }
 }
 
-class _ActionButton extends StatelessWidget {
+class _QuickActionPill extends StatelessWidget {
   final IconData icon;
   final String label;
   final VoidCallback onTap;
   final bool isPrimary;
   final Color accentColor;
 
-  const _ActionButton({
+  const _QuickActionPill({
     required this.icon,
     required this.label,
     required this.onTap,
     this.isPrimary = false,
-    this.accentColor = AppColors.primary,
+    required this.accentColor,
   });
 
   @override
   Widget build(BuildContext context) {
-    return AppPressable(
-      onTap: onTap,
-      borderRadius: AppRadius.button,
-      backgroundColor: isPrimary ? AppColors.primary : AppColors.surface,
-      border: Border.all(
-        color: isPrimary ? AppColors.primaryLight : AppColors.border,
-        width: 1.2,
+    final isDark = AppColors.isDark(context);
+    final bgColor = isPrimary
+        ? accentColor.withValues(alpha: isDark ? 0.22 : 0.14)
+        : AppColors.adaptiveSurface(context);
+    final borderColor = isPrimary
+        ? accentColor.withValues(alpha: isDark ? 0.50 : 0.35)
+        : AppColors.adaptiveBorder(context);
+    final fgColor = AppColors.adaptiveTextPrimary(context);
+
+    return Material(
+      color: bgColor,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(22),
+        side: BorderSide(color: borderColor, width: 0.9),
       ),
-      shadows: [
-        BoxShadow(
-          color: Colors.black.withValues(alpha: 0.18),
-          blurRadius: 4,
-          offset: const Offset(0, 2),
-        ),
-      ],
-      padding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 9,
-      ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 24),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                color: isPrimary
-                    ? Colors.white.withValues(alpha: 0.2)
-                    : accentColor.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(6),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 17, color: accentColor),
+              const SizedBox(width: 7),
+              Text(
+                label,
+                style: AppTypography.caption.copyWith(
+                  color: fgColor,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                ),
               ),
-              child: Icon(
-                icon,
-                size: 16,
-                color: isPrimary ? Colors.white : accentColor,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              label,
-              style: AppTypography.caption.copyWith(
-                fontWeight: FontWeight.w700,
-                color: isPrimary ? Colors.white : AppColors.textPrimary,
-                fontSize: 13,
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

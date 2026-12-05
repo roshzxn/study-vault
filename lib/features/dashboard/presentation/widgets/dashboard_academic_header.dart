@@ -1,15 +1,16 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
-import 'package:study_vault/core/design/widgets/widgets.dart';
 import 'package:study_vault/features/dashboard/presentation/providers/dashboard_state.dart';
 import 'package:study_vault/features/sync/presentation/providers/sync_provider.dart';
 import 'package:study_vault/features/sharing/presentation/providers/sharing_providers.dart';
-import 'package:study_vault/features/sharing/presentation/widgets/qr_discovery_modal.dart';
 import 'package:study_vault/features/profile/presentation/providers/profile_provider.dart';
 import 'package:study_vault/features/auth/presentation/providers/auth_provider.dart';
+import 'package:study_vault/features/planner/presentation/providers/planner_providers.dart';
+import 'customize_home_sheet.dart';
 import 'period_selector_sheet.dart';
 
 /// Clean academic header displaying greeting, academic identity, avatar, notifications, sync status, and period picker.
@@ -28,96 +29,100 @@ class DashboardAcademicHeader extends ConsumerWidget {
   void _showWorkspacePicker(BuildContext context) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.surface,
+      useRootNavigator: true,
+      backgroundColor: AppColors.adaptiveSurface(context),
+      barrierColor: Colors.black.withValues(alpha: 0.48),
       shape: const RoundedRectangleBorder(
         borderRadius: AppRadius.bottomSheet,
       ),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.lg,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: AppColors.cardBorder,
-                    borderRadius: BorderRadius.circular(2),
+      builder: (ctx) {
+        final borderColor = AppColors.adaptiveBorder(ctx);
+        final textPrimary = AppColors.adaptiveTextPrimary(ctx);
+        final textSecondary = AppColors.adaptiveTextSecondary(ctx);
+        final textMuted = AppColors.adaptiveTextMuted(ctx);
+        final accentColor = AppColors.isDark(ctx) ? AppColors.primaryLight : AppColors.primary;
+
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.lg,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: borderColor,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                'Switch Workspace',
-                style: AppTypography.title,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              ...state.workspaces.map((ws) {
-                final isSelected = ws.id == state.activeWorkspace?.id;
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  decoration: BoxDecoration(
-                    borderRadius: AppRadius.button,
-                    border: Border.all(
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  'Switch Workspace',
+                  style: AppTypography.title.copyWith(color: textPrimary),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                ...state.workspaces.map((ws) {
+                  final isSelected = ws.id == state.activeWorkspace?.id;
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    decoration: BoxDecoration(
+                      borderRadius: AppRadius.button,
+                      border: Border.all(
+                        color: isSelected ? AppColors.primary : borderColor,
+                        width: isSelected ? 1.5 : 1,
+                      ),
+                    ),
+                    child: Material(
                       color: isSelected
-                          ? AppColors.primary
-                          : AppColors.cardBorder,
-                      width: isSelected ? 1.5 : 1,
-                    ),
-                  ),
-                  child: Material(
-                    color: isSelected
-                        ? AppColors.surfaceSecondary
-                        : AppColors.surface,
-                    borderRadius: AppRadius.button,
-                    clipBehavior: Clip.antiAlias,
-                    child: ListTile(
-                      dense: true,
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        Navigator.pop(ctx);
-                        onWorkspaceSelected(ws.id);
-                      },
-                      leading: Icon(
-                        ws.purpose.icon,
-                        color: isSelected
-                            ? AppColors.primaryLight
-                            : AppColors.textSecondary,
-                      ),
-                      title: Text(
-                        ws.name,
-                        style: AppTypography.body.copyWith(
-                          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                          color: isSelected
-                              ? AppColors.textPrimary
-                              : AppColors.textSecondary,
+                          ? AppColors.adaptiveSurfaceSecondary(ctx)
+                          : AppColors.adaptiveSurface(ctx),
+                      borderRadius: AppRadius.button,
+                      clipBehavior: Clip.antiAlias,
+                      child: ListTile(
+                        dense: true,
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          Navigator.pop(ctx);
+                          onWorkspaceSelected(ws.id);
+                        },
+                        leading: Icon(
+                          ws.purpose.icon,
+                          color: isSelected ? accentColor : textSecondary,
                         ),
+                        title: Text(
+                          ws.name,
+                          style: AppTypography.body.copyWith(
+                            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                            color: isSelected ? textPrimary : textSecondary,
+                          ),
+                        ),
+                        subtitle: Text(
+                          ws.purpose.title,
+                          style: AppTypography.caption.copyWith(color: textMuted),
+                        ),
+                        trailing: isSelected
+                            ? Icon(
+                                Icons.check_circle_rounded,
+                                color: accentColor,
+                                size: 20,
+                              )
+                            : null,
                       ),
-                      subtitle: Text(
-                        ws.purpose.title,
-                        style: AppTypography.caption.copyWith(color: AppColors.textMuted),
-                      ),
-                      trailing: isSelected
-                          ? const Icon(
-                              Icons.check_circle_rounded,
-                              color: AppColors.primaryLight,
-                              size: 20,
-                            )
-                          : null,
                     ),
-                  ),
-                );
-              }),
-            ],
+                  );
+                }),
+              ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -127,14 +132,13 @@ class DashboardAcademicHeader extends ConsumerWidget {
     final hasPeriods = !state.isPersonalLearning && state.history.isNotEmpty;
 
     final syncState = ref.watch(syncProvider);
-    final unreadCount = ref.watch(shareNotificationsProvider).unreadCount;
+    final unreadCount = ref.watch(shareNotificationsProvider).unreadCount +
+        ref.watch(unreadReminderCountProvider);
     final profile = ref.watch(profileDataProvider).valueOrNull;
 
     final fullName = state.userFullName ?? profile?['full_name'] ?? 'Scholar';
     final initial = fullName.trim().isNotEmpty ? fullName.trim()[0].toUpperCase() : 'S';
-    final studentProfile = ref.watch(currentStudentProfileProvider).valueOrNull;
     final currentUser = ref.watch(authRepositoryProvider).getCurrentUser();
-    final usernameOrEmail = studentProfile?.displayUsername ?? currentUser?.email ?? (currentUser == null ? 'Guest Scholar' : 'Active Account');
 
     // Cloud sync status details
     final String syncLabel;
@@ -145,6 +149,10 @@ class DashboardAcademicHeader extends ConsumerWidget {
       syncLabel = 'Syncing...';
       syncColor = AppColors.primaryLight;
       syncIcon = Icons.sync_rounded;
+    } else if (currentUser == null) {
+      syncLabel = 'Local Device';
+      syncColor = AppColors.adaptiveTextMuted(context);
+      syncIcon = Icons.smartphone_rounded;
     } else if (syncState.isOffline) {
       syncLabel = 'Offline';
       syncColor = AppColors.warning;
@@ -154,6 +162,14 @@ class DashboardAcademicHeader extends ConsumerWidget {
       syncColor = AppColors.emerald;
       syncIcon = Icons.cloud_done_rounded;
     }
+
+    final isDark = AppColors.isDark(context);
+    final textPrimary = AppColors.adaptiveTextPrimary(context);
+    final textSecondary = AppColors.adaptiveTextSecondary(context);
+    final textMuted = AppColors.adaptiveTextMuted(context);
+    final surfaceSecondary = AppColors.adaptiveSurfaceSecondary(context);
+    final borderColor = AppColors.adaptiveBorder(context);
+    final accentColor = isDark ? AppColors.primaryLight : AppColors.primary;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -175,7 +191,7 @@ class DashboardAcademicHeader extends ConsumerWidget {
                       Text(
                         state.greeting,
                         style: AppTypography.caption.copyWith(
-                          color: AppColors.textSecondary,
+                          color: textSecondary,
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
                         ),
@@ -215,7 +231,7 @@ class DashboardAcademicHeader extends ConsumerWidget {
                     style: AppTypography.headline.copyWith(
                       fontSize: 22,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
+                      color: textPrimary,
                       letterSpacing: -0.5,
                     ),
                     maxLines: 1,
@@ -223,9 +239,11 @@ class DashboardAcademicHeader extends ConsumerWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    state.academicIdentityTitle,
+                    hasMultipleWorkspaces
+                        ? (state.activeWorkspace?.purpose.title ?? state.academicIdentityTitle)
+                        : state.academicIdentityTitle,
                     style: AppTypography.body.copyWith(
-                      color: AppColors.primaryLight,
+                      color: accentColor,
                       fontWeight: FontWeight.w600,
                       fontSize: 13,
                     ),
@@ -238,86 +256,49 @@ class DashboardAcademicHeader extends ConsumerWidget {
 
             const SizedBox(width: AppSpacing.xs),
 
-            // Top AI Navigation Button (Responsive for narrow mobile screens)
-            Builder(
-              builder: (ctx) {
-                final isNarrow = MediaQuery.of(ctx).size.width < 420;
-                return Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    key: const ValueKey('top_ai_nav_button'),
-                    onTap: () => context.push('/ai'),
-                    borderRadius: BorderRadius.circular(20),
-                    child: Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: isNarrow ? 9 : 11,
-                        vertical: 7,
-                      ),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF8B5CF6), Color(0xFF6366F1)],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.35),
-                          width: 1.2,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFF8B5CF6).withValues(alpha: 0.35),
-                            blurRadius: 10,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.auto_awesome_rounded, size: 15, color: Colors.white),
-                          if (!isNarrow) ...[
-                            const SizedBox(width: 5),
-                            const Text(
-                              'AI Tutor',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white,
-                                letterSpacing: 0.2,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              },
+            // Customize Home Button
+            IconButton(
+              tooltip: 'Customize Home',
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+              onPressed: () => CustomizeHomeSheet.show(context),
+              icon: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: surfaceSecondary,
+                  borderRadius: AppRadius.button,
+                  border: Border.all(color: borderColor, width: 0.5),
+                ),
+                child: Icon(
+                  Icons.tune_rounded,
+                  size: 19,
+                  color: textPrimary,
+                ),
+              ),
             ),
 
-            const SizedBox(width: 4),
+            const SizedBox(width: 6),
 
-            // Notification Button
+            // Notification & Reminders Button
             IconButton(
-              tooltip: 'Notifications',
+              tooltip: 'Reminders & Notifications',
               padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 38, minHeight: 38),
-              onPressed: () => context.push('/shared'),
+              constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+              onPressed: () => context.push('/reminders'),
               icon: Stack(
                 clipBehavior: Clip.none,
                 children: [
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceSecondary,
+                      color: surfaceSecondary,
                       borderRadius: AppRadius.button,
-                      border: AppBorders.allStandard,
+                      border: Border.all(color: borderColor, width: 0.5),
                     ),
-                    child: const Icon(
-                      Icons.notifications_none_rounded,
-                      size: 20,
-                      color: AppColors.textPrimary,
+                    child: Icon(
+                      CupertinoIcons.bell,
+                      size: 19,
+                      color: textPrimary,
                     ),
                   ),
                   if (unreadCount > 0)
@@ -346,133 +327,37 @@ class DashboardAcademicHeader extends ConsumerWidget {
               ),
             ),
 
-            const SizedBox(width: 4),
+            const SizedBox(width: 6),
 
-            // Profile Avatar with Quick Session Menu
-            PopupMenuButton<String>(
-              tooltip: 'Account & Session',
-              color: AppColors.surface,
-              elevation: 8,
-              shape: const RoundedRectangleBorder(
-                borderRadius: AppRadius.card,
-                side: BorderSide(color: AppColors.borderSubtle),
-              ),
-              offset: const Offset(0, 48),
-              onSelected: (val) {
-                switch (val) {
-                  case 'profile':
-                    context.push('/profile');
-                    break;
-                  case 'settings':
-                    context.push('/settings');
-                    break;
-                  case 'qr':
-                    QrDiscoveryModal.show(context);
-                    break;
-                  case 'logout':
-                    LogoutConfirmationDialog.show(context);
-                    break;
-                }
-              },
-              itemBuilder: (ctx) => [
-                PopupMenuItem(
-                  enabled: false,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        fullName,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13,
-                          color: AppColors.textPrimary,
-                        ),
-                        overflow: TextOverflow.ellipsis,
+            // Single Top-Right 1-Tap Profile & Spaces Hub Entry Point
+            Tooltip(
+              message: 'Profile & Study Spaces',
+              child: InkWell(
+                borderRadius: BorderRadius.circular(20),
+                onTap: () => context.push('/profile'),
+                child: Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [AppColors.primary, Color(0xFF4F46E5)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: AppColors.primaryLight.withValues(alpha: 0.5),
+                      width: 1.5,
+                    ),
+                  ),
+                  child: Center(
+                    child: Text(
+                      initial,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
                       ),
-                      Text(
-                        usernameOrEmail,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: AppColors.textSecondary,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
-                ),
-                const PopupMenuDivider(),
-                const PopupMenuItem(
-                  value: 'profile',
-                  child: Row(
-                    children: [
-                      Icon(Icons.person_outline_rounded, size: 18, color: AppColors.textPrimary),
-                      SizedBox(width: 10),
-                      Text('View Profile', style: TextStyle(fontSize: 13)),
-                    ],
-                  ),
-                ),
-                const PopupMenuItem(
-                  value: 'settings',
-                  child: Row(
-                    children: [
-                      Icon(Icons.settings_outlined, size: 18, color: AppColors.textPrimary),
-                      SizedBox(width: 10),
-                      Text('Account Settings', style: TextStyle(fontSize: 13)),
-                    ],
-                  ),
-                ),
-                const PopupMenuItem(
-                  value: 'qr',
-                  child: Row(
-                    children: [
-                      Icon(Icons.qr_code_rounded, size: 18, color: AppColors.textPrimary),
-                      SizedBox(width: 10),
-                      Text('My QR Card', style: TextStyle(fontSize: 13)),
-                    ],
-                  ),
-                ),
-                const PopupMenuDivider(),
-                const PopupMenuItem(
-                  value: 'logout',
-                  child: Row(
-                    children: [
-                      Icon(Icons.logout_rounded, size: 18, color: AppColors.destructive),
-                      SizedBox(width: 10),
-                      Text(
-                        'Log Out',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.destructive,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-              child: Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [AppColors.primary, Color(0xFF4F46E5)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: AppColors.primaryLight.withValues(alpha: 0.5),
-                    width: 1.5,
-                  ),
-                ),
-                child: Center(
-                  child: Text(
-                    initial,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
                     ),
                   ),
                 ),
@@ -492,13 +377,13 @@ class DashboardAcademicHeader extends ConsumerWidget {
             // Workspace selector pill (if multiple)
             if (hasMultipleWorkspaces)
               ActionChip(
-                backgroundColor: AppColors.surfaceSecondary,
-                side: const BorderSide(color: AppColors.cardBorder),
+                backgroundColor: surfaceSecondary,
+                side: BorderSide(color: borderColor),
                 labelPadding: const EdgeInsets.symmetric(horizontal: 4),
                 avatar: Icon(
                   state.activeWorkspace?.purpose.icon ?? Icons.school_outlined,
                   size: 14,
-                  color: AppColors.primaryLight,
+                  color: accentColor,
                 ),
                 label: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -507,7 +392,7 @@ class DashboardAcademicHeader extends ConsumerWidget {
                       child: Text(
                         state.activeWorkspace?.name ?? 'Workspace',
                         style: AppTypography.caption.copyWith(
-                          color: AppColors.textPrimary,
+                          color: textPrimary,
                           fontWeight: FontWeight.w600,
                           fontSize: 12,
                         ),
@@ -515,10 +400,10 @@ class DashboardAcademicHeader extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(width: 4),
-                    const Icon(
+                    Icon(
                       Icons.arrow_drop_down_rounded,
                       size: 16,
-                      color: AppColors.textMuted,
+                      color: textMuted,
                     ),
                   ],
                 ),
@@ -528,11 +413,11 @@ class DashboardAcademicHeader extends ConsumerWidget {
             // Academic period switcher pill (e.g. [ Semester 3 ▾ ])
             if (hasPeriods)
               ActionChip(
-                backgroundColor: AppColors.surfaceSecondary,
+                backgroundColor: surfaceSecondary,
                 side: BorderSide(
                   color: state.isViewingHistoricalPeriod
                       ? AppColors.warning.withValues(alpha: 0.5)
-                      : AppColors.cardBorder,
+                      : borderColor,
                 ),
                 labelPadding: const EdgeInsets.symmetric(horizontal: 4),
                 avatar: Icon(
@@ -542,7 +427,7 @@ class DashboardAcademicHeader extends ConsumerWidget {
                   size: 14,
                   color: state.isViewingHistoricalPeriod
                       ? AppColors.warning
-                      : AppColors.primaryLight,
+                      : accentColor,
                 ),
                 label: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -553,7 +438,7 @@ class DashboardAcademicHeader extends ConsumerWidget {
                         style: AppTypography.caption.copyWith(
                           color: state.isViewingHistoricalPeriod
                               ? AppColors.warning
-                              : AppColors.textPrimary,
+                              : textPrimary,
                           fontWeight: FontWeight.w600,
                           fontSize: 12,
                         ),
@@ -561,10 +446,10 @@ class DashboardAcademicHeader extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(width: 4),
-                    const Icon(
+                    Icon(
                       Icons.arrow_drop_down_rounded,
                       size: 16,
-                      color: AppColors.textMuted,
+                      color: textMuted,
                     ),
                   ],
                 ),
@@ -584,7 +469,7 @@ class DashboardAcademicHeader extends ConsumerWidget {
               child: Text(
                 state.academicSubtitle,
                 style: AppTypography.caption.copyWith(
-                  color: AppColors.textMuted,
+                  color: textMuted,
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
                 ),

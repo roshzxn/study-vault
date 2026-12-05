@@ -16,10 +16,10 @@ Widget _wrap(Widget child) {
 void main() {
   group('iOS Experience & HIG Tokens Tests', () {
     test('AppIcons defines authentic iOS chevrons and share icon', () {
-      expect(AppIcons.back, equals(Icons.arrow_back_ios_new_rounded));
-      expect(AppIcons.forward, equals(Icons.arrow_forward_ios_rounded));
-      expect(AppIcons.share, equals(Icons.ios_share_rounded));
-      expect(AppIcons.chevronRight, equals(Icons.chevron_right_rounded));
+      expect(AppIcons.back, equals(CupertinoIcons.chevron_back));
+      expect(AppIcons.forward, equals(CupertinoIcons.chevron_forward));
+      expect(AppIcons.share, equals(CupertinoIcons.share));
+      expect(AppIcons.chevronRight, equals(CupertinoIcons.chevron_forward));
     });
 
     test('AppTheme configures CupertinoPageTransitionsBuilder across all platforms', () {

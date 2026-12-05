@@ -10,8 +10,8 @@ import 'package:study_vault/features/vault/presentation/providers/vault_provider
 import 'package:study_vault/features/vault/presentation/widgets/create_folder_dialog.dart';
 import 'package:study_vault/features/study/presentation/widgets/lecture_audio_recorder_modal.dart';
 
-/// Modal bottom sheet allowing students to add study materials from anywhere in the app.
-/// Provides direct avenues for uploading files, scanning documents, creating notes, or importing photos.
+/// Modal bottom sheet allowing students to create notes, folders, study quizzes,
+/// flashcards, or import/scan materials from anywhere in the app.
 class AddMaterialSheet extends ConsumerStatefulWidget {
   final String? subjectId;
   final String? folderId;
@@ -28,7 +28,7 @@ class AddMaterialSheet extends ConsumerStatefulWidget {
     this.destinationLabel,
   });
 
-  /// Displays the modal bottom sheet.
+  /// Displays the modal bottom sheet above any nested navigation chrome.
   static Future<void> show(
     BuildContext context, {
     String? subjectId,
@@ -39,8 +39,11 @@ class AddMaterialSheet extends ConsumerStatefulWidget {
   }) {
     return showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: 0.48),
       isScrollControlled: true,
+      enableDrag: true,
       useSafeArea: true,
       builder: (_) => AddMaterialSheet(
         subjectId: subjectId,
@@ -59,6 +62,7 @@ class AddMaterialSheet extends ConsumerStatefulWidget {
 class _AddMaterialSheetState extends ConsumerState<AddMaterialSheet> {
   late String? _selectedSubjectId;
   late String? _selectedFolderId;
+  bool _showImportSources = false;
 
   @override
   void initState() {
@@ -71,13 +75,27 @@ class _AddMaterialSheetState extends ConsumerState<AddMaterialSheet> {
   Widget build(BuildContext context) {
     final uploadService = ref.read(materialUploadServiceProvider);
     final academicState = ref.watch(academicWorkspaceProvider);
-    final maxHeight = MediaQuery.of(context).size.height * 0.88;
+    final maxHeight = MediaQuery.of(context).size.height * 0.90;
 
     final currentSubject = _selectedSubjectId != null
         ? academicState.subjects.where((s) => s.id == _selectedSubjectId).firstOrNull
         : null;
 
     final destName = currentSubject?.name ?? widget.destinationLabel;
+    final isDark = AppColors.isDark(context);
+    final sheetBg = isDark
+        ? const Color(0xF5161922)
+        : const Color(0xF7FBFBFD);
+    final topBorderColor =
+        isDark ? const Color(0x22FFFFFF) : AppColors.lightBorder;
+    final handleColor = isDark
+        ? Colors.white.withValues(alpha: 0.28)
+        : Colors.black.withValues(alpha: 0.18);
+    final textPrimary = AppColors.adaptiveTextPrimary(context);
+    final textSecondary = AppColors.adaptiveTextSecondary(context);
+    final textMuted = AppColors.adaptiveTextMuted(context);
+    final chipBg = AppColors.adaptiveSurfaceSecondary(context);
+    final accentColor = AppColors.adaptivePrimary(context);
 
     return ClipRRect(
       borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
@@ -85,13 +103,13 @@ class _AddMaterialSheetState extends ConsumerState<AddMaterialSheet> {
         filter: ImageFilter.blur(sigmaX: 25, sigmaY: 25),
         child: Container(
           constraints: BoxConstraints(maxHeight: maxHeight),
-          decoration: const BoxDecoration(
-            color: Color(0xF2141418),
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          decoration: BoxDecoration(
+            color: sheetBg,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
             border: Border(
               top: BorderSide(
-                color: Color(0x1FFFFFFF),
-                width: 0.5,
+                color: topBorderColor,
+                width: 0.75,
               ),
             ),
           ),
@@ -100,7 +118,7 @@ class _AddMaterialSheetState extends ConsumerState<AddMaterialSheet> {
             child: SingleChildScrollView(
               padding: EdgeInsets.only(
                 top: AppSpacing.md,
-                bottom: MediaQuery.of(context).viewInsets.bottom + AppSpacing.xl,
+                bottom: MediaQuery.viewInsetsOf(context).bottom + AppSpacing.xl,
                 left: AppSpacing.lg,
                 right: AppSpacing.lg,
               ),
@@ -108,275 +126,511 @@ class _AddMaterialSheetState extends ConsumerState<AddMaterialSheet> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // iOS Drag handle
+                  // Drag handle
                   Center(
                     child: Container(
                       width: 36,
                       height: 5,
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.28),
+                        color: handleColor,
                         borderRadius: BorderRadius.circular(2.5),
                       ),
                     ),
                   ),
                   const SizedBox(height: AppSpacing.md),
 
-              // Header
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Add to Study Vault',
-                          style: AppTypography.title.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary,
+                  // Header
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Create in Study Vault',
+                              style: AppTypography.title.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              destName != null
+                                  ? 'Target subject: $destName'
+                                  : 'Choose an action to capture, organize, or practice',
+                              style: AppTypography.caption.copyWith(color: textSecondary),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        icon: Icon(Icons.close_rounded, color: textMuted),
+                        tooltip: 'Close',
+                        onPressed: () => Navigator.of(context).pop(),
+                      ),
+                    ],
+                  ),
+
+                  // Destination Subjects Row
+                  if (academicState.subjects.isNotEmpty) ...[
+                    const SizedBox(height: AppSpacing.md),
+                    Text(
+                      'DESTINATION SUBJECT',
+                      style: AppTypography.caption.copyWith(
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.5,
+                        fontSize: 10,
+                        color: textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: ChoiceChip(
+                              label: const Text('All / General'),
+                              selected: _selectedSubjectId == null,
+                              onSelected: (_) => setState(() => _selectedSubjectId = null),
+                              selectedColor: AppColors.primary.withValues(alpha: 0.2),
+                              backgroundColor: chipBg,
+                              labelStyle: AppTypography.caption.copyWith(
+                                color: _selectedSubjectId == null ? accentColor : textSecondary,
+                                fontWeight: _selectedSubjectId == null ? FontWeight.bold : FontWeight.normal,
+                              ),
+                            ),
                           ),
+                          ...academicState.subjects.map((subject) {
+                            final isSel = _selectedSubjectId == subject.id;
+                            return Padding(
+                              padding: const EdgeInsets.only(right: 6),
+                              child: ChoiceChip(
+                                label: Text(subject.code?.isNotEmpty == true ? '${subject.code} - ${subject.name}' : subject.name),
+                                selected: isSel,
+                                onSelected: (_) => setState(() => _selectedSubjectId = subject.id),
+                                selectedColor: AppColors.primary.withValues(alpha: 0.2),
+                                backgroundColor: chipBg,
+                                labelStyle: AppTypography.caption.copyWith(
+                                  color: isSel ? accentColor : textSecondary,
+                                  fontWeight: isSel ? FontWeight.bold : FontWeight.normal,
+                                ),
+                              ),
+                            );
+                          }),
+                        ],
+                      ),
+                    ),
+                  ],
+
+                  const SizedBox(height: AppSpacing.md),
+
+                  // 0. Quick Planner Actions (Compact 2x2 grid keeps Vault items above the fold)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildCompactPlannerButton(
+                          context: context,
+                          icon: Icons.check_circle_outline_rounded,
+                          color: AppColors.primaryLight,
+                          label: 'New Task',
+                          onTap: () {
+                            Navigator.of(context).pop();
+                            context.go('/tasks?action=add');
+                          },
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          destName != null
-                              ? 'Saving to: $destName'
-                              : 'Select material type to organize into your vault',
-                          style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      Expanded(
+                        child: _buildCompactPlannerButton(
+                          context: context,
+                          icon: Icons.schedule_rounded,
+                          color: AppColors.info,
+                          label: 'Add Class',
+                          onTap: () {
+                            Navigator.of(context).pop();
+                            context.go('/planner?tab=0&action=add');
+                          },
                         ),
-                      ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildCompactPlannerButton(
+                          context: context,
+                          icon: Icons.timer_outlined,
+                          color: AppColors.success,
+                          label: 'Start Focus',
+                          onTap: () {
+                            Navigator.of(context).pop();
+                            context.go('/planner?tab=3');
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      Expanded(
+                        child: _buildCompactPlannerButton(
+                          context: context,
+                          icon: Icons.event_outlined,
+                          color: AppColors.warning,
+                          label: 'Exam / Event',
+                          onTap: () {
+                            Navigator.of(context).pop();
+                            context.go('/calendar?action=add');
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Divider(color: AppColors.adaptiveSeparator(context), height: 8),
+                  const SizedBox(height: AppSpacing.xs),
+
+                  // 1. New Note
+                  _buildActionTile(
+                    context: context,
+                    icon: Icons.edit_note_rounded,
+                    iconColor: AppColors.amber,
+                    iconBg: AppColors.amber.withValues(alpha: 0.14),
+                    title: 'New Note',
+                    subtitle: 'Write Markdown notes, lecture summaries & formulas',
+                    badge: 'Note',
+                    onTap: () {
+                      Navigator.of(context).pop();
+                      context.push('/notes/create', extra: {
+                        'folderId': _selectedFolderId,
+                        'subjectId': _selectedSubjectId,
+                        'workspaceId': widget.workspaceId,
+                        'academicPeriodId': widget.academicPeriodId,
+                      });
+                    },
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+
+                  // 2. New Folder
+                  _buildActionTile(
+                    context: context,
+                    icon: Icons.create_new_folder_rounded,
+                    iconColor: const Color(0xFF38BDF8),
+                    iconBg: const Color(0xFF38BDF8).withValues(alpha: 0.14),
+                    title: 'New Folder',
+                    subtitle: 'Organize materials into units, modules, or lab folders',
+                    badge: 'Folder',
+                    onTap: () async {
+                      Navigator.of(context).pop();
+                      final name = await CreateFolderDialog.show(context: context);
+                      if (name != null && name.trim().isNotEmpty) {
+                        await ref.read(vaultProvider.notifier).createFolder(
+                              name.trim(),
+                              parentId: _selectedFolderId,
+                              subjectId: _selectedSubjectId,
+                            );
+                      }
+                    },
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+
+                  // 3. Import Material (expandable sub-sources preserving PDF, Office, Photos, Link, Audio)
+                  _buildActionTile(
+                    context: context,
+                    icon: Icons.upload_file_rounded,
+                    iconColor: accentColor,
+                    iconBg: AppColors.primary.withValues(alpha: 0.14),
+                    title: 'Import Material',
+                    subtitle: 'PDFs, Word/PowerPoint, gallery photos, links or audio',
+                    badge: _showImportSources ? 'Hide' : 'Sources',
+                    trailingIcon: _showImportSources
+                        ? Icons.expand_less_rounded
+                        : Icons.expand_more_rounded,
+                    onTap: () => setState(() => _showImportSources = !_showImportSources),
+                  ),
+
+                  AnimatedSize(
+                    duration: AppAnimations.normal,
+                    curve: AppAnimations.defaultCurve,
+                    child: !_showImportSources
+                        ? const SizedBox.shrink()
+                        : Padding(
+                            padding: const EdgeInsets.only(top: AppSpacing.xs, left: 10),
+                            child: Column(
+                              children: [
+                                _buildActionTile(
+                                  context: context,
+                                  icon: Icons.picture_as_pdf_rounded,
+                                  iconColor: const Color(0xFFEF4444),
+                                  iconBg: const Color(0xFFEF4444).withValues(alpha: 0.14),
+                                  title: 'PDF Document',
+                                  subtitle: 'Syllabus, chapters, papers & textbooks',
+                                  badge: 'PDF',
+                                  onTap: () async {
+                                    Navigator.of(context).pop();
+                                    await uploadService.pickAndUploadFiles(
+                                      context: context,
+                                      subjectId: _selectedSubjectId,
+                                      folderId: _selectedFolderId,
+                                      workspaceId: widget.workspaceId,
+                                      academicPeriodId: widget.academicPeriodId,
+                                      customAllowedExtensions: ['pdf'],
+                                    );
+                                  },
+                                ),
+                                const SizedBox(height: AppSpacing.xs),
+                                _buildActionTile(
+                                  context: context,
+                                  icon: Icons.description_outlined,
+                                  iconColor: AppColors.primaryLight,
+                                  iconBg: AppColors.primary.withValues(alpha: 0.14),
+                                  title: 'Office Documents & Slides',
+                                  subtitle: 'PowerPoint, Word docs, spreadsheets, Markdown',
+                                  badge: 'DOC, PPT, TXT',
+                                  onTap: () async {
+                                    Navigator.of(context).pop();
+                                    await uploadService.pickAndUploadFiles(
+                                      context: context,
+                                      subjectId: _selectedSubjectId,
+                                      folderId: _selectedFolderId,
+                                      workspaceId: widget.workspaceId,
+                                      academicPeriodId: widget.academicPeriodId,
+                                      customAllowedExtensions: [
+                                        'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'txt', 'md', 'rtf', 'csv', 'epub',
+                                      ],
+                                    );
+                                  },
+                                ),
+                                const SizedBox(height: AppSpacing.xs),
+                                _buildActionTile(
+                                  context: context,
+                                  icon: Icons.photo_library_rounded,
+                                  iconColor: AppColors.cyan,
+                                  iconBg: AppColors.cyan.withValues(alpha: 0.14),
+                                  title: 'Photos & Diagrams',
+                                  subtitle: 'Board captures, assignment photos, diagrams',
+                                  badge: 'Gallery',
+                                  onTap: () async {
+                                    Navigator.of(context).pop();
+                                    await uploadService.pickFromGallery(
+                                      context: context,
+                                      subjectId: _selectedSubjectId,
+                                      folderId: _selectedFolderId,
+                                      workspaceId: widget.workspaceId,
+                                      academicPeriodId: widget.academicPeriodId,
+                                    );
+                                  },
+                                ),
+                                const SizedBox(height: AppSpacing.xs),
+                                _buildActionTile(
+                                  context: context,
+                                  icon: Icons.link_rounded,
+                                  iconColor: const Color(0xFF8B5CF6),
+                                  iconBg: const Color(0xFF8B5CF6).withValues(alpha: 0.14),
+                                  title: 'Web Link / URL',
+                                  subtitle: 'Articles, study guides & online lectures',
+                                  badge: 'URL',
+                                  onTap: () {
+                                    Navigator.of(context).pop();
+                                    _showAddLinkDialog(context, uploadService);
+                                  },
+                                ),
+                                const SizedBox(height: AppSpacing.xs),
+                                _buildActionTile(
+                                  context: context,
+                                  icon: Icons.mic_rounded,
+                                  iconColor: const Color(0xFFA855F7),
+                                  iconBg: const Color(0xFFA855F7).withValues(alpha: 0.14),
+                                  title: 'Record Lecture Audio',
+                                  subtitle: 'Transcribe speech & create notes/cards',
+                                  badge: 'Audio',
+                                  onTap: () {
+                                    Navigator.of(context).pop();
+                                    LectureAudioRecorderModal.show(
+                                      context,
+                                      subjectId: _selectedSubjectId,
+                                      subjectName: destName,
+                                    );
+                                  },
+                                ),
+                              ],
+                            ),
+                          ),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+
+                  // 4. Scan Document
+                  _buildActionTile(
+                    context: context,
+                    icon: Icons.document_scanner_rounded,
+                    iconColor: AppColors.emerald,
+                    iconBg: AppColors.emerald.withValues(alpha: 0.14),
+                    title: 'Scan Document',
+                    subtitle: 'Capture pages or handwritten notes via camera OCR',
+                    badge: 'OCR',
+                    onTap: () async {
+                      Navigator.of(context).pop();
+                      final hasCam = await PermissionUtils.requestCameraPermission(context: context);
+                      if (hasCam && context.mounted) {
+                        context.push('/scan');
+                      }
+                    },
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+
+                  // 5. Create Quiz
+                  _buildActionTile(
+                    context: context,
+                    icon: Icons.quiz_rounded,
+                    iconColor: const Color(0xFFF59E0B),
+                    iconBg: const Color(0xFFF59E0B).withValues(alpha: 0.14),
+                    title: 'Create Quiz',
+                    subtitle: 'Generate multiple-choice practice questions from your files',
+                    badge: 'Practice',
+                    onTap: () => _openStudyGeneratorDialog(
+                      context,
+                      isQuiz: true,
+                      defaultSubjectName: destName,
                     ),
                   ),
-                  IconButton(
-                    icon: const Icon(Icons.close_rounded, color: AppColors.textMuted),
-                    onPressed: () => Navigator.of(context).pop(),
+                  const SizedBox(height: AppSpacing.xs),
+
+                  // 6. Create Flashcards
+                  _buildActionTile(
+                    context: context,
+                    icon: Icons.style_rounded,
+                    iconColor: const Color(0xFF8B5CF6),
+                    iconBg: const Color(0xFF8B5CF6).withValues(alpha: 0.14),
+                    title: 'Create Flashcards',
+                    subtitle: 'Build active-recall decks for spaced repetition',
+                    badge: 'Learn',
+                    onTap: () => _openStudyGeneratorDialog(
+                      context,
+                      isQuiz: false,
+                      defaultSubjectName: destName,
+                    ),
                   ),
                 ],
               ),
-
-              // Destination Subjects Row
-              if (academicState.subjects.isNotEmpty) ...[
-                const SizedBox(height: AppSpacing.md),
-                Text(
-                  'DESTINATION SUBJECT',
-                  style: AppTypography.caption.copyWith(
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.5,
-                    fontSize: 10,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: ChoiceChip(
-                          label: const Text('Inbox / General'),
-                          selected: _selectedSubjectId == null,
-                          onSelected: (_) => setState(() => _selectedSubjectId = null),
-                          selectedColor: AppColors.primary.withValues(alpha: 0.2),
-                          backgroundColor: AppColors.surfaceSecondary,
-                          labelStyle: AppTypography.caption.copyWith(
-                            color: _selectedSubjectId == null ? AppColors.primaryLight : AppColors.textSecondary,
-                            fontWeight: _selectedSubjectId == null ? FontWeight.bold : FontWeight.normal,
-                          ),
-                        ),
-                      ),
-                      ...academicState.subjects.map((subject) {
-                        final isSel = _selectedSubjectId == subject.id;
-                        return Padding(
-                          padding: const EdgeInsets.only(right: 6),
-                          child: ChoiceChip(
-                            label: Text(subject.code?.isNotEmpty == true ? '${subject.code} - ${subject.name}' : subject.name),
-                            selected: isSel,
-                            onSelected: (_) => setState(() => _selectedSubjectId = subject.id),
-                            selectedColor: AppColors.primary.withValues(alpha: 0.2),
-                            backgroundColor: AppColors.surfaceSecondary,
-                            labelStyle: AppTypography.caption.copyWith(
-                              color: isSel ? AppColors.primaryLight : AppColors.textSecondary,
-                              fontWeight: isSel ? FontWeight.bold : FontWeight.normal,
-                            ),
-                          ),
-                        );
-                      }),
-                    ],
-                  ),
-                ),
-              ],
-
-              const SizedBox(height: AppSpacing.lg),
-
-              // Option 1: PDF Document
-              _buildActionTile(
-                context: context,
-                icon: Icons.picture_as_pdf_rounded,
-                iconColor: const Color(0xFFEF4444),
-                iconBg: const Color(0xFFEF4444).withValues(alpha: 0.15),
-                title: 'PDF Document',
-                subtitle: 'Syllabus, question papers, chapters, textbook PDFs',
-                badge: 'PDF',
-                onTap: () async {
-                  Navigator.of(context).pop();
-                  await uploadService.pickAndUploadFiles(
-                    context: context,
-                    subjectId: _selectedSubjectId,
-                    folderId: _selectedFolderId,
-                    workspaceId: widget.workspaceId,
-                    academicPeriodId: widget.academicPeriodId,
-                    customAllowedExtensions: ['pdf'],
-                  );
-                },
-              ),
-              const SizedBox(height: AppSpacing.sm),
-
-              // Option 2: General Documents (Office & Slides)
-              _buildActionTile(
-                context: context,
-                icon: Icons.upload_file_rounded,
-                iconColor: AppColors.primaryLight,
-                iconBg: AppColors.primary.withValues(alpha: 0.15),
-                title: 'Office Documents & Slides',
-                subtitle: 'PowerPoint presentations, Word notes, Excel sheets',
-                badge: 'DOC, PPT, XLS',
-                onTap: () async {
-                  Navigator.of(context).pop();
-                  await uploadService.pickAndUploadFiles(
-                    context: context,
-                    subjectId: _selectedSubjectId,
-                    folderId: _selectedFolderId,
-                    workspaceId: widget.workspaceId,
-                    academicPeriodId: widget.academicPeriodId,
-                    customAllowedExtensions: [
-                      'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'txt', 'rtf', 'csv', 'epub',
-                    ],
-                  );
-                },
-              ),
-              const SizedBox(height: AppSpacing.sm),
-
-              // Option 3: Create Study Note
-              _buildActionTile(
-                context: context,
-                icon: Icons.edit_note_rounded,
-                iconColor: AppColors.amber,
-                iconBg: AppColors.amber.withValues(alpha: 0.15),
-                title: 'Create Study Note',
-                subtitle: 'Rich markdown, lecture summaries, key formulas',
-                badge: 'Markdown',
-                onTap: () {
-                  Navigator.of(context).pop();
-                  context.push('/notes/create', extra: {
-                    'folderId': _selectedFolderId,
-                    'subjectId': _selectedSubjectId,
-                    'workspaceId': widget.workspaceId,
-                    'academicPeriodId': widget.academicPeriodId,
-                  });
-                },
-              ),
-              const SizedBox(height: AppSpacing.sm),
-
-              // Option 4: Scan Document / Camera OCR
-              _buildActionTile(
-                context: context,
-                icon: Icons.document_scanner_rounded,
-                iconColor: AppColors.emerald,
-                iconBg: AppColors.emerald.withValues(alpha: 0.15),
-                title: 'Scan Document (OCR)',
-                subtitle: 'Capture textbook pages or handwritten notes with camera',
-                badge: 'Camera',
-                onTap: () async {
-                  Navigator.of(context).pop();
-                  final hasCam = await PermissionUtils.requestCameraPermission(context: context);
-                  if (hasCam && context.mounted) {
-                    context.push('/scan');
-                  }
-                },
-              ),
-              const SizedBox(height: AppSpacing.sm),
-
-              // Option 5: Import Photos / Gallery
-              _buildActionTile(
-                context: context,
-                icon: Icons.photo_library_rounded,
-                iconColor: AppColors.cyan,
-                iconBg: AppColors.cyan.withValues(alpha: 0.15),
-                title: 'Photos & Diagrams',
-                subtitle: 'Board captures, assignment photos, diagrams',
-                badge: 'Gallery',
-                onTap: () async {
-                  Navigator.of(context).pop();
-                  await uploadService.pickFromGallery(
-                    context: context,
-                    subjectId: _selectedSubjectId,
-                    folderId: _selectedFolderId,
-                    workspaceId: widget.workspaceId,
-                    academicPeriodId: widget.academicPeriodId,
-                  );
-                },
-              ),
-              const SizedBox(height: AppSpacing.sm),
-
-              // Option 6: Add Web Link / Online Resource
-              _buildActionTile(
-                context: context,
-                icon: Icons.link_rounded,
-                iconColor: const Color(0xFF8B5CF6),
-                iconBg: const Color(0xFF8B5CF6).withValues(alpha: 0.15),
-                title: 'Add Web Link',
-                subtitle: 'Online study guides, articles, references, YouTube lectures',
-                badge: 'URL',
-                onTap: () {
-                  Navigator.of(context).pop();
-                  _showAddLinkDialog(context, uploadService);
-                },
-              ),
-              const SizedBox(height: AppSpacing.sm),
-
-              // Option 6.5: Record Lecture & Transcribe
-              _buildActionTile(
-                context: context,
-                icon: Icons.mic_rounded,
-                iconColor: const Color(0xFF8B5CF6),
-                iconBg: const Color(0xFF8B5CF6).withValues(alpha: 0.15),
-                title: 'Record Lecture & Audio Note',
-                subtitle: 'AI transcribes lecture, distills notes, and creates flashcards',
-                badge: 'Gemini Audio',
-                onTap: () {
-                  Navigator.of(context).pop();
-                  LectureAudioRecorderModal.show(
-                    context,
-                    subjectId: _selectedSubjectId,
-                    subjectName: destName,
-                  );
-                },
-              ),
-              const SizedBox(height: AppSpacing.sm),
-
-              // Option 7: New Folder
-              _buildActionTile(
-                context: context,
-                icon: Icons.create_new_folder_rounded,
-                iconColor: const Color(0xFF38BDF8),
-                iconBg: const Color(0xFF38BDF8).withValues(alpha: 0.15),
-                title: 'New Folder',
-                subtitle: 'Create a structured folder for units, modules, or lab files',
-                badge: 'Folder',
-                onTap: () async {
-                  Navigator.of(context).pop();
-                  final name = await CreateFolderDialog.show(context: context);
-                  if (name != null && name.trim().isNotEmpty) {
-                    await ref.read(vaultProvider.notifier).createFolder(name.trim(), parentId: _selectedFolderId);
-                  }
-                },
-              ),
-            ],
+            ),
           ),
         ),
       ),
-    ),
-  ),
-);
+    );
+  }
+
+  Future<void> _openStudyGeneratorDialog(
+    BuildContext context, {
+    required bool isQuiz,
+    String? defaultSubjectName,
+  }) async {
+    final materials = ref.read(vaultProvider).materials;
+    final scopedMaterials = _selectedSubjectId == null
+        ? materials
+        : materials.where((m) => m.subjectId == _selectedSubjectId).toList();
+    final initialMaterial = scopedMaterials.isNotEmpty
+        ? scopedMaterials.first
+        : (materials.isNotEmpty ? materials.first : null);
+    String? chosenMaterialId = initialMaterial?.id;
+    final topicCtrl = TextEditingController(
+      text: initialMaterial?.title ?? defaultSubjectName ?? '',
+    );
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: AppColors.adaptiveSurface(ctx),
+          shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
+          title: Text(
+            isQuiz ? 'Create Practice Quiz' : 'Create Flashcards',
+            style: AppTypography.title.copyWith(
+              color: AppColors.adaptiveTextPrimary(ctx),
+            ),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextField(
+                controller: topicCtrl,
+                autofocus: true,
+                decoration: InputDecoration(
+                  labelText: 'Topic or Chapter',
+                  hintText: isQuiz
+                      ? 'e.g. Operating Systems Deadlocks'
+                      : 'e.g. Organic Chemistry Mechanisms',
+                ),
+              ),
+              if (materials.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  'Source Material (Optional)',
+                  style: AppTypography.caption.copyWith(
+                    color: AppColors.adaptiveTextSecondary(ctx),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                DropdownButtonFormField<String?>(
+                  initialValue: chosenMaterialId,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  ),
+                  items: [
+                    const DropdownMenuItem<String?>(
+                      value: null,
+                      child: Text('All Scoped Materials', overflow: TextOverflow.ellipsis),
+                    ),
+                    ...materials.take(25).map(
+                          (m) => DropdownMenuItem<String?>(
+                            value: m.id,
+                            child: Text(m.title, overflow: TextOverflow.ellipsis),
+                          ),
+                        ),
+                  ],
+                  onChanged: (val) {
+                    setDialogState(() {
+                      chosenMaterialId = val;
+                      if (val != null && topicCtrl.text.trim().isEmpty) {
+                        topicCtrl.text = materials.firstWhere((m) => m.id == val).title;
+                      }
+                    });
+                  },
+                ),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(isQuiz ? 'Start Quiz' : 'Generate Deck'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    final topicText = topicCtrl.text.trim().isNotEmpty
+        ? topicCtrl.text.trim()
+        : (defaultSubjectName ?? 'Study Review');
+    topicCtrl.dispose();
+
+    if (confirmed != true || !context.mounted) return;
+    Navigator.of(context).pop();
+    final routePrefix = isQuiz ? '/study/quiz' : '/study/flashcards';
+    context.push(
+      '$routePrefix/${Uri.encodeComponent(topicText)}',
+      extra: {
+        'materialId': ?chosenMaterialId,
+        'subjectId': ?_selectedSubjectId,
+      },
+    );
   }
 
   void _showAddLinkDialog(BuildContext context, MaterialUploadService uploadService) {
@@ -386,9 +640,12 @@ class _AddMaterialSheetState extends ConsumerState<AddMaterialSheet> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.adaptiveSurface(ctx),
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-        title: Text('Add Web Link', style: AppTypography.title),
+        title: Text(
+          'Add Web Link',
+          style: AppTypography.title.copyWith(color: AppColors.adaptiveTextPrimary(ctx)),
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -454,7 +711,14 @@ class _AddMaterialSheetState extends ConsumerState<AddMaterialSheet> {
     required String subtitle,
     required String badge,
     required VoidCallback onTap,
+    IconData trailingIcon = Icons.chevron_right_rounded,
   }) {
+    final textPrimary = AppColors.adaptiveTextPrimary(context);
+    final textSecondary = AppColors.adaptiveTextSecondary(context);
+    final textMuted = AppColors.adaptiveTextMuted(context);
+    final tileBg = AppColors.adaptiveSurfaceSecondary(context);
+    final borderColor = AppColors.adaptiveBorder(context);
+
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -463,9 +727,9 @@ class _AddMaterialSheetState extends ConsumerState<AddMaterialSheet> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
-            color: AppColors.surfaceSecondary,
+            color: tileBg,
             borderRadius: AppRadius.card,
-            border: Border.all(color: AppColors.borderSubtle),
+            border: Border.all(color: borderColor),
           ),
           child: Row(
             children: [
@@ -483,29 +747,31 @@ class _AddMaterialSheetState extends ConsumerState<AddMaterialSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 6,
+                      runSpacing: 4,
                       children: [
                         Text(
                           title,
                           style: AppTypography.body.copyWith(
                             fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary,
+                            color: textPrimary,
                           ),
                         ),
-                        const SizedBox(width: 8),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                           decoration: BoxDecoration(
-                            color: AppColors.surface,
+                            color: AppColors.adaptiveSurface(context),
                             borderRadius: BorderRadius.circular(4),
-                            border: Border.all(color: AppColors.border),
+                            border: Border.all(color: borderColor),
                           ),
                           child: Text(
                             badge,
                             style: AppTypography.caption.copyWith(
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
-                              color: AppColors.textSecondary,
+                              color: textSecondary,
                             ),
                           ),
                         ),
@@ -514,14 +780,66 @@ class _AddMaterialSheetState extends ConsumerState<AddMaterialSheet> {
                     const SizedBox(height: 2),
                     Text(
                       subtitle,
-                      style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
-                      maxLines: 1,
+                      style: AppTypography.caption.copyWith(color: textSecondary),
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted, size: 20),
+              const SizedBox(width: 4),
+              Icon(trailingIcon, color: textMuted, size: 20),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCompactPlannerButton({
+    required BuildContext context,
+    required IconData icon,
+    required Color color,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    final borderColor = AppColors.adaptiveBorder(context);
+    final textPrimary = AppColors.adaptiveTextPrimary(context);
+    return Material(
+      color: AppColors.adaptiveSurfaceSecondary(context),
+      shape: RoundedRectangleBorder(
+        borderRadius: AppRadius.button,
+        side: BorderSide(color: borderColor, width: 0.75),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          child: Row(
+            children: [
+              Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(icon, size: 16, color: color),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.caption.copyWith(
+                    color: textPrimary,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 12.5,
+                  ),
+                ),
+              ),
             ],
           ),
         ),

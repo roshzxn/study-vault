@@ -3,13 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_vault/core/design/widgets/add_material_sheet.dart';
 import 'package:study_vault/core/design/widgets/contextual_ai_floating_button.dart';
-import '../../core/providers/database_providers.dart';
-import '../../core/theme/app_colors.dart';
+import 'package:study_vault/core/providers/database_providers.dart';
+import 'package:study_vault/core/design/tokens/app_colors.dart';
+import 'package:study_vault/features/auth/presentation/providers/auth_provider.dart';
+import 'package:study_vault/features/vault/presentation/providers/vault_provider.dart';
 
 final folderDetailsNameProvider = FutureProvider.family<String, String>((ref, folderId) async {
-  final db = await ref.read(folderRepositoryProvider).getFolders();
-  final folder = db.firstWhere((f) => f['id'] == folderId, orElse: () => {'name': 'Folder'});
-  return folder['name'] ?? 'Folder';
+  final userId = ref.read(authRepositoryProvider).getCurrentUser()?.id ?? 'guest';
+  final folders = await ref.read(vaultRepositoryProvider).getFolders(userId: userId);
+  final folder = folders.where((f) => f.id == folderId).firstOrNull;
+  return folder?.name ?? 'Folder';
 });
 
 final folderContentProvider = FutureProvider.family<Map<String, dynamic>, String>((ref, folderId) async {
@@ -96,7 +99,7 @@ class _FolderDetailsScreenState extends ConsumerState<FolderDetailsScreen> {
                     const SizedBox(height: 20),
                     const Text("Folder is empty", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 8),
-                    const Text("Add your study notes, PDF slides, and syllabus to organize this subject.", textAlign: TextAlign.center, style: TextStyle(color: AppColors.textSecondary)),
+                    Text("Add your study notes, PDF slides, and syllabus to organize this subject.", textAlign: TextAlign.center, style: TextStyle(color: AppColors.adaptiveTextSecondary(context))),
                     const SizedBox(height: 24),
                     ElevatedButton.icon(
                       onPressed: () => _showAddOptions(context),
@@ -119,15 +122,15 @@ class _FolderDetailsScreenState extends ConsumerState<FolderDetailsScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
                 child: Row(
                   children: [
-                    _filterChip(0, 'All (${notes.length + files.length})'),
+                    _filterChip(context, 0, 'All (${notes.length + files.length})'),
                     const SizedBox(width: 8),
-                    _filterChip(1, 'Notes (${notes.length})'),
+                    _filterChip(context, 1, 'Notes (${notes.length})'),
                     const SizedBox(width: 8),
-                    _filterChip(2, 'Documents (${files.length})'),
+                    _filterChip(context, 2, 'Documents (${files.length})'),
                   ],
                 ),
               ),
-              const Divider(height: 1, color: AppColors.border),
+              Divider(height: 1, color: AppColors.adaptiveBorder(context)),
 
               // Items List
               Expanded(
@@ -135,19 +138,19 @@ class _FolderDetailsScreenState extends ConsumerState<FolderDetailsScreen> {
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
                   children: [
                     if (showNotes && notes.isNotEmpty) ...[
-                      const Padding(
-                        padding: EdgeInsets.only(bottom: 8.0),
-                        child: Text("Study Notes", style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8.0),
+                        child: Text("Study Notes", style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.adaptiveTextPrimary(context))),
                       ),
-                      ...notes.map((note) => _buildNoteTile(note)),
+                      ...notes.map((note) => _buildNoteTile(context, note)),
                       const SizedBox(height: 16),
                     ],
                     if (showFiles && files.isNotEmpty) ...[
-                      const Padding(
-                        padding: EdgeInsets.only(bottom: 8.0),
-                        child: Text("Files & Documents", style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8.0),
+                        child: Text("Files & Documents", style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.adaptiveTextPrimary(context))),
                       ),
-                      ...files.map((file) => _buildFileTile(file)),
+                      ...files.map((file) => _buildFileTile(context, file)),
                     ],
                   ],
                 ),
@@ -178,7 +181,7 @@ class _FolderDetailsScreenState extends ConsumerState<FolderDetailsScreen> {
     );
   }
 
-  Widget _filterChip(int index, String label) {
+  Widget _filterChip(BuildContext context, int index, String label) {
     final isSelected = _selectedFilter == index;
     return ChoiceChip(
       selected: isSelected,
@@ -187,17 +190,17 @@ class _FolderDetailsScreenState extends ConsumerState<FolderDetailsScreen> {
         style: TextStyle(
           fontSize: 12,
           fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-          color: isSelected ? Colors.white : AppColors.textSecondary,
+          color: isSelected ? Colors.white : AppColors.adaptiveTextSecondary(context),
         ),
       ),
       selectedColor: AppColors.primary,
-      backgroundColor: AppColors.surfaceElevated,
-      side: BorderSide(color: isSelected ? AppColors.primary : AppColors.cardBorder),
+      backgroundColor: AppColors.adaptiveSurfaceElevated(context),
+      side: BorderSide(color: isSelected ? AppColors.primary : AppColors.adaptiveBorder(context)),
       onSelected: (_) => setState(() => _selectedFilter = index),
     );
   }
 
-  Widget _buildNoteTile(Map<String, dynamic> note) {
+  Widget _buildNoteTile(BuildContext context, Map<String, dynamic> note) {
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       child: ListTile(
@@ -211,15 +214,15 @@ class _FolderDetailsScreenState extends ConsumerState<FolderDetailsScreen> {
           (note['content'] ?? '').replaceAll('#', '').replaceAll('*', '').trim(),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 12, color: AppColors.adaptiveTextSecondary(context)),
         ),
-        trailing: const Icon(Icons.chevron_right, size: 18, color: AppColors.textSecondary),
+        trailing: Icon(Icons.chevron_right, size: 18, color: AppColors.adaptiveTextSecondary(context)),
         onTap: () => context.push('/notes/${note['id']}'),
       ),
     );
   }
 
-  Widget _buildFileTile(Map<String, dynamic> file) {
+  Widget _buildFileTile(BuildContext context, Map<String, dynamic> file) {
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       child: ListTile(
@@ -229,8 +232,8 @@ class _FolderDetailsScreenState extends ConsumerState<FolderDetailsScreen> {
           child: Icon(Icons.picture_as_pdf_rounded, color: Color(0xFF3B82F6), size: 22),
         ),
         title: Text(file['name'] ?? 'Document.pdf', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-        subtitle: Text('${file['file_type'] ?? 'PDF'} • Indexed for AI', style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-        trailing: const Icon(Icons.chevron_right, size: 18, color: AppColors.textSecondary),
+        subtitle: Text('${file['file_type'] ?? 'PDF'} • Indexed for AI', style: TextStyle(fontSize: 12, color: AppColors.adaptiveTextSecondary(context))),
+        trailing: Icon(Icons.chevron_right, size: 18, color: AppColors.adaptiveTextSecondary(context)),
         onTap: () => context.push('/files/${file['id']}'),
       ),
     );

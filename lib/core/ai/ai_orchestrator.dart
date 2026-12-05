@@ -58,13 +58,11 @@ class AiOrchestrator {
     // Step 1: Perform RAG retrieval if vault context is enabled and no explicit context was forced
     if (vaultContextAllowed && (request.context == null || request.context!.isEmpty)) {
       try {
-        if (request.materialId != null && documentProcessor != null) {
-          try {
-            await documentProcessor!.ensureIndexed(request.materialId!);
-          } catch (e) {
-            debugPrint('Auto-index check note: $e');
-          }
-        }
+        await _ensureMaterialsIndexed(effectiveMaterialIds);
+
+        final dynamicTopK = effectiveMaterialIds != null && effectiveMaterialIds.length > 1
+            ? (effectiveMaterialIds.length * 3).clamp(5, 12)
+            : 5;
 
         retrievedChunks = await _retriever.retrieve(RetrievalQuery(
           queryText: request.userMessage,
@@ -73,7 +71,7 @@ class AiOrchestrator {
           subjectId: request.subjectContext,
           materialId: request.materialId,
           materialIds: effectiveMaterialIds,
-          topK: 5,
+          topK: dynamicTopK,
         ));
 
         final groundingResult = enforcer.evaluate(
@@ -153,13 +151,11 @@ class AiOrchestrator {
 
     if (vaultContextAllowed && (request.context == null || request.context!.isEmpty)) {
       try {
-        if (request.materialId != null && documentProcessor != null) {
-          try {
-            await documentProcessor!.ensureIndexed(request.materialId!);
-          } catch (e) {
-            debugPrint('Auto-index check note: $e');
-          }
-        }
+        await _ensureMaterialsIndexed(effectiveMaterialIds);
+
+        final dynamicTopK = effectiveMaterialIds != null && effectiveMaterialIds.length > 1
+            ? (effectiveMaterialIds.length * 3).clamp(5, 12)
+            : 5;
 
         retrievedChunks = await _retriever.retrieve(RetrievalQuery(
           queryText: request.userMessage,
@@ -168,7 +164,7 @@ class AiOrchestrator {
           subjectId: request.subjectContext,
           materialId: request.materialId,
           materialIds: effectiveMaterialIds,
-          topK: 5,
+          topK: dynamicTopK,
         ));
 
         final groundingResult = enforcer.evaluate(
@@ -221,6 +217,21 @@ class AiOrchestrator {
   }
 
   /// Generates a structured multiple-choice quiz on a topic or material.
+  Future<void> _ensureMaterialsIndexed(List<String>? materialIds) async {
+    if (documentProcessor == null || materialIds == null || materialIds.isEmpty) {
+      return;
+    }
+    for (final id in materialIds.toSet()) {
+      if (id.trim().isEmpty) continue;
+      try {
+        await documentProcessor!.ensureIndexed(id);
+      } catch (e) {
+        debugPrint('Auto-index check note ($id): $e');
+      }
+    }
+  }
+
+  /// Generates a strictly grounded quiz set matching syllabus/notes context.
   Future<QuizSet> generateQuiz(
     String topic, {
     String? materialId,
@@ -237,6 +248,7 @@ class AiOrchestrator {
 
     List<RetrievedChunk> chunks = [];
     try {
+      await _ensureMaterialsIndexed(effectiveMaterialIds);
       chunks = await _retriever.retrieve(RetrievalQuery(
         queryText: topic,
         userId: userId,
@@ -305,6 +317,7 @@ class AiOrchestrator {
 
     List<RetrievedChunk> chunks = [];
     try {
+      await _ensureMaterialsIndexed(effectiveMaterialIds);
       chunks = await _retriever.retrieve(RetrievalQuery(
         queryText: topic,
         userId: userId,
@@ -356,6 +369,7 @@ class AiOrchestrator {
 
     List<RetrievedChunk> retrievedChunks = [];
     try {
+      await _ensureMaterialsIndexed(effectiveMaterialIds);
       retrievedChunks = await _retriever.retrieve(RetrievalQuery(
         queryText: topic,
         userId: userId,
@@ -578,9 +592,7 @@ class AiOrchestrator {
     try {
       final user = Supabase.instance.client.auth.currentUser;
       if (user != null) return user.id;
-    } catch (e) {
-      debugPrint('AiOrchestrator: Error resolving current user ID: $e');
-    }
+    } catch (_) {}
     return 'guest';
   }
 

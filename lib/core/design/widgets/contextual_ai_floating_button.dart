@@ -13,9 +13,17 @@ class FloatingAboveNavLocation extends FloatingActionButtonLocation {
     final double fabX = scaffoldGeometry.scaffoldSize.width -
         scaffoldGeometry.floatingActionButtonSize.width -
         18.0;
-    final double fabY = scaffoldGeometry.scaffoldSize.height -
-        scaffoldGeometry.floatingActionButtonSize.height -
-        bottomClearance;
+    final bool hasMobileBottomNav =
+        AppBreakpoints.isMobileWidth(scaffoldGeometry.scaffoldSize.width);
+    final double navClearance = hasMobileBottomNav
+        ? AppDimensions.bottomNavHeight + scaffoldGeometry.minInsets.bottom
+        : scaffoldGeometry.minInsets.bottom;
+    final double bottomEdge = scaffoldGeometry.contentBottom <
+            scaffoldGeometry.scaffoldSize.height
+        ? scaffoldGeometry.contentBottom - bottomClearance
+        : scaffoldGeometry.scaffoldSize.height - navClearance - bottomClearance;
+    final double fabY = bottomEdge -
+        scaffoldGeometry.floatingActionButtonSize.height;
     return Offset(fabX, fabY);
   }
 }
@@ -104,7 +112,7 @@ class ContextualAiFloatingButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Hide when keyboard is actively visible so it doesn't obstruct typing
-    if (MediaQuery.of(context).viewInsets.bottom > 0) {
+    if (MediaQuery.viewInsetsOf(context).bottom > 0) {
       return const SizedBox.shrink();
     }
 

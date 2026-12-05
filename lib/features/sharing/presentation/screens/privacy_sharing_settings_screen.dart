@@ -85,12 +85,12 @@ class _PrivacySharingSettingsScreenState extends ConsumerState<PrivacySharingSet
     final settingsNotifier = ref.read(sharingPrivacySettingsProvider.notifier);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.adaptiveBackground(context),
       appBar: AppBar(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.adaptiveSurface(context),
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.textPrimary),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.adaptiveTextPrimary(context)),
           onPressed: () {
             if (context.canPop()) {
               context.pop();
@@ -99,7 +99,13 @@ class _PrivacySharingSettingsScreenState extends ConsumerState<PrivacySharingSet
             }
           },
         ),
-        title: Text('Privacy & Sharing', style: AppTypography.subtitle.copyWith(fontWeight: FontWeight.bold)),
+        title: Text(
+          'Privacy & Sharing',
+          style: AppTypography.subtitle.copyWith(
+            fontWeight: FontWeight.bold,
+            color: AppColors.adaptiveTextPrimary(context),
+          ),
+        ),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -114,9 +120,12 @@ class _PrivacySharingSettingsScreenState extends ConsumerState<PrivacySharingSet
                   Container(
                     padding: const EdgeInsets.all(AppSpacing.md),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceSecondary,
+                      color: AppColors.adaptiveSurfaceSecondary(context),
                       borderRadius: AppRadius.card,
-                      border: AppBorders.allStandard,
+                      border: Border.all(
+                        color: AppColors.adaptiveBorder(context),
+                        width: AppBorders.subtleWidth,
+                      ),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -129,12 +138,15 @@ class _PrivacySharingSettingsScreenState extends ConsumerState<PrivacySharingSet
                             children: [
                               Text(
                                 'Private By Default',
-                                style: AppTypography.body.copyWith(fontWeight: FontWeight.bold),
+                                style: AppTypography.body.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.adaptiveTextPrimary(context),
+                                ),
                               ),
                               const SizedBox(height: 2),
                               Text(
                                 'Your Vault, subjects, notes, and academic history are strictly private. Connecting with another student never exposes private materials unless explicitly shared.',
-                                style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+                                style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextSecondary(context)),
                               ),
                             ],
                           ),
@@ -144,16 +156,23 @@ class _PrivacySharingSettingsScreenState extends ConsumerState<PrivacySharingSet
                   ),
 
                   const SizedBox(height: AppSpacing.lg),
-                  Text('Public Identity', style: AppTypography.subtitle.copyWith(fontSize: 16, fontWeight: FontWeight.bold)),
+                  Text(
+                    'Public Identity',
+                    style: AppTypography.subtitle.copyWith(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.adaptiveTextPrimary(context),
+                    ),
+                  ),
                   const SizedBox(height: AppSpacing.xs),
                   Text(
                     'Your public Study Vault username is used for peer discovery and collaboration. Your email and passwords are never exposed.',
-                    style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+                    style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextSecondary(context)),
                   ),
                   const SizedBox(height: AppSpacing.sm),
 
                   Card(
-                    color: AppColors.surface,
+                    color: AppColors.adaptiveSurface(context),
                     shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
                     child: Padding(
                       padding: const EdgeInsets.all(AppSpacing.md),
@@ -190,11 +209,18 @@ class _PrivacySharingSettingsScreenState extends ConsumerState<PrivacySharingSet
                   ),
 
                   const SizedBox(height: AppSpacing.lg),
-                  Text('Discovery & Invitations', style: AppTypography.subtitle.copyWith(fontSize: 16, fontWeight: FontWeight.bold)),
+                  Text(
+                    'Discovery & Invitations',
+                    style: AppTypography.subtitle.copyWith(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.adaptiveTextPrimary(context),
+                    ),
+                  ),
                   const SizedBox(height: AppSpacing.sm),
 
                   Card(
-                    color: AppColors.surface,
+                    color: AppColors.adaptiveSurface(context),
                     shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
                     child: Column(
                       children: [

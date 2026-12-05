@@ -664,10 +664,7 @@ class AcademicWorkspaceRepository {
       operation: OutboxOperationType.update,
       payload: {
         'id': subjectId,
-        'name': trimmedName,
-        'code': code?.trim().isEmpty == true ? null : code?.trim(),
-        'description': description?.trim().isEmpty == true ? null : description?.trim(),
-        'updated_at': nowIso,
+        ...updates,
       },
     );
   }

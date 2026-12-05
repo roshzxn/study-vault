@@ -25,39 +25,45 @@ class AppEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final surfaceSecondary = AppColors.adaptiveSurfaceSecondary(context);
+    final borderColor = AppColors.adaptiveBorder(context);
+    final textPrimary = AppColors.adaptiveTextPrimary(context);
+    final textSecondary = AppColors.adaptiveTextSecondary(context);
+    final textMuted = AppColors.adaptiveTextMuted(context);
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.xl,
-          vertical: AppSpacing.xxl,
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.lg,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             // Icon container with subtle border
             Container(
-              width: 56,
-              height: 56,
+              width: 52,
+              height: 52,
               decoration: BoxDecoration(
-                color: AppColors.surfaceSecondary,
+                color: surfaceSecondary,
                 borderRadius: AppRadius.brLg,
-                border: AppBorders.allStandard,
+                border: Border.all(color: borderColor),
               ),
               child: Center(
                 child: Icon(
                   icon,
-                  size: AppIcons.lg,
-                  color: AppColors.textMuted,
+                  size: 24,
+                  color: textMuted,
                 ),
               ),
             ),
-            AppSpacing.v20,
+            AppSpacing.v16,
 
             // Title
             Text(
               title,
               textAlign: TextAlign.center,
-              style: AppTypography.title,
+              style: AppTypography.title.copyWith(color: textPrimary),
             ),
             AppSpacing.v8,
 
@@ -67,13 +73,13 @@ class AppEmptyState extends StatelessWidget {
               child: Text(
                 description,
                 textAlign: TextAlign.center,
-                style: AppTypography.bodySmall,
+                style: AppTypography.bodySmall.copyWith(color: textSecondary),
               ),
             ),
 
             // Actions
             if (actionText != null && onAction != null) ...[
-              AppSpacing.v24,
+              AppSpacing.v16,
               AppButton.primary(
                 text: actionText!,
                 onPressed: onAction,

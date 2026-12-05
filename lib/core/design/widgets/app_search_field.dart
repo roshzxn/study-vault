@@ -70,40 +70,46 @@ class _AppSearchFieldState extends State<AppSearchField> {
         autofocus: widget.autofocus,
         onChanged: widget.onChanged,
         onSubmitted: widget.onSubmitted,
-        style: AppTypography.body,
+        style: AppTypography.body.copyWith(color: AppColors.adaptiveTextPrimary(context)),
         cursorColor: AppColors.primaryLight,
         decoration: InputDecoration(
           hintText: widget.hint,
-          hintStyle: AppTypography.body.copyWith(color: AppColors.textMuted),
-          prefixIcon: const Icon(
+          hintStyle: AppTypography.body.copyWith(color: AppColors.adaptiveTextMuted(context)),
+          prefixIcon: Icon(
             AppIcons.search,
             size: AppIcons.md,
-            color: AppColors.textMuted,
+            color: AppColors.adaptiveTextMuted(context),
           ),
           suffixIcon: _hasText
               ? IconButton(
-                  icon: const Icon(
+                  icon: Icon(
                     AppIcons.close,
                     size: AppIcons.sm,
-                    color: AppColors.textMuted,
+                    color: AppColors.adaptiveTextMuted(context),
                   ),
                   tooltip: 'Clear search',
                   onPressed: _clear,
                 )
               : null,
           filled: true,
-          fillColor: AppColors.surface,
+          fillColor: AppColors.adaptiveSurface(context),
           contentPadding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.md,
             vertical: 12,
           ),
           border: OutlineInputBorder(
             borderRadius: AppRadius.field,
-            borderSide: AppBorders.standard,
+            borderSide: BorderSide(
+              color: AppColors.adaptiveBorder(context),
+              width: AppBorders.subtleWidth,
+            ),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: AppRadius.field,
-            borderSide: AppBorders.standard,
+            borderSide: BorderSide(
+              color: AppColors.adaptiveBorder(context),
+              width: AppBorders.subtleWidth,
+            ),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: AppRadius.field,

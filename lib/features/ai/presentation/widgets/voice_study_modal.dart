@@ -32,9 +32,11 @@ class VoiceStudyModal extends ConsumerStatefulWidget {
   }) {
     return showModalBottomSheet(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: 0.48),
       builder: (context) => VoiceStudyModal(
         initialContext: initialContext,
         topicOrSubject: topicOrSubject,

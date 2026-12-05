@@ -34,9 +34,9 @@ class StudentProfilePreviewModal extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      decoration: BoxDecoration(
+        color: AppColors.adaptiveSurface(context),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       padding: const EdgeInsets.all(AppSpacing.lg),
       child: SafeArea(
@@ -50,7 +50,7 @@ class StudentProfilePreviewModal extends StatelessWidget {
               height: 4,
               margin: const EdgeInsets.only(bottom: AppSpacing.md),
               decoration: BoxDecoration(
-                color: AppColors.textMuted.withValues(alpha: 0.3),
+                color: AppColors.adaptiveTextMuted(context).withValues(alpha: 0.3),
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -74,7 +74,7 @@ class StudentProfilePreviewModal extends StatelessWidget {
               style: AppTypography.title.copyWith(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
+                color: AppColors.adaptiveTextPrimary(context),
               ),
             ),
             const SizedBox(height: 2),
@@ -92,14 +92,17 @@ class StudentProfilePreviewModal extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceSecondary,
+                  color: AppColors.adaptiveSurfaceSecondary(context),
                   borderRadius: AppRadius.chip,
-                  border: AppBorders.allStandard,
+                  border: Border.all(
+                    color: AppColors.adaptiveBorder(context),
+                    width: AppBorders.subtleWidth,
+                  ),
                 ),
                 child: Text(
                   profile.publicAcademicSummary,
                   style: AppTypography.caption.copyWith(
-                    color: AppColors.textSecondary,
+                    color: AppColors.adaptiveTextSecondary(context),
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -112,11 +115,11 @@ class StudentProfilePreviewModal extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.school_outlined, size: 16, color: AppColors.textMuted),
+                  Icon(Icons.school_outlined, size: 16, color: AppColors.adaptiveTextMuted(context)),
                   const SizedBox(width: 6),
                   Text(
                     profile.institution!,
-                    style: AppTypography.caption.copyWith(color: AppColors.textMuted),
+                    style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(context)),
                   ),
                 ],
               ),

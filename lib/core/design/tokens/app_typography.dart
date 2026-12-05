@@ -10,13 +10,15 @@ class AppTypography {
   // Font family reference
   static String get fontFamily => GoogleFonts.inter().fontFamily ?? 'Inter';
 
-  // Base TextStyle builder with Inter font
+  // Base TextStyle builder with Inter font.
+  // Leaves primary text color null by default so Material Theme / DefaultTextStyle
+  // resolves Light (#000000) vs Dark (#FFFFFF) contrast automatically.
   static TextStyle _style({
     required double fontSize,
     required FontWeight fontWeight,
     required double height,
     double letterSpacing = 0,
-    Color color = AppColors.textPrimary,
+    Color? color,
   }) {
     return GoogleFonts.inter(
       fontSize: fontSize,
@@ -133,6 +135,33 @@ class AppTypography {
   // Helper extension for quickly coloring tokens
   static TextStyle withColor(TextStyle style, Color color) =>
       style.copyWith(color: color);
+
+  /// iOS Large Title style for main top-level headers
+  static TextStyle get largeTitle => _style(
+        fontSize: 28,
+        fontWeight: FontWeight.w700,
+        height: 1.18,
+        letterSpacing: -0.6,
+        color: AppColors.textPrimary,
+      );
+
+  /// Compact Apple-style section header
+  static TextStyle get sectionHeader => _style(
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        height: 1.3,
+        letterSpacing: 0.2,
+        color: AppColors.textSecondary,
+      );
+
+  /// Tabular numeric metric style for countdowns, Pomodoro timers, and attendance %
+  static TextStyle get tabularMetric => _style(
+        fontSize: 32,
+        fontWeight: FontWeight.w700,
+        height: 1.1,
+        letterSpacing: -0.5,
+        color: AppColors.textPrimary,
+      ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
 }
 
 /// Extension for adding tabular numbers to any TextStyle (avoids horizontal jitter during counter animations)

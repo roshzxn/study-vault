@@ -20,11 +20,11 @@ class AcademicWorkspaceScreen extends ConsumerWidget {
     final notifier = ref.read(academicWorkspaceProvider.notifier);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.adaptiveBackground(context),
       appBar: AppTopBar(
         title: 'Academic Workspace',
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.textPrimary),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.adaptiveTextPrimary(context)),
           onPressed: () {
             if (context.canPop()) {
               context.pop();
@@ -35,12 +35,12 @@ class AcademicWorkspaceScreen extends ConsumerWidget {
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.history_edu_outlined, color: AppColors.textSecondary),
+            icon: Icon(Icons.history_edu_outlined, color: AppColors.adaptiveTextSecondary(context)),
             tooltip: 'Academic History',
             onPressed: () => context.push('/academic/history'),
           ),
           IconButton(
-            icon: const Icon(Icons.settings_outlined, color: AppColors.textSecondary),
+            icon: Icon(Icons.settings_outlined, color: AppColors.adaptiveTextSecondary(context)),
             tooltip: 'Academic Settings',
             onPressed: () => context.push('/academic/settings'),
           ),
@@ -88,8 +88,8 @@ class AcademicWorkspaceScreen extends ConsumerWidget {
                               ),
                             ),
                             IconButton(
-                              icon: const Icon(Icons.close,
-                                  color: AppColors.textMuted, size: 16),
+                              icon: Icon(Icons.close,
+                                  color: AppColors.adaptiveTextMuted(context), size: 16),
                               onPressed: () => notifier.clearError(),
                             ),
                           ],
@@ -133,7 +133,7 @@ class AcademicWorkspaceScreen extends ConsumerWidget {
                                   ? '${state.personalTopics.length} topics tracked'
                                   : '${state.subjects.length} subjects in ${state.selectedPeriod?.name ?? "semester"}',
                               style: AppTypography.caption.copyWith(
-                                color: AppColors.textMuted,
+                                color: AppColors.adaptiveTextMuted(context),
                               ),
                             ),
                           ],
@@ -221,9 +221,12 @@ class AcademicWorkspaceScreen extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.xs),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.adaptiveSurface(context),
         borderRadius: AppRadius.brMd,
-        border: AppBorders.allStandard,
+        border: Border.all(
+          color: AppColors.adaptiveBorder(context),
+          width: AppBorders.subtleWidth,
+        ),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -240,7 +243,7 @@ class AcademicWorkspaceScreen extends ConsumerWidget {
                 color: AppColors.primaryLight,
               ),
               AppSpacing.h8,
-              Text('Workspace:', style: AppTypography.caption.copyWith(color: AppColors.textMuted)),
+              Text('Workspace:', style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(context))),
               AppSpacing.h8,
               Text(
                 state.activeWorkspace?.name ?? 'Workspace',
@@ -250,12 +253,15 @@ class AcademicWorkspaceScreen extends ConsumerWidget {
           ),
           PopupMenuButton<String>(
             tooltip: 'Switch Workspace',
-            color: AppColors.surfaceElevated,
+            color: AppColors.adaptiveSurfaceElevated(context),
             shape: RoundedRectangleBorder(
               borderRadius: AppRadius.brMd,
-              side: AppBorders.standard,
+              side: BorderSide(
+                color: AppColors.adaptiveBorder(context),
+                width: AppBorders.subtleWidth,
+              ),
             ),
-            icon: const Icon(Icons.unfold_more, size: 18, color: AppColors.textSecondary),
+            icon: Icon(Icons.unfold_more, size: 18, color: AppColors.adaptiveTextSecondary(context)),
             onSelected: (wsId) {
               ref.read(academicWorkspaceProvider.notifier).selectWorkspace(wsId);
             },
@@ -272,14 +278,14 @@ class AcademicWorkspaceScreen extends ConsumerWidget {
                               ? Icons.auto_stories_outlined
                               : Icons.lightbulb_outline_rounded),
                       size: 16,
-                      color: isSelected ? AppColors.primaryLight : AppColors.textMuted,
+                      color: isSelected ? AppColors.primaryLight : AppColors.adaptiveTextMuted(ctx),
                     ),
                     AppSpacing.h8,
                     Expanded(
                       child: Text(
                         ws.name,
                         style: AppTypography.bodySmall.copyWith(
-                          color: isSelected ? AppColors.primaryLight : AppColors.textPrimary,
+                          color: isSelected ? AppColors.primaryLight : AppColors.adaptiveTextPrimary(ctx),
                           fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                         ),
                       ),
@@ -310,9 +316,12 @@ class AcademicWorkspaceScreen extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.adaptiveSurface(context),
         borderRadius: AppRadius.card,
-        border: AppBorders.allStandard,
+        border: Border.all(
+          color: AppColors.adaptiveBorder(context),
+          width: AppBorders.subtleWidth,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -321,7 +330,7 @@ class AcademicWorkspaceScreen extends ConsumerWidget {
           if (state.institutionName.isNotEmpty) ...[
             Text(
               state.institutionName,
-              style: AppTypography.caption.copyWith(color: AppColors.textMuted),
+              style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(context)),
             ),
             AppSpacing.v4,
           ],
@@ -344,9 +353,12 @@ class AcademicWorkspaceScreen extends ConsumerWidget {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 6),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceSecondary,
+                    color: AppColors.adaptiveSurfaceSecondary(context),
                     borderRadius: AppRadius.brSm,
-                    border: AppBorders.allStandard,
+                    border: Border.all(
+                      color: AppColors.adaptiveBorder(context),
+                      width: AppBorders.subtleWidth,
+                    ),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -355,11 +367,11 @@ class AcademicWorkspaceScreen extends ConsumerWidget {
                         periodName,
                         style: AppTypography.bodySmall.copyWith(
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
+                          color: AppColors.adaptiveTextPrimary(context),
                         ),
                       ),
                       AppSpacing.h4,
-                      const Icon(Icons.arrow_drop_down, size: 18, color: AppColors.textSecondary),
+                      Icon(Icons.arrow_drop_down, size: 18, color: AppColors.adaptiveTextSecondary(context)),
                     ],
                   ),
                 ),
@@ -371,12 +383,12 @@ class AcademicWorkspaceScreen extends ConsumerWidget {
                 decoration: BoxDecoration(
                   color: isCurrent
                       ? AppColors.primarySubtle
-                      : AppColors.surfaceSecondary,
+                      : AppColors.adaptiveSurfaceSecondary(context),
                   borderRadius: AppRadius.brSm,
                   border: Border.all(
                     color: isCurrent
                         ? AppColors.primaryLight.withValues(alpha: 0.3)
-                        : AppColors.border,
+                        : AppColors.adaptiveBorder(context),
                     width: AppBorders.subtleWidth,
                   ),
                 ),
@@ -386,14 +398,14 @@ class AcademicWorkspaceScreen extends ConsumerWidget {
                     Icon(
                       isCurrent ? Icons.fiber_manual_record : Icons.archive_outlined,
                       size: 10,
-                      color: isCurrent ? AppColors.primaryLight : AppColors.textMuted,
+                      color: isCurrent ? AppColors.primaryLight : AppColors.adaptiveTextMuted(context),
                     ),
                     AppSpacing.h4,
                     Text(
                       isCurrent ? 'CURRENT' : 'PREVIOUS / ARCHIVE',
                       style: AppTypography.caption.copyWith(
                         fontSize: 10,
-                        color: isCurrent ? AppColors.primaryLight : AppColors.textMuted,
+                        color: isCurrent ? AppColors.primaryLight : AppColors.adaptiveTextMuted(context),
                         letterSpacing: 0.8,
                         fontWeight: FontWeight.bold,
                       ),
@@ -407,7 +419,7 @@ class AcademicWorkspaceScreen extends ConsumerWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                 child: Text(
                   yearName,
-                  style: AppTypography.caption.copyWith(color: AppColors.textMuted),
+                  style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(context)),
                 ),
               ),
             ],
@@ -425,9 +437,12 @@ class AcademicWorkspaceScreen extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.adaptiveSurface(context),
         borderRadius: AppRadius.card,
-        border: AppBorders.allStandard,
+        border: Border.all(
+          color: AppColors.adaptiveBorder(context),
+          width: AppBorders.subtleWidth,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -440,7 +455,10 @@ class AcademicWorkspaceScreen extends ConsumerWidget {
                 decoration: BoxDecoration(
                   color: AppColors.primarySubtle,
                   borderRadius: AppRadius.brMd,
-                  border: AppBorders.allStandard,
+                  border: Border.all(
+                    color: AppColors.adaptiveBorder(context),
+                    width: AppBorders.subtleWidth,
+                  ),
                 ),
                 child: const Icon(Icons.lightbulb_outline_rounded,
                     size: 18, color: AppColors.primaryLight),
@@ -453,7 +471,7 @@ class AcademicWorkspaceScreen extends ConsumerWidget {
                     Text('Personal Learning', style: AppTypography.title),
                     Text(
                       'Independent study, courses, and programming roadmaps',
-                      style: AppTypography.caption.copyWith(color: AppColors.textMuted),
+                      style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(context)),
                     ),
                   ],
                 ),
@@ -474,7 +492,7 @@ class AcademicWorkspaceScreen extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surfaceSecondary,
+        color: AppColors.adaptiveSurfaceSecondary(context),
         borderRadius: AppRadius.brMd,
         border: Border.all(color: AppColors.info.withValues(alpha: 0.3)),
       ),
@@ -488,11 +506,11 @@ class AcademicWorkspaceScreen extends ConsumerWidget {
               children: [
                 Text(
                   'Viewing Archived ${state.selectedPeriod?.name ?? "Semester"}',
-                  style: AppTypography.label.copyWith(color: AppColors.textPrimary),
+                  style: AppTypography.label.copyWith(color: AppColors.adaptiveTextPrimary(context)),
                 ),
                 Text(
                   'This semester is preserved in your academic history. Contents are historical.',
-                  style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+                  style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextSecondary(context)),
                 ),
               ],
             ),
@@ -543,10 +561,13 @@ class AcademicWorkspaceScreen extends ConsumerWidget {
           margin: const EdgeInsets.only(bottom: AppSpacing.xs),
           decoration: BoxDecoration(
             borderRadius: AppRadius.brMd,
-            border: AppBorders.allStandard,
+            border: Border.all(
+              color: AppColors.adaptiveBorder(ctx),
+              width: AppBorders.subtleWidth,
+            ),
           ),
           child: Material(
-            color: AppColors.surface,
+            color: AppColors.adaptiveSurface(ctx),
             borderRadius: AppRadius.brMd,
             clipBehavior: Clip.antiAlias,
             child: ListTile(
@@ -566,14 +587,17 @@ class AcademicWorkspaceScreen extends ConsumerWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceSecondary,
+                      color: AppColors.adaptiveSurfaceSecondary(ctx),
                       borderRadius: AppRadius.brSm,
-                      border: AppBorders.allStandard,
+                      border: Border.all(
+                        color: AppColors.adaptiveBorder(ctx),
+                        width: AppBorders.subtleWidth,
+                      ),
                     ),
                     child: Text(
                       subject.code!,
                       style: AppTypography.caption.copyWith(
-                        color: AppColors.textMuted,
+                        color: AppColors.adaptiveTextMuted(ctx),
                         fontSize: 11,
                       ),
                     ),
@@ -584,7 +608,7 @@ class AcademicWorkspaceScreen extends ConsumerWidget {
             subtitle: subject.description != null && subject.description!.isNotEmpty
                 ? Text(
                     subject.description!,
-                    style: AppTypography.caption.copyWith(color: AppColors.textMuted),
+                    style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(ctx)),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   )
@@ -593,22 +617,22 @@ class AcademicWorkspaceScreen extends ConsumerWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 IconButton(
-                  icon: const Icon(Icons.edit_outlined, size: 18, color: AppColors.textMuted),
+                  icon: Icon(Icons.edit_outlined, size: 18, color: AppColors.adaptiveTextMuted(ctx)),
                   tooltip: 'Rename Subject',
                   onPressed: () {
                     SubjectEditDialog.show(context: context, existingSubject: subject);
                   },
                 ),
                 IconButton(
-                  icon: const Icon(Icons.delete_outline, size: 18, color: AppColors.textMuted),
+                  icon: Icon(Icons.delete_outline, size: 18, color: AppColors.adaptiveTextMuted(ctx)),
                   tooltip: 'Archive Subject',
                   onPressed: () => _confirmRemoveSubject(context, ref, subject),
                 ),
                 ReorderableDragStartListener(
                   index: index,
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 4),
-                    child: Icon(Icons.drag_indicator, size: 20, color: AppColors.textMuted),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Icon(Icons.drag_indicator, size: 20, color: AppColors.adaptiveTextMuted(ctx)),
                   ),
                 ),
               ],
@@ -650,10 +674,13 @@ class AcademicWorkspaceScreen extends ConsumerWidget {
           margin: const EdgeInsets.only(bottom: AppSpacing.xs),
           decoration: BoxDecoration(
             borderRadius: AppRadius.brMd,
-            border: AppBorders.allStandard,
+            border: Border.all(
+              color: AppColors.adaptiveBorder(ctx),
+              width: AppBorders.subtleWidth,
+            ),
           ),
           child: Material(
-            color: AppColors.surface,
+            color: AppColors.adaptiveSurface(ctx),
             borderRadius: AppRadius.brMd,
             clipBehavior: Clip.antiAlias,
             child: ListTile(
@@ -663,7 +690,7 @@ class AcademicWorkspaceScreen extends ConsumerWidget {
                 width: 32,
                 height: 32,
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceSecondary,
+                  color: AppColors.adaptiveSurfaceSecondary(ctx),
                   borderRadius: AppRadius.brSm,
                 ),
                 child: const Icon(Icons.tag, size: 16, color: AppColors.primaryLight),
@@ -675,7 +702,7 @@ class AcademicWorkspaceScreen extends ConsumerWidget {
               subtitle: topic.description != null && topic.description!.isNotEmpty
                   ? Text(
                       topic.description!,
-                      style: AppTypography.caption.copyWith(color: AppColors.textMuted),
+                      style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(ctx)),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     )
@@ -684,14 +711,14 @@ class AcademicWorkspaceScreen extends ConsumerWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.edit_outlined, size: 18, color: AppColors.textMuted),
+                    icon: Icon(Icons.edit_outlined, size: 18, color: AppColors.adaptiveTextMuted(ctx)),
                     tooltip: 'Rename Topic',
                     onPressed: () {
                       PersonalTopicEditDialog.show(context: context, existingTopic: topic);
                     },
                   ),
                   IconButton(
-                    icon: const Icon(Icons.delete_outline, size: 18, color: AppColors.textMuted),
+                    icon: Icon(Icons.delete_outline, size: 18, color: AppColors.adaptiveTextMuted(ctx)),
                     tooltip: 'Remove Topic',
                     onPressed: () {
                       ref.read(academicWorkspaceProvider.notifier).removePersonalTopic(topic.id);
@@ -699,9 +726,9 @@ class AcademicWorkspaceScreen extends ConsumerWidget {
                   ),
                   ReorderableDragStartListener(
                     index: index,
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 4),
-                      child: Icon(Icons.drag_indicator, size: 20, color: AppColors.textMuted),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Icon(Icons.drag_indicator, size: 20, color: AppColors.adaptiveTextMuted(ctx)),
                     ),
                   ),
                 ],
@@ -717,16 +744,19 @@ class AcademicWorkspaceScreen extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.adaptiveSurface(context),
         borderRadius: AppRadius.card,
-        border: AppBorders.allStandard,
+        border: Border.all(
+          color: AppColors.adaptiveBorder(context),
+          width: AppBorders.subtleWidth,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              const Icon(Icons.history_edu_outlined, size: 18, color: AppColors.textSecondary),
+              Icon(Icons.history_edu_outlined, size: 18, color: AppColors.adaptiveTextSecondary(context)),
               AppSpacing.h8,
               Text('Academic History & Archive', style: AppTypography.label),
               const Spacer(),
@@ -739,7 +769,7 @@ class AcademicWorkspaceScreen extends ConsumerWidget {
           AppSpacing.v8,
           Text(
             'Access previous semesters and past subject records without losing your learning history.',
-            style: AppTypography.caption.copyWith(color: AppColors.textMuted),
+            style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(context)),
           ),
           AppSpacing.v12,
           AppSecondaryButton(
@@ -772,7 +802,7 @@ class AcademicWorkspaceScreen extends ConsumerWidget {
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.surfaceElevated,
+      backgroundColor: AppColors.adaptiveSurfaceElevated(context),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
@@ -788,7 +818,7 @@ class AcademicWorkspaceScreen extends ConsumerWidget {
                 AppSpacing.v4,
                 Text(
                   'Switch the active context to view current or archived semester subjects.',
-                  style: AppTypography.caption.copyWith(color: AppColors.textMuted),
+                  style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(ctx)),
                 ),
                 AppSpacing.v16,
                 Flexible(
@@ -805,13 +835,13 @@ class AcademicWorkspaceScreen extends ConsumerWidget {
                         decoration: BoxDecoration(
                           borderRadius: AppRadius.brMd,
                           border: Border.all(
-                            color: isSelected ? AppColors.primaryLight : AppColors.border,
+                            color: isSelected ? AppColors.primaryLight : AppColors.adaptiveBorder(c),
                           ),
                         ),
                         child: Material(
                           color: isSelected
                               ? AppColors.primarySubtle
-                              : AppColors.surfaceSecondary,
+                              : AppColors.adaptiveSurfaceSecondary(c),
                           borderRadius: AppRadius.brMd,
                           clipBehavior: Clip.antiAlias,
                           child: ListTile(
@@ -826,7 +856,7 @@ class AcademicWorkspaceScreen extends ConsumerWidget {
                             style: AppTypography.caption.copyWith(
                               color: isCurrentPeriod
                                   ? AppColors.primaryLight
-                                  : AppColors.textMuted,
+                                  : AppColors.adaptiveTextMuted(c),
                             ),
                           ),
                           trailing: isCurrentPeriod

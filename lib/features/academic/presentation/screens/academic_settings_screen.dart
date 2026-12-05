@@ -1,8 +1,11 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_vault/core/design/design_system.dart';
 import 'package:study_vault/features/academic/presentation/providers/academic_workspace_provider.dart';
+import 'package:study_vault/features/onboarding/domain/models/onboarding_models.dart';
+import 'package:study_vault/features/onboarding/presentation/widgets/study_preferences_card.dart';
 
 /// Settings screen for configuring institutional profile, degrees, and academic parameters.
 class AcademicSettingsScreen extends ConsumerStatefulWidget {
@@ -20,6 +23,11 @@ class _AcademicSettingsScreenState extends ConsumerState<AcademicSettingsScreen>
   late final TextEditingController _streamController;
   bool _isSaving = false;
   String? _successMessage;
+  late String _educationLevel;
+  late int _dailyStudyGoalMinutes;
+  late int _preferredFocusMinutes;
+  late String _preferredStudyWindow;
+  late bool _trackAttendance;
 
   @override
   void initState() {
@@ -34,6 +42,23 @@ class _AcademicSettingsScreenState extends ConsumerState<AcademicSettingsScreen>
         TextEditingController(text: profile?['branch'] as String? ?? '');
     _streamController =
         TextEditingController(text: profile?['stream'] as String? ?? '');
+    _educationLevel = (profile?['education_level'] as String?) ??
+        state.activeWorkspace?.purpose.id ??
+        'college';
+    _dailyStudyGoalMinutes =
+        (profile?['daily_study_goal_minutes'] as num?)?.toInt() ?? 120;
+    Map<String, dynamic> prefsMap = {};
+    final rawPrefs = profile?['study_preferences_json'] as String?;
+    if (rawPrefs != null && rawPrefs.isNotEmpty) {
+      try {
+        prefsMap = jsonDecode(rawPrefs) as Map<String, dynamic>;
+      } catch (_) {}
+    }
+    _preferredFocusMinutes =
+        (prefsMap['preferred_focus_minutes'] as num?)?.toInt() ?? 25;
+    _preferredStudyWindow =
+        prefsMap['preferred_study_window'] as String? ?? 'Evening';
+    _trackAttendance = prefsMap['track_attendance'] as bool? ?? true;
   }
 
   @override
@@ -57,6 +82,13 @@ class _AcademicSettingsScreenState extends ConsumerState<AcademicSettingsScreen>
       degree: _degreeController.text.trim(),
       branch: _branchController.text.trim(),
       stream: _streamController.text.trim(),
+      educationLevel: _educationLevel,
+      dailyStudyGoalMinutes: _dailyStudyGoalMinutes,
+      studyPreferencesJson: jsonEncode({
+        'preferred_focus_minutes': _preferredFocusMinutes,
+        'preferred_study_window': _preferredStudyWindow,
+        'track_attendance': _trackAttendance,
+      }),
     );
 
     if (mounted) {
@@ -74,11 +106,11 @@ class _AcademicSettingsScreenState extends ConsumerState<AcademicSettingsScreen>
     final state = ref.watch(academicWorkspaceProvider);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.adaptiveBackground(context),
       appBar: AppTopBar(
         title: 'Academic Settings',
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.textPrimary),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.adaptiveTextPrimary(context)),
           onPressed: () {
             if (context.canPop()) {
               context.pop();
@@ -97,9 +129,12 @@ class _AcademicSettingsScreenState extends ConsumerState<AcademicSettingsScreen>
             Container(
               padding: const EdgeInsets.all(AppSpacing.md),
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: AppColors.adaptiveSurface(context),
                 borderRadius: AppRadius.card,
-                border: AppBorders.allStandard,
+                border: Border.all(
+                  color: AppColors.adaptiveBorder(context),
+                  width: AppBorders.subtleWidth,
+                ),
               ),
               child: Row(
                 children: [
@@ -109,7 +144,10 @@ class _AcademicSettingsScreenState extends ConsumerState<AcademicSettingsScreen>
                     decoration: BoxDecoration(
                       color: AppColors.primarySubtle,
                       borderRadius: AppRadius.brMd,
-                      border: AppBorders.allStandard,
+                      border: Border.all(
+                        color: AppColors.adaptiveBorder(context),
+                        width: AppBorders.subtleWidth,
+                      ),
                     ),
                     child: const Icon(Icons.badge_outlined,
                         size: 20, color: AppColors.primaryLight),
@@ -122,7 +160,7 @@ class _AcademicSettingsScreenState extends ConsumerState<AcademicSettingsScreen>
                         Text('Academic Profile', style: AppTypography.title),
                         Text(
                           'Configure institutional details and current academic cycle.',
-                          style: AppTypography.caption.copyWith(color: AppColors.textMuted),
+                          style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(context)),
                         ),
                       ],
                     ),
@@ -137,9 +175,12 @@ class _AcademicSettingsScreenState extends ConsumerState<AcademicSettingsScreen>
             Container(
               padding: const EdgeInsets.all(AppSpacing.md),
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: AppColors.adaptiveSurface(context),
                 borderRadius: AppRadius.card,
-                border: AppBorders.allStandard,
+                border: Border.all(
+                  color: AppColors.adaptiveBorder(context),
+                  width: AppBorders.subtleWidth,
+                ),
               ),
               child: Row(
                 children: [
@@ -160,7 +201,7 @@ class _AcademicSettingsScreenState extends ConsumerState<AcademicSettingsScreen>
                         Text('Subjects & Curriculum', style: AppTypography.title.copyWith(fontSize: 16)),
                         Text(
                           '${state.subjects.length} active subjects configured',
-                          style: AppTypography.caption.copyWith(color: AppColors.textMuted),
+                          style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(context)),
                         ),
                       ],
                     ),
@@ -242,9 +283,12 @@ class _AcademicSettingsScreenState extends ConsumerState<AcademicSettingsScreen>
             Container(
               padding: const EdgeInsets.all(AppSpacing.md),
               decoration: BoxDecoration(
-                color: AppColors.surfaceSecondary,
+                color: AppColors.adaptiveSurfaceSecondary(context),
                 borderRadius: AppRadius.brMd,
-                border: AppBorders.allStandard,
+                border: Border.all(
+                  color: AppColors.adaptiveBorder(context),
+                  width: AppBorders.subtleWidth,
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -274,12 +318,58 @@ class _AcademicSettingsScreenState extends ConsumerState<AcademicSettingsScreen>
                   AppSpacing.v8,
                   Text(
                     'To advance to the next semester or view previous semesters, use the Academic Workspace switcher or history page.',
-                    style: AppTypography.caption.copyWith(color: AppColors.textMuted),
+                    style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(context)),
                   ),
                 ],
               ),
             ),
 
+            AppSpacing.v16,
+            AppCard.standard(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Education Level',
+                    style: AppTypography.title.copyWith(fontSize: 15),
+                  ),
+                  AppSpacing.v8,
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      OnboardingPurpose.school,
+                      OnboardingPurpose.college,
+                      OnboardingPurpose.university,
+                      OnboardingPurpose.other,
+                    ].map((level) {
+                      return ChoiceChip(
+                        label: Text(level.title),
+                        selected: _educationLevel == level.id,
+                        onSelected: (_) =>
+                            setState(() => _educationLevel = level.id),
+                      );
+                    }).toList(),
+                  ),
+                ],
+              ),
+            ),
+            AppSpacing.v16,
+            StudyPreferencesCard(
+              dailyStudyGoalMinutes: _dailyStudyGoalMinutes,
+              preferredStudyWindow: _preferredStudyWindow,
+              preferredFocusMinutes: _preferredFocusMinutes,
+              trackAttendance: _trackAttendance,
+              onDailyGoalChanged: (m) =>
+                  setState(() => _dailyStudyGoalMinutes = m),
+              onStudyWindowChanged: (w) =>
+                  setState(() => _preferredStudyWindow = w),
+              onFocusMinutesChanged: (f) =>
+                  setState(() => _preferredFocusMinutes = f),
+              onTrackAttendanceChanged: (v) =>
+                  setState(() => _trackAttendance = v),
+            ),
             AppSpacing.v24,
 
             AppButton.primary(

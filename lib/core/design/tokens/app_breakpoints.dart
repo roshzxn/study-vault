@@ -10,20 +10,20 @@ class AppBreakpoints {
   static const double tabletMax = 1024.0;
 
   static DeviceType getDeviceType(BuildContext context) {
-    final width = MediaQuery.of(context).size.width;
+    final width = MediaQuery.sizeOf(context).width;
     if (width < mobileMax) return DeviceType.mobile;
     if (width < tabletMax) return DeviceType.tablet;
     return DeviceType.desktop;
   }
 
   static bool isMobile(BuildContext context) =>
-      isMobileWidth(MediaQuery.of(context).size.width);
+      isMobileWidth(MediaQuery.sizeOf(context).width);
 
   static bool isTablet(BuildContext context) =>
-      isTabletWidth(MediaQuery.of(context).size.width);
+      isTabletWidth(MediaQuery.sizeOf(context).width);
 
   static bool isDesktop(BuildContext context) =>
-      isDesktopWidth(MediaQuery.of(context).size.width);
+      isDesktopWidth(MediaQuery.sizeOf(context).width);
 
   static bool isMobileWidth(double width) => width < mobileMax;
 

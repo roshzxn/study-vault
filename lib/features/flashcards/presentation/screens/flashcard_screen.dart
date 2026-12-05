@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,15 +10,22 @@ import 'package:study_vault/core/providers/ai_providers.dart';
 import 'package:study_vault/core/database/local_db_service.dart';
 import 'package:study_vault/core/services/spaced_repetition_service.dart';
 import 'package:study_vault/core/services/flashcard_export_service.dart';
+import 'package:study_vault/features/ai/presentation/widgets/ai_quick_setup_sheet.dart';
 
 class FlashcardScreen extends ConsumerStatefulWidget {
   final String topic;
+  final String? materialId;
+  final List<String>? materialIds;
+  final String? subjectId;
   final List<Map<String, String>>? initialCards;
   final bool persistProgress;
 
   const FlashcardScreen({
     super.key,
     required this.topic,
+    this.materialId,
+    this.materialIds,
+    this.subjectId,
     this.initialCards,
     this.persistProgress = true,
   });
@@ -34,6 +42,7 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
   int _reviewCount = 0;
   bool _isCompleted = false;
   bool _isLoading = true;
+  bool _needsAiSetup = false;
 
   late final AnimationController _flipController;
   late final Animation<double> _flipAnimation;
@@ -78,6 +87,12 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
   }
 
   Future<void> _fetchDynamicFlashcards() async {
+    if (mounted && (_needsAiSetup || !_isLoading)) {
+      setState(() {
+        _isLoading = true;
+        _needsAiSetup = false;
+      });
+    }
     try {
       final localCards = await LocalDbService.instance.getFlashcards(topic: widget.topic);
       if (localCards.isNotEmpty) {
@@ -95,8 +110,21 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
         return;
       }
 
-      final llm = ref.read(llmServiceProvider);
-      final cards = await llm.generateFlashcardDeck(topic: widget.topic);
+      final orchestrator = ref.read(aiOrchestratorProvider);
+      final generated = await orchestrator.generateFlashcards(
+        widget.topic,
+        materialId: widget.materialId,
+        materialIds: widget.materialIds,
+        isStrictGrounded: true,
+      );
+      final cards = generated
+          .map((f) => {
+                'front': f.front,
+                'back': f.back,
+                if (f.sourceReference != null)
+                  'source_reference': f.sourceReference!,
+              })
+          .toList();
       if (cards.isNotEmpty) {
         final now = DateTime.now().toIso8601String();
         User? user;
@@ -119,7 +147,9 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
             'last_reviewed': null,
           };
         }).toList();
-        await LocalDbService.instance.saveFlashcards(dbCards);
+        if (widget.persistProgress) {
+          await LocalDbService.instance.saveFlashcards(dbCards);
+        }
         if (mounted) {
           setState(() {
             _cards = dbCards.map((c) => {
@@ -138,25 +168,54 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _isLoading = false);
+        final msg = e.toString();
+        setState(() {
+          _needsAiSetup = msg.contains('NO_PROVIDER_CONFIGURED') ||
+              msg.contains('API key') ||
+              msg.contains('not configured');
+          _isLoading = false;
+        });
       }
     }
   }
 
+  final Map<String, ({int repetitions, double easeFactor, int intervalDays})> _sm2State = {};
+
   void _rateCard(FlashcardRating rating) {
     HapticFeedback.lightImpact();
+    final card = _cards.isNotEmpty && _currentIndex < _cards.length
+        ? _cards[_currentIndex]
+        : null;
+    final cardId = card?['id'];
+    final prev = cardId != null ? _sm2State[cardId] : null;
     final result = SpacedRepetitionService.calculateNextReview(
       rating: rating,
-      currentRepetitions: rating == FlashcardRating.hard ? 0 : 1,
+      currentRepetitions: prev?.repetitions ??
+          int.tryParse(card?['repetitions'] ?? '') ??
+          0,
+      currentEaseFactor: prev?.easeFactor ??
+          double.tryParse(card?['ease_factor'] ?? '') ??
+          2.5,
+      currentIntervalDays: prev?.intervalDays ??
+          int.tryParse(card?['interval_days'] ?? '') ??
+          0,
     );
 
     if (widget.persistProgress) {
-      if (_cards.isNotEmpty && _currentIndex < _cards.length) {
-        final card = _cards[_currentIndex];
-        final cardId = card['id'];
-        if (cardId != null && cardId.isNotEmpty) {
-          LocalDbService.instance.updateFlashcardMastery(cardId, result.masteryLevel);
-        }
+      if (cardId != null && cardId.isNotEmpty) {
+        _sm2State[cardId] = (
+          repetitions: result.repetitions,
+          easeFactor: result.easeFactor,
+          intervalDays: result.intervalDays,
+        );
+        LocalDbService.instance.updateFlashcardSm2(
+          id: cardId,
+          masteryLevel: result.masteryLevel,
+          intervalDays: result.intervalDays,
+          repetitions: result.repetitions,
+          easeFactor: result.easeFactor,
+          nextReviewDate: result.nextReviewDate,
+        );
       }
       LocalDbService.instance.recordStudyAction('flashcard_review');
     }
@@ -208,24 +267,35 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
       return Scaffold(
         appBar: AppBar(title: Text("Flashcards • $topicName")),
         body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.15),
-                  shape: BoxShape.circle,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withValues(alpha: 0.15),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.style_outlined, size: 36, color: AppColors.primary),
                 ),
-                child: const Icon(Icons.style_outlined, size: 36, color: AppColors.primary),
-              ),
-              const SizedBox(height: 20),
-              const Text("Generating Flashcard Deck...", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-              const SizedBox(height: 8),
-              Text("Google Gemini is distilling high-yield flashcards for '$topicName'", style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
-              const SizedBox(height: 24),
-              const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2)),
-            ],
+                const SizedBox(height: 20),
+                const Text(
+                  "Generating Flashcard Deck...",
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  "Google Gemini is distilling high-yield flashcards for '$topicName'",
+                  style: TextStyle(fontSize: 13, color: AppColors.adaptiveTextSecondary(context)),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 24),
+                const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2)),
+              ],
+            ),
           ),
         ),
       );
@@ -255,7 +325,7 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
                           value: _cards.isNotEmpty ? (_masteredCount / _cards.length) : 0.0,
                           strokeWidth: 8,
                           strokeCap: StrokeCap.round,
-                          backgroundColor: AppColors.cardBorder,
+                          backgroundColor: AppColors.adaptiveBorder(context),
                           valueColor: const AlwaysStoppedAnimation<Color>(AppColors.emerald),
                         ),
                       ),
@@ -273,13 +343,13 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
                 const SizedBox(height: 24),
                 Text(
                   "$scorePercent% Mastered",
-                  style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: AppColors.adaptiveTextPrimary(context)),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   "You mastered $_masteredCount of ${_cards.length} flashcards for '$topicName'.",
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppColors.textSecondary, fontSize: 14),
+                  style: TextStyle(color: AppColors.adaptiveTextSecondary(context), fontSize: 14),
                 ),
                 const SizedBox(height: 20),
                 Row(
@@ -355,18 +425,56 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
     }
 
     if (_cards.isEmpty) {
+      final hasMaterialScope = widget.materialId != null ||
+          (widget.materialIds?.isNotEmpty ?? false);
       return Scaffold(
         appBar: AppBar(title: Text("Flashcards • $topicName")),
         body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.style_outlined, size: 48, color: AppColors.textMuted),
-              const SizedBox(height: 16),
-              const Text("No flashcards found", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-              const SizedBox(height: 16),
-              ElevatedButton(onPressed: _fetchDynamicFlashcards, child: const Text("Retry")),
-            ],
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.style_outlined, size: 48, color: AppColors.adaptiveTextMuted(context)),
+                const SizedBox(height: 16),
+                Text(
+                  "No grounded flashcards available",
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                    color: AppColors.adaptiveTextPrimary(context),
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  _needsAiSetup
+                      ? "Configure Gemini, Claude, or Ollama on your LAN to generate grounded flashcards from your materials."
+                      : hasMaterialScope
+                          ? "I couldn't find enough indexed content in your selected study materials to build grounded flashcards. Ensure the document is indexed or upload relevant notes."
+                          : "Please select or upload study materials to generate grounded flashcards.",
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: AppColors.adaptiveTextSecondary(context),
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                if (_needsAiSetup)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: CupertinoButton.filled(
+                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                      onPressed: () async {
+                        final ok = await AiQuickSetupSheet.show(context);
+                        if (ok && mounted) _fetchDynamicFlashcards();
+                      },
+                      child: const Text('Configure AI Provider'),
+                    ),
+                  ),
+                ElevatedButton(onPressed: _fetchDynamicFlashcards, child: const Text("Retry")),
+              ],
+            ),
           ),
         ),
       );
@@ -410,7 +518,7 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
                   "Card ${_currentIndex + 1} of ${_cards.length}",
                   style: AppTypography.caption.tabular.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: AppColors.textSecondary,
+                    color: AppColors.adaptiveTextSecondary(context),
                   ),
                 ),
                 Row(
@@ -432,7 +540,7 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
               child: LinearProgressIndicator(
                 value: progress,
                 minHeight: 6,
-                backgroundColor: AppColors.cardBorder,
+                backgroundColor: AppColors.adaptiveBorder(context),
                 valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primary),
               ),
             ),
@@ -459,6 +567,7 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
                               transform: Matrix4.identity()..rotateY(math.pi),
                               alignment: Alignment.center,
                               child: _buildCardSide(
+                                context,
                                 title: 'ANSWER / DEFINITION',
                                 content: card['back'] ?? '',
                                 hint: 'Tap to see question • Swipe ← Hard | Easy →',
@@ -466,6 +575,7 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
                               ),
                             )
                           : _buildCardSide(
+                              context,
                               title: 'QUESTION / TERM',
                               content: card['front'] ?? '',
                               hint: 'Tap to reveal answer • Swipe ← Hard | Easy →',
@@ -555,15 +665,21 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
     );
   }
 
-  Widget _buildCardSide({
+  Widget _buildCardSide(
+    BuildContext context, {
     required String title,
     required String content,
     required String hint,
     required bool isAnswer,
   }) {
-    final gradientColors = isAnswer
-        ? const [Color(0xFF161F2E), Color(0xFF0F141C)]
-        : const [Color(0xFF1E212B), Color(0xFF141720)];
+    final isDark = AppColors.isDark(context);
+    final gradientColors = isDark
+        ? (isAnswer
+            ? const [Color(0xFF161F2E), Color(0xFF0F141C)]
+            : const [Color(0xFF1E212B), Color(0xFF141720)])
+        : (isAnswer
+            ? const [Color(0xFFF0FDFA), Color(0xFFFFFFFF)]
+            : const [Color(0xFFFFFFFF), Color(0xFFF5F6FA)]);
 
     return Container(
       width: double.infinity,
@@ -581,11 +697,11 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
               : AppColors.primaryLight.withValues(alpha: 0.4),
           width: 1.4,
         ),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
-            color: Color(0x40000000),
+            color: isDark ? const Color(0x40000000) : const Color(0x14000000),
             blurRadius: 18,
-            offset: Offset(0, 8),
+            offset: const Offset(0, 8),
           ),
         ],
       ),
@@ -604,7 +720,9 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
                 child: Text(
                   title,
                   style: TextStyle(
-                    color: isAnswer ? AppColors.fileImage : AppColors.primaryLight,
+                    color: isAnswer
+                        ? (isDark ? AppColors.fileImage : AppColors.primaryDark)
+                        : (isDark ? AppColors.primaryLight : AppColors.primary),
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
                     letterSpacing: 0.8,
@@ -643,7 +761,7 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
                     style: TextStyle(
                       fontSize: isAnswer ? 18 : 22,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
+                      color: AppColors.adaptiveTextPrimary(context),
                       height: 1.45,
                     ),
                   ),
@@ -654,13 +772,13 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
-              color: AppColors.surfaceElevated.withValues(alpha: 0.5),
+              color: AppColors.adaptiveSurfaceSecondary(context).withValues(alpha: isDark ? 0.5 : 0.7),
               borderRadius: AppRadius.chip,
             ),
             child: Text(
               hint,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.textMuted, fontSize: 11, fontWeight: FontWeight.w500),
+              style: TextStyle(color: AppColors.adaptiveTextMuted(context), fontSize: 11, fontWeight: FontWeight.w500),
             ),
           ),
         ],

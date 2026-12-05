@@ -99,9 +99,9 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                 width: 64,
                 height: 64,
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
+                  color: AppColors.adaptiveSurface(context),
                   borderRadius: AppRadius.brXl,
-                  border: AppBorders.allStandard,
+                  border: Border.all(color: AppColors.adaptiveBorder(context), width: AppBorders.subtleWidth),
                 ),
                 child: const Icon(
                   Icons.mark_email_read_outlined,
@@ -115,7 +115,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               'Check your email',
               textAlign: TextAlign.center,
               style: AppTypography.headline.copyWith(
-                color: AppColors.textPrimary,
+                color: AppColors.adaptiveTextPrimary(context),
               ),
             ),
             AppSpacing.v12,
@@ -123,7 +123,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               'We sent a verification link to:\n$_registeredEmail\n\nPlease confirm your email address to activate your account.',
               textAlign: TextAlign.center,
               style: AppTypography.body.copyWith(
-                color: AppColors.textSecondary,
+                color: AppColors.adaptiveTextSecondary(context),
                 height: 1.5,
               ),
             ),
@@ -281,7 +281,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                   Text(
                     'Already have an account? ',
                     style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.textSecondary,
+                      color: AppColors.adaptiveTextSecondary(context),
                     ),
                   ),
                   GestureDetector(

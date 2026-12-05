@@ -31,18 +31,21 @@ class InboxNotifier extends StateNotifier<InboxState> {
 
   /// Reloads materials residing in the Inbox awaiting organization.
   Future<void> loadInbox() async {
+    if (!mounted) return;
     state = state.copyWith(isLoading: true, clearError: true);
     try {
       final materials = await _repository.getInboxMaterials(
         userId: _currentUserId,
         workspaceId: _currentWorkspaceId,
       );
+      if (!mounted) return;
       state = state.copyWith(
         items: materials,
         isLoading: false,
       );
     } catch (e) {
       debugPrint('Error loading inbox materials: $e');
+      if (!mounted) return;
       state = state.copyWith(
         isLoading: false,
         errorMessage: 'Failed to load inbox items.',

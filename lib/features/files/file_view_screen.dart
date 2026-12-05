@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:go_router/go_router.dart';
 import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
-import '../../core/theme/app_colors.dart';
+import 'package:study_vault/core/design/tokens/app_colors.dart';
 import '../../core/providers/database_providers.dart';
 import '../../core/services/file_action_service.dart';
 import '../ai/presentation/providers/chat_provider.dart';
@@ -125,7 +125,7 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surfaceElevated,
+        backgroundColor: AppColors.adaptiveSurfaceElevated(ctx),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text('Delete Document?'),
         content: Text('Are you sure you want to delete "${file['name']}" from your vault?'),
@@ -171,7 +171,7 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surfaceElevated,
+        backgroundColor: AppColors.adaptiveSurfaceElevated(ctx),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text('Jump to Page', style: TextStyle(fontWeight: FontWeight.bold)),
         content: TextField(
@@ -234,7 +234,7 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
   void _showAiStudyDrawer(BuildContext context, String fileName) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.surfaceElevated,
+      backgroundColor: AppColors.adaptiveSurfaceElevated(context),
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (ctx) => SafeArea(
         child: Padding(
@@ -257,9 +257,9 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
                         child: const Icon(Icons.auto_awesome, color: Colors.white, size: 20),
                       ),
                       const SizedBox(width: 12),
-                      const Text(
+                      Text(
                         "AI Study Assistant",
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17, color: AppColors.textPrimary),
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17, color: AppColors.adaptiveTextPrimary(ctx)),
                       ),
                     ],
                   ),
@@ -269,10 +269,10 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
               const SizedBox(height: 6),
               Text(
                 "Active Document: $fileName (Page $_currentPageNumber of $_totalPageCount)",
-                style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 12, color: AppColors.adaptiveTextSecondary(ctx)),
               ),
               const SizedBox(height: 16),
-              const Divider(color: AppColors.border, height: 1),
+              Divider(color: AppColors.adaptiveBorder(ctx), height: 1),
               const SizedBox(height: 8),
 
               ListTile(
@@ -328,8 +328,12 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
                 trailing: const Icon(Icons.chevron_right, size: 20),
                 onTap: () {
                   Navigator.pop(ctx);
-                  ref.read(chatProvider.notifier).setMode('summarize');
-                  ref.read(chatProvider.notifier).sendMessage('Provide a structured summary of $fileName for exam preparation.');
+                  final notifier = ref.read(chatProvider.notifier);
+                  notifier.setMaterial(widget.id, fileName);
+                  notifier.setMode('summarize');
+                  notifier.sendMessage(
+                    'Provide a structured summary of "$fileName" strictly based on its uploaded content.',
+                  );
                   context.push('/ai');
                 },
               ),
@@ -630,23 +634,25 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
         ],
       ),
       body: fileAsync.when(
-        loading: () => const Center(
+        loading: () => Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              CircularProgressIndicator(),
-              SizedBox(height: 16),
-              Text("Opening Document...", style: TextStyle(color: AppColors.textSecondary)),
+              const CircularProgressIndicator(),
+              const SizedBox(height: 16),
+              Text("Opening Document...", style: TextStyle(color: AppColors.adaptiveTextSecondary(context))),
             ],
           ),
         ),
         error: (err, stack) => _buildFailureState(
+          context,
           title: 'PDF unavailable',
           message: 'Error loading document: $err',
         ),
         data: (file) {
           if (file == null) {
             return _buildFailureState(
+              context,
               title: 'PDF unavailable',
               message: 'The requested document record could not be found.',
             );
@@ -656,6 +662,7 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
 
           if (_pdfLoadError != null) {
             return _buildFailureState(
+              context,
               title: 'PDF unavailable',
               message: _pdfLoadError!,
             );
@@ -709,7 +716,7 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
               if (_isSearchOpen)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  color: AppColors.surfaceElevated,
+                  color: AppColors.adaptiveSurfaceElevated(context),
                   child: Row(
                     children: [
                       Expanded(
@@ -758,7 +765,7 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
               Expanded(
                 child: Stack(
                   children: [
-                    _buildDocumentContent(file),
+                    _buildDocumentContent(context, file),
                     if (_selectedPdfText != null && _selectedPdfText!.trim().isNotEmpty)
                       Positioned(
                         bottom: 16,
@@ -814,8 +821,8 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceElevated,
-                  border: const Border(top: BorderSide(color: AppColors.cardBorder)),
+                  color: AppColors.adaptiveSurfaceElevated(context),
+                  border: Border(top: BorderSide(color: AppColors.adaptiveBorder(context))),
                   boxShadow: [
                     BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 10, offset: const Offset(0, -2)),
                   ],
@@ -839,7 +846,7 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
                                 : null,
                           ),
                           Material(
-                            color: AppColors.surfaceVariant,
+                            color: AppColors.adaptiveSurfaceSecondary(context),
                             borderRadius: BorderRadius.circular(12),
                             child: InkWell(
                               onTap: _showJumpToPageDialog,
@@ -848,7 +855,7 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                                 decoration: BoxDecoration(
                                   borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: AppColors.cardBorder),
+                                  border: Border.all(color: AppColors.adaptiveBorder(context)),
                                 ),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
@@ -857,7 +864,7 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
                                     const SizedBox(width: 4),
                                     Text(
                                       "$_currentPageNumber/$_totalPageCount",
-                                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.adaptiveTextPrimary(context)),
                                     ),
                                   ],
                                 ),
@@ -924,7 +931,7 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
     );
   }
 
-  Widget _buildDocumentContent(Map<String, dynamic> file) {
+  Widget _buildDocumentContent(BuildContext context, Map<String, dynamic> file) {
     final fileName = file['name'] ?? 'Study Document.pdf';
     final storagePath = (file['storage_path'] ?? '') as String;
     final remoteUrl = (file['remote_url'] ?? '') as String;
@@ -939,10 +946,10 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 500),
             child: Card(
-              color: AppColors.surfaceElevated,
+              color: AppColors.adaptiveSurfaceElevated(context),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
-                side: const BorderSide(color: AppColors.cardBorder),
+                side: BorderSide(color: AppColors.adaptiveBorder(context)),
               ),
               child: Padding(
                 padding: const EdgeInsets.all(24.0),
@@ -960,7 +967,7 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
                     const SizedBox(height: 16),
                     Text(
                       fileName,
-                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.adaptiveTextPrimary(context)),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 8),
@@ -1030,6 +1037,7 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
               File(storagePath),
               fit: BoxFit.contain,
               errorBuilder: (context, error, stackTrace) => _buildFailureState(
+                context,
                 title: 'Image unavailable',
                 message: 'Could not render image file.',
               ),
@@ -1045,6 +1053,7 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
               storagePath,
               fit: BoxFit.contain,
               errorBuilder: (context, error, stackTrace) => _buildFailureState(
+                context,
                 title: 'Image unavailable',
                 message: 'Could not load network image.',
               ),
@@ -1071,10 +1080,10 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
         child: MarkdownBody(
           data: textToDisplay,
           styleSheet: MarkdownStyleSheet(
-            p: const TextStyle(fontSize: 15, height: 1.6, color: AppColors.textPrimary),
-            h1: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+            p: TextStyle(fontSize: 15, height: 1.6, color: AppColors.adaptiveTextPrimary(context)),
+            h1: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.adaptiveTextPrimary(context)),
             h2: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.primaryLight),
-            code: const TextStyle(backgroundColor: AppColors.surfaceVariant, color: AppColors.cyan),
+            code: TextStyle(backgroundColor: AppColors.adaptiveSurfaceSecondary(context), color: AppColors.cyan),
           ),
         ),
       );
@@ -1088,7 +1097,7 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
 
     // 2.5 Office Documents & Slides (Word, PPT, Excel, etc.)
     if (isOfficeDoc) {
-      return _buildOfficeDocumentView(file);
+      return _buildOfficeDocumentView(context, file);
     }
 
     final isPdf = fileType == 'PDF' || lowerPath.endsWith('.pdf') || lowerName.endsWith('.pdf');
@@ -1113,13 +1122,13 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
         future: ref.read(fileRepositoryProvider).getAuthenticatedUrl(storagePath),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(
+            return Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  CircularProgressIndicator(),
-                  SizedBox(height: 16),
-                  Text("Retrieving secure document...", style: TextStyle(color: AppColors.textSecondary)),
+                  const CircularProgressIndicator(),
+                  const SizedBox(height: 16),
+                  Text("Retrieving secure document...", style: TextStyle(color: AppColors.adaptiveTextSecondary(context))),
                 ],
               ),
             );
@@ -1129,6 +1138,7 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
             return _buildPdfViewerWidget(isNetwork: true, source: signedUrl);
           }
           return _buildFailureState(
+            context,
             title: 'PDF unavailable',
             message: 'Could not retrieve document from cloud storage.',
           );
@@ -1138,12 +1148,13 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
 
     // 6. File not found or inaccessible state
     return _buildFailureState(
+      context,
       title: 'Document unavailable',
       message: 'The material file is missing or inaccessible on your device storage.',
     );
   }
 
-  Widget _buildOfficeDocumentView(Map<String, dynamic> file) {
+  Widget _buildOfficeDocumentView(BuildContext context, Map<String, dynamic> file) {
     final fileName = file['name'] ?? 'Office Document';
     final storagePath = (file['storage_path'] ?? '') as String;
     final cloudUrl = (file['remote_url'] ?? '') as String;
@@ -1166,10 +1177,10 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 520),
           child: Card(
-            color: AppColors.surfaceElevated,
+            color: AppColors.adaptiveSurfaceElevated(context),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
-              side: const BorderSide(color: AppColors.cardBorder),
+              side: BorderSide(color: AppColors.adaptiveBorder(context)),
             ),
             child: Padding(
               padding: const EdgeInsets.all(28.0),
@@ -1187,7 +1198,7 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
                   const SizedBox(height: 18),
                   Text(
                     fileName,
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.adaptiveTextPrimary(context)),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 8),
@@ -1316,7 +1327,8 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
     }
   }
 
-  Widget _buildFailureState({
+  Widget _buildFailureState(
+    BuildContext context, {
     required String title,
     required String message,
   }) {
@@ -1337,13 +1349,13 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
             const SizedBox(height: 20),
             Text(
               title,
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.adaptiveTextPrimary(context)),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 10),
             Text(
               message,
-              style: const TextStyle(fontSize: 14, color: AppColors.textSecondary, height: 1.4),
+              style: TextStyle(fontSize: 14, color: AppColors.adaptiveTextSecondary(context), height: 1.4),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 28),

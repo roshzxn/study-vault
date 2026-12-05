@@ -1,5 +1,7 @@
+import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
 import 'package:study_vault/features/academic/presentation/providers/academic_workspace_provider.dart';
 import 'package:study_vault/features/auth/presentation/providers/auth_provider.dart';
 import '../../data/repositories/vault_repository.dart';
@@ -50,7 +52,9 @@ class VaultNotifier extends StateNotifier<VaultState> {
 
     try {
       await _repository.ensureInitialized(userId: userId, workspaceId: workspaceId);
+      if (!mounted) return;
       final labels = await _repository.getLabels(userId: userId, workspaceId: workspaceId);
+      if (!mounted) return;
       state = state.copyWith(labels: labels);
       await loadData();
     } catch (e) {
@@ -66,6 +70,7 @@ class VaultNotifier extends StateNotifier<VaultState> {
 
   /// Reloads materials and folders according to active tab, filter, and sort.
   Future<void> loadData() async {
+    if (!mounted) return;
     final userId = _currentUserId;
     final workspaceId = _currentWorkspaceId;
 
@@ -332,6 +337,78 @@ class VaultNotifier extends StateNotifier<VaultState> {
       folderId: folderId,
     );
     await loadData();
+  }
+
+  Future<void> copyMaterial(
+    String id, {
+    String? targetFolderId,
+    String? targetSubjectId,
+  }) async {
+    final source = await _repository.getMaterialById(id);
+    if (source == null) return;
+
+    String? copiedPath = source.filePath;
+    if (copiedPath != null && copiedPath.isNotEmpty) {
+      try {
+        final srcFile = File(copiedPath);
+        if (await srcFile.exists()) {
+          final ext = p.extension(copiedPath);
+          final base = p.basenameWithoutExtension(copiedPath);
+          final dir = p.dirname(copiedPath);
+          final dest = p.join(dir, '${base}_copy_${DateTime.now().millisecondsSinceEpoch}$ext');
+          await srcFile.copy(dest);
+          copiedPath = dest;
+        }
+      } catch (e) {
+        debugPrint('VaultNotifier.copyMaterial file copy warning: $e');
+      }
+    }
+
+    await _repository.createMaterial(
+      userId: source.userId,
+      title: '${source.title} (Copy)',
+      type: source.type,
+      workspaceId: source.workspaceId,
+      academicPeriodId: source.academicPeriodId,
+      subjectId: targetSubjectId ?? source.subjectId,
+      folderId: targetFolderId ?? source.folderId,
+      description: source.description,
+      originalFileName: source.originalFileName,
+      content: source.content,
+      filePath: copiedPath,
+      storagePath: source.storagePath,
+      mimeType: source.mimeType,
+      fileSize: source.fileSize,
+      remoteUrl: source.remoteUrl,
+      labelIds: source.labels.map((l) => l.id).toList(),
+      isFavorite: false,
+      isInbox: source.isInbox,
+      source: source.source ?? 'Copied',
+      importStatus: source.importStatus,
+      contentHash: source.contentHash,
+    );
+    await loadData();
+  }
+
+  Future<int> bulkCopy({
+    String? targetFolderId,
+    String? targetSubjectId,
+  }) async {
+    final ids = state.selectedMaterialIds.toList();
+    if (ids.isEmpty) return 0;
+
+    int count = 0;
+    for (final id in ids) {
+      await copyMaterial(
+        id,
+        targetFolderId: targetFolderId,
+        targetSubjectId: targetSubjectId,
+      );
+      count++;
+    }
+    clearSelection();
+    await loadData();
+    return count;
   }
 
   Future<void> archiveMaterial(String id) async {

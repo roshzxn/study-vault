@@ -67,38 +67,48 @@ class _VaultSearchBarState extends State<VaultSearchBar> {
 
   @override
   Widget build(BuildContext context) {
+    final surfaceColor = AppColors.adaptiveSurface(context);
+    final borderColor = AppColors.adaptiveBorder(context);
+    final textPrimary = AppColors.adaptiveTextPrimary(context);
+    final textSecondary = AppColors.adaptiveTextSecondary(context);
+    final textMuted = AppColors.adaptiveTextMuted(context);
+    final accentColor = AppColors.isDark(context) ? AppColors.primaryLight : AppColors.primary;
+
     final searchInput = Container(
       height: 44,
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: surfaceColor,
         borderRadius: AppRadius.button,
-        border: AppBorders.allStandard,
+        border: Border.all(color: borderColor),
       ),
       child: TextField(
         controller: _controller,
         onChanged: _onChanged,
         style: AppTypography.body.copyWith(
-          color: AppColors.textPrimary,
+          color: textPrimary,
           fontSize: 14,
         ),
         decoration: InputDecoration(
           hintText: widget.hintText,
           hintStyle: AppTypography.body.copyWith(
-            color: AppColors.textMuted,
+            color: textMuted,
             fontSize: 14,
           ),
-          prefixIcon: const Icon(
+          prefixIcon: Icon(
             Icons.search_rounded,
             size: 20,
-            color: AppColors.textMuted,
+            color: textMuted,
           ),
           suffixIcon: _controller.text.isNotEmpty
               ? IconButton(
-                  icon: const Icon(Icons.close_rounded, size: 18, color: AppColors.textMuted),
+                  icon: Icon(Icons.close_rounded, size: 18, color: textMuted),
                   onPressed: _clear,
                 )
               : null,
           border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
+          filled: false,
           contentPadding: const EdgeInsets.symmetric(vertical: 12),
         ),
       ),
@@ -125,19 +135,19 @@ class _VaultSearchBarState extends State<VaultSearchBar> {
               decoration: BoxDecoration(
                 color: widget.activeFilterCount > 0
                     ? AppColors.primary.withValues(alpha: 0.15)
-                    : AppColors.surface,
+                    : surfaceColor,
                 borderRadius: AppRadius.button,
                 border: widget.activeFilterCount > 0
-                    ? Border.all(color: AppColors.primaryLight, width: 1.5)
-                    : AppBorders.allStandard,
+                    ? Border.all(color: accentColor, width: 1.5)
+                    : Border.all(color: borderColor),
               ),
               child: IconButton(
                 icon: Icon(
                   Icons.filter_list_rounded,
                   size: 20,
                   color: widget.activeFilterCount > 0
-                      ? AppColors.primaryLight
-                      : AppColors.textSecondary,
+                      ? accentColor
+                      : textSecondary,
                 ),
                 onPressed: widget.onOpenFilters,
                 tooltip: 'Filter materials',
@@ -176,15 +186,15 @@ class _VaultSearchBarState extends State<VaultSearchBar> {
           height: 44,
           width: 44,
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: surfaceColor,
             borderRadius: AppRadius.button,
-            border: AppBorders.allStandard,
+            border: Border.all(color: borderColor),
           ),
           child: IconButton(
-            icon: const Icon(
+            icon: Icon(
               Icons.swap_vert_rounded,
               size: 20,
-              color: AppColors.textSecondary,
+              color: textSecondary,
             ),
             onPressed: widget.onOpenSort,
             tooltip: 'Sort materials',

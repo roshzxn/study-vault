@@ -8,11 +8,13 @@ class BulkActionBar extends StatelessWidget {
   final VoidCallback onSelectAll;
   final VoidCallback onClearSelection;
   final VoidCallback onMove;
+  final VoidCallback? onCopy;
   final VoidCallback onLabel;
   final VoidCallback onArchive;
   final VoidCallback onDelete;
   final VoidCallback? onShare;
   final VoidCallback? onCreatePack;
+  final VoidCallback? onAskAi;
 
   const BulkActionBar({
     super.key,
@@ -21,11 +23,13 @@ class BulkActionBar extends StatelessWidget {
     required this.onSelectAll,
     required this.onClearSelection,
     required this.onMove,
+    this.onCopy,
     required this.onLabel,
     required this.onArchive,
     required this.onDelete,
     this.onShare,
     this.onCreatePack,
+    this.onAskAi,
   });
 
   @override
@@ -34,12 +38,12 @@ class BulkActionBar extends StatelessWidget {
       margin: const EdgeInsets.all(AppSpacing.md),
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.adaptiveSurface(context),
         borderRadius: AppRadius.card,
-        border: AppBorders.allStandard,
+        border: Border.all(color: AppColors.adaptiveBorder(context)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.3),
+            color: Colors.black.withValues(alpha: 0.24),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -48,14 +52,14 @@ class BulkActionBar extends StatelessWidget {
       child: Row(
         children: [
           IconButton(
-            icon: const Icon(Icons.close_rounded, size: 20, color: AppColors.textSecondary),
+            icon: Icon(Icons.close_rounded, size: 20, color: AppColors.adaptiveTextSecondary(context)),
             onPressed: onClearSelection,
             tooltip: 'Clear selection',
           ),
           Text(
             '$selectedCount selected',
             style: AppTypography.subtitle.copyWith(
-              color: AppColors.textPrimary,
+              color: AppColors.adaptiveTextPrimary(context),
               fontWeight: FontWeight.bold,
               fontSize: 14,
             ),
@@ -78,6 +82,12 @@ class BulkActionBar extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (onAskAi != null)
+                    IconButton(
+                      icon: const Icon(Icons.auto_awesome_rounded, color: AppColors.studyModeAccent, size: 20),
+                      onPressed: onAskAi,
+                      tooltip: 'Study selected with AI',
+                    ),
                   if (onShare != null)
                     IconButton(
                       icon: const Icon(Icons.share_outlined, color: AppColors.primaryLight, size: 20),
@@ -91,17 +101,23 @@ class BulkActionBar extends StatelessWidget {
                       tooltip: 'Create Study Pack',
                     ),
                   IconButton(
-                    icon: const Icon(Icons.drive_file_move_outlined, color: AppColors.textPrimary, size: 20),
+                    icon: Icon(Icons.drive_file_move_outlined, color: AppColors.adaptiveTextPrimary(context), size: 20),
                     onPressed: onMove,
                     tooltip: 'Move selected',
                   ),
+                  if (onCopy != null)
+                    IconButton(
+                      icon: Icon(Icons.copy_all_outlined, color: AppColors.adaptiveTextPrimary(context), size: 20),
+                      onPressed: onCopy,
+                      tooltip: 'Copy selected',
+                    ),
                   IconButton(
-                    icon: const Icon(Icons.label_outline_rounded, color: AppColors.textPrimary, size: 20),
+                    icon: Icon(Icons.label_outline_rounded, color: AppColors.adaptiveTextPrimary(context), size: 20),
                     onPressed: onLabel,
                     tooltip: 'Add labels',
                   ),
                   IconButton(
-                    icon: const Icon(Icons.archive_outlined, color: AppColors.textPrimary, size: 20),
+                    icon: Icon(Icons.archive_outlined, color: AppColors.adaptiveTextPrimary(context), size: 20),
                     onPressed: onArchive,
                     tooltip: 'Archive selected',
                   ),

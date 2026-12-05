@@ -42,7 +42,7 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen> with Sing
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.adaptiveSurface(ctx),
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
         title: const Text('Leave Study Group?'),
         content: const Text(
@@ -72,7 +72,7 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen> with Sing
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.adaptiveSurface(ctx),
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
         title: const Text('Delete Study Group?'),
         content: const Text(
@@ -104,12 +104,12 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen> with Sing
     final resourcesAsync = ref.watch(groupResourcesProvider(widget.group.id));
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.adaptiveBackground(context),
       appBar: AppBar(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.adaptiveSurface(context),
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.textPrimary),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.adaptiveTextPrimary(context)),
           onPressed: () {
             if (context.canPop()) {
               context.pop();
@@ -120,7 +120,10 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen> with Sing
         ),
         title: Text(
           widget.group.name,
-          style: AppTypography.subtitle.copyWith(fontWeight: FontWeight.bold),
+          style: AppTypography.subtitle.copyWith(
+            fontWeight: FontWeight.bold,
+            color: AppColors.adaptiveTextPrimary(context),
+          ),
         ),
         actions: [
           if (_isOwner)
@@ -165,7 +168,7 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen> with Sing
           controller: _tabController,
           indicatorColor: AppColors.primaryLight,
           labelColor: AppColors.primaryLight,
-          unselectedLabelColor: AppColors.textMuted,
+          unselectedLabelColor: AppColors.adaptiveTextMuted(context),
           labelStyle: AppTypography.subtitle.copyWith(fontWeight: FontWeight.w600),
           tabs: const [
             Tab(text: 'Materials Feed'),
@@ -180,9 +183,14 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen> with Sing
             Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
-              decoration: const BoxDecoration(
-                color: AppColors.surfaceSecondary,
-                border: Border(bottom: AppBorders.subtle),
+              decoration: BoxDecoration(
+                color: AppColors.adaptiveSurfaceSecondary(context),
+                border: Border(
+                  bottom: BorderSide(
+                    color: AppColors.adaptiveSeparator(context),
+                    width: AppBorders.subtleWidth,
+                  ),
+                ),
               ),
               child: Row(
                 children: [
@@ -193,14 +201,20 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen> with Sing
                         if (widget.group.description?.isNotEmpty == true)
                           Text(
                             widget.group.description!,
-                            style: AppTypography.body.copyWith(fontSize: 13, color: AppColors.textSecondary),
+                            style: AppTypography.body.copyWith(
+                              fontSize: 13,
+                              color: AppColors.adaptiveTextSecondary(context),
+                            ),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
                         const SizedBox(height: 2),
                         Text(
                           'Created by ${widget.group.displayOwner} • ${widget.group.memberCount} members',
-                          style: AppTypography.caption.copyWith(color: AppColors.textMuted, fontSize: 11),
+                          style: AppTypography.caption.copyWith(
+                            color: AppColors.adaptiveTextMuted(context),
+                            fontSize: 11,
+                          ),
                         ),
                       ],
                     ),
@@ -252,17 +266,23 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen> with Sing
                         itemBuilder: (ctx, index) {
                           final res = resources[index];
                           return Card(
-                            color: AppColors.surface,
+                            color: AppColors.adaptiveSurface(ctx),
                             shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
                             child: ListTile(
                               leading: const CircleAvatar(
                                 backgroundColor: Color(0x1A3B82F6),
                                 child: Icon(Icons.description_outlined, color: AppColors.primaryLight),
                               ),
-                              title: Text(res.resourceTitle, style: AppTypography.body.copyWith(fontWeight: FontWeight.bold)),
+                              title: Text(
+                                res.resourceTitle,
+                                style: AppTypography.body.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.adaptiveTextPrimary(ctx),
+                                ),
+                              ),
                               subtitle: Text(
                                 'Shared by ${res.displaySharer} • ${res.relativeCreatedTime}',
-                                style: AppTypography.caption.copyWith(color: AppColors.textMuted),
+                                style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(ctx)),
                               ),
                               trailing: res.canSaveCopy
                                   ? IconButton(
@@ -312,20 +332,32 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen> with Sing
                             ),
                             title: Row(
                               children: [
-                                Text(m.displayName, style: AppTypography.body.copyWith(fontWeight: FontWeight.bold)),
+                                Text(
+                                  m.displayName,
+                                  style: AppTypography.body.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.adaptiveTextPrimary(ctx),
+                                  ),
+                                ),
                                 if (isMe) ...[
                                   const SizedBox(width: 6),
-                                  const Text('(You)', style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
+                                  Text(
+                                    '(You)',
+                                    style: TextStyle(fontSize: 11, color: AppColors.adaptiveTextMuted(ctx)),
+                                  ),
                                 ],
                               ],
                             ),
-                            subtitle: Text(m.displayUsername, style: AppTypography.caption.copyWith(color: AppColors.textMuted)),
+                            subtitle: Text(
+                              m.displayUsername,
+                              style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(ctx)),
+                            ),
                             trailing: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                               decoration: BoxDecoration(
                                 color: m.role == GroupRole.owner
                                     ? AppColors.primaryLight.withValues(alpha: 0.15)
-                                    : AppColors.surfaceSecondary,
+                                    : AppColors.adaptiveSurfaceSecondary(ctx),
                                 borderRadius: AppRadius.chip,
                               ),
                               child: Text(
@@ -333,7 +365,9 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen> with Sing
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
-                                  color: m.role == GroupRole.owner ? AppColors.primaryLight : AppColors.textSecondary,
+                                  color: m.role == GroupRole.owner
+                                      ? AppColors.primaryLight
+                                      : AppColors.adaptiveTextSecondary(ctx),
                                 ),
                               ),
                             ),

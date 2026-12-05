@@ -52,7 +52,7 @@ class _AppPasswordFieldState extends State<AppPasswordField> {
           icon: Icon(
             _obscureText ? AppIcons.eye : AppIcons.eyeOff,
             size: AppIcons.md,
-            color: AppColors.textMuted,
+            color: AppColors.adaptiveTextMuted(context),
           ),
           tooltip: _obscureText ? 'Show password' : 'Hide password',
           onPressed: () {

@@ -61,6 +61,11 @@ class _AppPressableState extends State<AppPressable> {
       child: widget.child,
     );
 
+    final defaultBorder = Border.all(
+      color: AppColors.adaptiveBorder(context),
+      width: AppBorders.subtleWidth,
+    );
+
     Widget interactiveContent;
     if (isInteractive) {
       interactiveContent = Material(
@@ -92,9 +97,9 @@ class _AppPressableState extends State<AppPressable> {
           highlightColor: widget.highlightColor ?? AppColors.primary.withValues(alpha: 0.05),
           child: Ink(
             decoration: BoxDecoration(
-              color: widget.backgroundColor ?? AppColors.surface,
+              color: widget.backgroundColor ?? AppColors.adaptiveSurface(context),
               borderRadius: effectiveRadius,
-              border: widget.border ?? AppBorders.allStandard,
+              border: widget.border ?? defaultBorder,
             ),
             child: body,
           ),
@@ -104,9 +109,9 @@ class _AppPressableState extends State<AppPressable> {
       interactiveContent = Container(
         padding: widget.padding,
         decoration: BoxDecoration(
-          color: widget.backgroundColor ?? AppColors.surface,
+          color: widget.backgroundColor ?? AppColors.adaptiveSurface(context),
           borderRadius: effectiveRadius,
-          border: widget.border ?? AppBorders.allStandard,
+          border: widget.border ?? defaultBorder,
         ),
         child: widget.child,
       );

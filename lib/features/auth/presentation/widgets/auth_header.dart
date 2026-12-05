@@ -20,46 +20,40 @@ class AuthHeader extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (showLogo) ...[
-          ClipRRect(
-            borderRadius: AppRadius.brLg,
-            child: Image.asset(
-              'assets/images/logo.png',
-              width: 52,
-              height: 52,
-              fit: BoxFit.contain,
-              errorBuilder: (_, _, _) => Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: AppRadius.brLg,
-                  border: AppBorders.allStandard,
-                ),
-                child: const Center(
+          Container(
+            width: 64,
+            height: 64,
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF5F6FA),
+              borderRadius: AppRadius.brLg,
+              border: Border.all(
+                color: AppColors.adaptiveBorder(context),
+                width: 0.75,
+              ),
+            ),
+            child: ClipRRect(
+              borderRadius: AppRadius.brMd,
+              child: Image.asset(
+                'assets/images/logo.png',
+                fit: BoxFit.contain,
+                errorBuilder: (_, _, _) => const Center(
                   child: Icon(
-                    Icons.auto_stories_rounded,
+                    AppIcons.subjectsActive,
                     size: 26,
-                    color: AppColors.primaryLight,
+                    color: AppColors.primary,
                   ),
                 ),
               ),
             ),
           ),
           AppSpacing.v16,
-          Text(
-            'Study Vault',
-            style: AppTypography.label.copyWith(
-              letterSpacing: 0.5,
-              color: AppColors.textMuted,
-            ),
-          ),
-          AppSpacing.v12,
         ],
         Text(
           title,
           textAlign: TextAlign.center,
           style: AppTypography.headline.copyWith(
-            color: AppColors.textPrimary,
+            color: AppColors.adaptiveTextPrimary(context),
           ),
         ),
         AppSpacing.v8,
@@ -67,7 +61,7 @@ class AuthHeader extends StatelessWidget {
           subtitle,
           textAlign: TextAlign.center,
           style: AppTypography.bodySmall.copyWith(
-            color: AppColors.textSecondary,
+            color: AppColors.adaptiveTextSecondary(context),
           ),
         ),
       ],

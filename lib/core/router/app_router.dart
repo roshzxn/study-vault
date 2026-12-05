@@ -7,11 +7,12 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../features/onboarding/presentation/screens/onboarding_screen.dart';
 import '../../features/dashboard/presentation/screens/dashboard_screen.dart';
 import '../../features/dashboard/presentation/screens/subject_detail_screen.dart';
-import '../../features/dashboard/presentation/screens/inbox_screen.dart';
+import '../../features/inbox/presentation/screens/inbox_screen.dart';
 import '../../features/dashboard/presentation/screens/shared_screen.dart';
+import '../../core/design/tokens/tokens.dart';
 import '../../core/design/widgets/app_scaffold.dart';
+import '../../core/design/widgets/app_bottom_navigation.dart';
 import '../../core/design/widgets/add_material_sheet.dart';
-import '../../features/home/add_screen.dart';
 import '../../features/search/search_screen.dart';
 import '../../features/ai/ai_screen.dart';
 import '../../features/profile/profile_screen.dart';
@@ -38,6 +39,13 @@ import '../../features/exam/presentation/screens/exam_setup_screen.dart';
 import '../../features/exam/presentation/screens/exam_plan_screen.dart';
 import '../../features/study/presentation/screens/study_topic_screen.dart';
 import '../../features/study/presentation/screens/study_tutor_screen.dart';
+import '../../features/study/presentation/screens/study_tools_screen.dart';
+import '../../features/planner/presentation/screens/planner_hub_screen.dart';
+import '../../features/planner/presentation/screens/reminders_screen.dart';
+import '../../features/planner/presentation/screens/timetable_import_screen.dart';
+import '../../features/planner/domain/models/exam_goal_item.dart';
+import '../../features/calendar/presentation/screens/calendar_screen.dart';
+import '../../features/tasks/presentation/screens/tasks_screen.dart';
 import '../../features/quiz/presentation/screens/quiz_player_screen.dart';
 import '../../features/flashcards/presentation/screens/flashcard_screen.dart';
 import '../../features/scan/presentation/screens/scan_screen.dart';
@@ -131,6 +139,33 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(path: '/library', builder: (context, state) => const VaultScreen()),
           GoRoute(path: '/vault', redirect: (_, _) => '/library'),
           GoRoute(path: '/folders', redirect: (_, _) => '/library'),
+          GoRoute(path: '/tools', builder: (context, state) => const StudyToolsScreen()),
+          GoRoute(
+            path: '/planner',
+            builder: (context, state) {
+              final tab = int.tryParse(state.uri.queryParameters['tab'] ?? '') ?? 0;
+              final openAdd = state.uri.queryParameters['action'] == 'add';
+              final subjectId = state.uri.queryParameters['subjectId'];
+              return PlannerHubScreen(
+                initialTab: tab,
+                openCreate: openAdd,
+                initialSubjectId: subjectId,
+              );
+            },
+          ),
+          GoRoute(
+            path: '/calendar',
+            builder: (context, state) => CalendarScreen(
+              openCreateOnLoad: state.uri.queryParameters['action'] == 'add',
+            ),
+          ),
+          GoRoute(
+            path: '/tasks',
+            builder: (context, state) => TasksScreen(
+              openCreateOnLoad: state.uri.queryParameters['action'] == 'add',
+              initialSubjectId: state.uri.queryParameters['subjectId'],
+            ),
+          ),
           GoRoute(path: '/inbox', builder: (context, state) => const InboxScreen()),
           GoRoute(path: '/shared', builder: (context, state) => const SharedScreen()),
           GoRoute(path: '/profile', builder: (context, state) => const ProfileScreen()),
@@ -155,7 +190,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               );
             },
           ),
-          GoRoute(path: '/ai/settings', builder: (context, state) => const AiSettingsScreen()),
         ],
       ),
       GoRoute(
@@ -193,7 +227,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(path: '/import', builder: (context, state) => const ImportScreen()),
-      GoRoute(path: '/add', builder: (context, state) => const AddScreen()),
+      GoRoute(path: '/add', redirect: (_, _) => '/library'),
       GoRoute(path: '/scan', builder: (context, state) => const ScanScreen()),
       GoRoute(path: '/scan/review', builder: (context, state) => const OCRReviewScreen()),
       GoRoute(path: '/folder/:id', builder: (context, state) => FolderDetailsScreen(id: state.pathParameters['id']!)),
@@ -224,6 +258,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         },
       ),
       GoRoute(path: '/settings', builder: (context, state) => const AccountSettingsScreen()),
+      GoRoute(path: '/ai/settings', builder: (context, state) => const AiSettingsScreen()),
       GoRoute(path: '/settings/storage-sync', builder: (context, state) => const StorageSyncScreen()),
       GoRoute(path: '/profile/storage', builder: (context, state) => const StorageManagementScreen()),
       GoRoute(path: '/classrooms', builder: (context, state) => const ClassroomListScreen()),
@@ -248,10 +283,45 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       
       // Exam, Study & Flashcards (specific nested topic routes first)
       GoRoute(path: '/exam/setup', builder: (context, state) => const ExamSetupScreen()),
-      GoRoute(path: '/exam/plan', builder: (context, state) => const ExamPlanScreen()),
+      GoRoute(
+        path: '/exam/plan',
+        builder: (context, state) => ExamPlanScreen(
+          exam: state.extra is ExamGoalItem ? state.extra as ExamGoalItem : null,
+        ),
+      ),
+      GoRoute(
+        path: '/reminders',
+        builder: (context, state) => const RemindersScreen(),
+      ),
+      GoRoute(
+        path: '/timetables/import',
+        builder: (context, state) => const TimetableImportScreen(),
+      ),
       GoRoute(path: '/study/learn/:topic', builder: (context, state) => StudyTutorScreen(topic: Uri.decodeComponent(state.pathParameters['topic']!))),
-      GoRoute(path: '/study/quiz/:topic', builder: (context, state) => QuizPlayerScreen(topic: Uri.decodeComponent(state.pathParameters['topic']!))),
-      GoRoute(path: '/study/flashcards/:topic', builder: (context, state) => FlashcardScreen(topic: Uri.decodeComponent(state.pathParameters['topic']!))),
+      GoRoute(
+        path: '/study/quiz/:topic',
+        builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>?;
+          return QuizPlayerScreen(
+            topic: Uri.decodeComponent(state.pathParameters['topic']!),
+            materialId: extra?['materialId'] as String?,
+            materialIds: (extra?['materialIds'] as List?)?.cast<String>(),
+            subjectId: extra?['subjectId'] as String?,
+          );
+        },
+      ),
+      GoRoute(
+        path: '/study/flashcards/:topic',
+        builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>?;
+          return FlashcardScreen(
+            topic: Uri.decodeComponent(state.pathParameters['topic']!),
+            materialId: extra?['materialId'] as String?,
+            materialIds: (extra?['materialIds'] as List?)?.cast<String>(),
+            subjectId: extra?['subjectId'] as String?,
+          );
+        },
+      ),
       GoRoute(path: '/study/:topic', builder: (context, state) => StudyTopicScreen(topic: Uri.decodeComponent(state.pathParameters['topic']!))),
     ],
   );
@@ -261,42 +331,89 @@ class MainNavigationShell extends StatelessWidget {
   final Widget child;
   const MainNavigationShell({super.key, required this.child});
 
-  int? _calculateSelectedIndex(BuildContext context) {
+  int? _calculateSelectedIndex(BuildContext context, bool isMobile) {
     final String location = GoRouterState.of(context).matchedLocation;
-    // AIScreen and SearchScreen have dedicated full-viewport layouts; hide bottom nav bar to prevent overlap
-    if (location.startsWith('/ai')) return null;
     if (location.startsWith('/search')) return null;
+
+    if (isMobile) {
+      if (location.startsWith('/home') ||
+          location.startsWith('/profile') ||
+          location.startsWith('/privacy') ||
+          location.startsWith('/settings')) {
+        return 0;
+      }
+      if (location.startsWith('/planner')) return 1;
+      if (location.startsWith('/calendar')) return 3;
+      if (location.startsWith('/tasks')) return 4;
+      return 0;
+    }
+
+    // Tablet & Desktop 8-destination Rail / Sidebar
     if (location.startsWith('/home')) return 0;
+    if (location.startsWith('/planner')) return 1;
+    if (location.startsWith('/calendar')) return 2;
+    if (location.startsWith('/tasks')) return 3;
     if (location.startsWith('/library') ||
         location.startsWith('/vault') ||
         location.startsWith('/folders') ||
         location.startsWith('/inbox')) {
-      return 1;
+      return 4;
     }
-    if (location.startsWith('/shared')) return 3;
+    if (location.startsWith('/ai')) return 5;
+    if (location.startsWith('/tools')) return 6;
     if (location.startsWith('/profile') ||
         location.startsWith('/privacy') ||
         location.startsWith('/settings')) {
-      return 4;
+      return 7;
     }
     return 0;
   }
 
-  void _onNavigationChanged(BuildContext context, int index) {
+  void _onNavigationChanged(BuildContext context, int index, bool isMobile) {
+    if (isMobile) {
+      switch (index) {
+        case 0:
+          context.go('/home');
+          break;
+        case 1:
+          context.go('/planner');
+          break;
+        case 2:
+          AddMaterialSheet.show(context);
+          break;
+        case 3:
+          context.go('/calendar');
+          break;
+        case 4:
+          context.go('/tasks');
+          break;
+      }
+      return;
+    }
+
     switch (index) {
       case 0:
         context.go('/home');
         break;
       case 1:
-        context.go('/library');
+        context.go('/planner');
         break;
       case 2:
-        AddMaterialSheet.show(context);
+        context.go('/calendar');
         break;
       case 3:
-        context.go('/shared');
+        context.go('/tasks');
         break;
       case 4:
+        context.go('/library');
+        break;
+      case 5:
+        context.go('/ai');
+        break;
+      case 6:
+        context.go('/tools');
+        break;
+      case 7:
         context.go('/profile');
         break;
     }
@@ -304,12 +421,19 @@ class MainNavigationShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final selectedIndex = _calculateSelectedIndex(context);
+    final isMobile = AppBreakpoints.isMobile(context);
+    final selectedIndex = _calculateSelectedIndex(context, isMobile);
+    final items = isMobile
+        ? AppNavigationItem.primaryMobileItems
+        : AppNavigationItem.primaryDesktopItems;
 
     return AppScaffold(
       body: child,
+      navigationItems: items,
       navigationIndex: selectedIndex,
-      onNavigationChanged: selectedIndex != null ? (index) => _onNavigationChanged(context, index) : null,
+      onNavigationChanged: selectedIndex != null
+          ? (index) => _onNavigationChanged(context, index, isMobile)
+          : null,
       onAddTap: () => AddMaterialSheet.show(context),
       onAiTap: () => context.go('/ai'),
     );

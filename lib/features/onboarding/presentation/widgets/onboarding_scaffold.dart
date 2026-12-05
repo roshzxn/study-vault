@@ -25,7 +25,7 @@ class OnboardingScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.adaptiveBackground(context),
       body: SafeArea(
         child: Column(
           children: [
@@ -67,8 +67,13 @@ class OnboardingScaffold extends StatelessWidget {
         horizontal: AppSpacing.md,
         vertical: AppSpacing.sm,
       ),
-      decoration: const BoxDecoration(
-        border: Border(bottom: AppBorders.standard),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(
+            color: AppColors.adaptiveBorder(context),
+            width: AppBorders.subtleWidth,
+          ),
+        ),
       ),
       child: Row(
         children: [
@@ -78,34 +83,37 @@ class OnboardingScaffold extends StatelessWidget {
               icon: AppIcons.back,
               tooltip: 'Go back',
               onPressed: onBack,
-            )
-          else
-            const SizedBox(width: AppDimensions.minTouchTarget),
-
-          const Spacer(),
+            ),
 
           // Step indicators: 01 Purpose • 02 Setup • 03 Subjects • 04 Done
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _buildStepPill(OnboardingStep.purpose, '01 Purpose'),
-              _buildStepDivider(),
-              _buildStepPill(OnboardingStep.setup, '02 Setup'),
-              _buildStepDivider(),
-              _buildStepPill(OnboardingStep.subjects, '03 Subjects'),
-              _buildStepDivider(),
-              _buildStepPill(OnboardingStep.complete, '04 Done'),
-            ],
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _buildStepPill(context, OnboardingStep.purpose, '01 Purpose'),
+                    _buildStepDivider(context),
+                    _buildStepPill(context, OnboardingStep.setup, '02 Setup'),
+                    _buildStepDivider(context),
+                    _buildStepPill(context, OnboardingStep.subjects, '03 Subjects'),
+                    _buildStepDivider(context),
+                    _buildStepPill(context, OnboardingStep.complete, '04 Done'),
+                  ],
+                ),
+              ),
+            ),
           ),
 
-          const Spacer(),
-          const SizedBox(width: AppDimensions.minTouchTarget),
+          if (onBack != null) const SizedBox(width: AppDimensions.minTouchTarget),
         ],
       ),
     );
   }
 
-  Widget _buildStepPill(OnboardingStep step, String label) {
+  Widget _buildStepPill(BuildContext context, OnboardingStep step, String label) {
     final isActive = currentStep == step;
     final isPassed = currentStep.stepNumber > step.stepNumber;
 
@@ -115,10 +123,10 @@ class OnboardingScaffold extends StatelessWidget {
       color = AppColors.primaryLight;
       weight = FontWeight.w600;
     } else if (isPassed) {
-      color = AppColors.textSecondary;
+      color = AppColors.adaptiveTextSecondary(context);
       weight = FontWeight.w500;
     } else {
-      color = AppColors.textMuted;
+      color = AppColors.adaptiveTextMuted(context);
       weight = FontWeight.w400;
     }
 
@@ -132,13 +140,13 @@ class OnboardingScaffold extends StatelessWidget {
     );
   }
 
-  Widget _buildStepDivider() {
+  Widget _buildStepDivider(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 6),
       child: Text(
         '/',
         style: AppTypography.caption.copyWith(
-          color: AppColors.border,
+          color: AppColors.adaptiveBorder(context),
           fontSize: 10,
         ),
       ),

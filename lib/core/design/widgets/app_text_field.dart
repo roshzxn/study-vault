@@ -55,7 +55,9 @@ class AppTextField extends StatelessWidget {
         if (label != null) ...[
           Text(
             label!,
-            style: AppTypography.label,
+            style: AppTypography.label.copyWith(
+              color: AppColors.adaptiveTextSecondary(context),
+            ),
           ),
           AppSpacing.v8,
         ],
@@ -74,7 +76,9 @@ class AppTextField extends StatelessWidget {
           readOnly: readOnly,
           maxLines: isPassword ? 1 : maxLines,
           style: AppTypography.body.copyWith(
-            color: enabled ? AppColors.textPrimary : AppColors.textMuted,
+            color: enabled
+                ? AppColors.adaptiveTextPrimary(context)
+                : AppColors.adaptiveTextMuted(context),
           ),
           cursorColor: AppColors.primaryLight,
           decoration: InputDecoration(
@@ -84,18 +88,24 @@ class AppTextField extends StatelessWidget {
             prefixIcon: prefixIcon,
             suffixIcon: suffixIcon,
             filled: true,
-            fillColor: AppColors.surface,
+            fillColor: AppColors.adaptiveSurface(context),
             contentPadding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.md,
               vertical: 14,
             ),
             border: OutlineInputBorder(
               borderRadius: AppRadius.field,
-              borderSide: AppBorders.standard,
+              borderSide: BorderSide(
+                color: AppColors.adaptiveBorder(context),
+                width: AppBorders.subtleWidth,
+              ),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: AppRadius.field,
-              borderSide: AppBorders.standard,
+              borderSide: BorderSide(
+                color: AppColors.adaptiveBorder(context),
+                width: AppBorders.subtleWidth,
+              ),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: AppRadius.field,
@@ -111,9 +121,12 @@ class AppTextField extends StatelessWidget {
             ),
             disabledBorder: OutlineInputBorder(
               borderRadius: AppRadius.field,
-              borderSide: AppBorders.subtle,
+              borderSide: BorderSide(
+                color: AppColors.adaptiveSeparator(context),
+                width: AppBorders.subtleWidth,
+              ),
             ),
-            hintStyle: AppTypography.body.copyWith(color: AppColors.textMuted),
+            hintStyle: AppTypography.body.copyWith(color: AppColors.adaptiveTextMuted(context)),
             errorStyle: AppTypography.error,
             helperStyle: AppTypography.caption,
           ),

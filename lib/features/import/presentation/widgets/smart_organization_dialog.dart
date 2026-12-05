@@ -98,7 +98,7 @@ class _SmartOrganizationDialogState extends State<SmartOrganizationDialog> {
   Widget build(BuildContext context) {
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      backgroundColor: AppColors.surface,
+      backgroundColor: AppColors.adaptiveSurface(context),
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: SingleChildScrollView(
@@ -118,17 +118,24 @@ class _SmartOrganizationDialogState extends State<SmartOrganizationDialog> {
                     child: const Icon(Icons.auto_awesome, color: AppColors.primaryLight, size: 20),
                   ),
                   const SizedBox(width: 10),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           'AI Organization Suggestion',
-                          style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.adaptiveTextPrimary(context),
+                          ),
                         ),
                         Text(
                           'Review suggested organization before applying',
-                          style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.adaptiveTextSecondary(context),
+                          ),
                         ),
                       ],
                     ),
@@ -137,7 +144,7 @@ class _SmartOrganizationDialogState extends State<SmartOrganizationDialog> {
               ),
 
               const SizedBox(height: 12),
-              const Divider(height: 1, color: AppColors.border),
+              Divider(height: 1, color: AppColors.adaptiveBorder(context)),
               const SizedBox(height: 14),
 
               // Original file notice
@@ -145,12 +152,12 @@ class _SmartOrganizationDialogState extends State<SmartOrganizationDialog> {
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceVariant,
+                  color: AppColors.adaptiveSurfaceSecondary(context),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   'Imported File: ${widget.originalFileName}',
-                  style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  style: TextStyle(fontSize: 12, color: AppColors.adaptiveTextSecondary(context)),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -158,9 +165,13 @@ class _SmartOrganizationDialogState extends State<SmartOrganizationDialog> {
               const SizedBox(height: 14),
 
               // Title Field / Suggestion
-              const Text(
+              Text(
                 'Suggested Title',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.textSecondary),
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.adaptiveTextSecondary(context),
+                ),
               ),
               const SizedBox(height: 4),
               if (_isEditing)
@@ -174,15 +185,23 @@ class _SmartOrganizationDialogState extends State<SmartOrganizationDialog> {
               else
                 Text(
                   _titleController.text,
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.adaptiveTextPrimary(context),
+                  ),
                 ),
 
               const SizedBox(height: 12),
 
               // Subject Suggestion
-              const Text(
+              Text(
                 'Subject',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.textSecondary),
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.adaptiveTextSecondary(context),
+                ),
               ),
               const SizedBox(height: 4),
               Text(
@@ -192,9 +211,13 @@ class _SmartOrganizationDialogState extends State<SmartOrganizationDialog> {
 
               if (_selectedFolder != null && _selectedFolder!.isNotEmpty) ...[
                 const SizedBox(height: 12),
-                const Text(
+                Text(
                   'Suggested Folder',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.textSecondary),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.adaptiveTextSecondary(context),
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Row(
@@ -203,7 +226,11 @@ class _SmartOrganizationDialogState extends State<SmartOrganizationDialog> {
                     const SizedBox(width: 6),
                     Text(
                       _selectedFolder!,
-                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.adaptiveTextPrimary(context),
+                      ),
                     ),
                   ],
                 ),
@@ -212,9 +239,13 @@ class _SmartOrganizationDialogState extends State<SmartOrganizationDialog> {
               const SizedBox(height: 12),
 
               // Suggested Labels
-              const Text(
+              Text(
                 'Suggested Labels',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.textSecondary),
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.adaptiveTextSecondary(context),
+                ),
               ),
               const SizedBox(height: 6),
               Wrap(
@@ -222,9 +253,12 @@ class _SmartOrganizationDialogState extends State<SmartOrganizationDialog> {
                 runSpacing: 6,
                 children: _selectedLabels.map((l) {
                   return Chip(
-                    label: Text(l, style: const TextStyle(fontSize: 12, color: AppColors.textPrimary)),
-                    backgroundColor: AppColors.surfaceElevated,
-                    side: const BorderSide(color: AppColors.cardBorder),
+                    label: Text(
+                      l,
+                      style: TextStyle(fontSize: 12, color: AppColors.adaptiveTextPrimary(context)),
+                    ),
+                    backgroundColor: AppColors.adaptiveSurfaceElevated(context),
+                    side: BorderSide(color: AppColors.adaptiveBorder(context)),
                     deleteIcon: _isEditing ? const Icon(Icons.close, size: 14) : null,
                     onDeleted: _isEditing
                         ? () {
@@ -254,7 +288,11 @@ class _SmartOrganizationDialogState extends State<SmartOrganizationDialog> {
                       Expanded(
                         child: Text(
                           widget.suggestion.rationale,
-                          style: const TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.3),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.adaptiveTextSecondary(context),
+                            height: 1.3,
+                          ),
                         ),
                       ),
                     ],
@@ -270,7 +308,10 @@ class _SmartOrganizationDialogState extends State<SmartOrganizationDialog> {
                 children: [
                   TextButton(
                     onPressed: _handleReject,
-                    child: const Text('Keep Original', style: TextStyle(color: AppColors.textSecondary)),
+                    child: Text(
+                      'Keep Original',
+                      style: TextStyle(color: AppColors.adaptiveTextSecondary(context)),
+                    ),
                   ),
                   const SizedBox(width: 8),
                   OutlinedButton(

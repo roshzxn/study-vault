@@ -44,8 +44,11 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('"${item.title}" moved to library.'),
-            backgroundColor: AppColors.surface,
+            content: Text(
+              '"${item.title}" moved to library.',
+              style: TextStyle(color: AppColors.adaptiveTextPrimary(context)),
+            ),
+            backgroundColor: AppColors.adaptiveSurface(context),
           ),
         );
       }
@@ -74,8 +77,11 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('$count materials organized and moved to library.'),
-            backgroundColor: AppColors.surface,
+            content: Text(
+              '$count materials organized and moved to library.',
+              style: TextStyle(color: AppColors.adaptiveTextPrimary(context)),
+            ),
+            backgroundColor: AppColors.adaptiveSurface(context),
           ),
         );
       }
@@ -98,12 +104,12 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.adaptiveSurface(ctx),
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
         title: Text('Delete Material?', style: AppTypography.title),
         content: Text(
           'Are you sure you want to permanently delete "${item.title}"?',
-          style: AppTypography.body.copyWith(color: AppColors.textSecondary),
+          style: AppTypography.body.copyWith(color: AppColors.adaptiveTextSecondary(ctx)),
         ),
         actions: [
           TextButton(
@@ -132,12 +138,12 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.adaptiveSurface(ctx),
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
         title: Text('Delete $count Materials?', style: AppTypography.title),
         content: Text(
           'Are you sure you want to delete $count selected items from your inbox?',
-          style: AppTypography.body.copyWith(color: AppColors.textSecondary),
+          style: AppTypography.body.copyWith(color: AppColors.adaptiveTextSecondary(ctx)),
         ),
         actions: [
           TextButton(
@@ -164,12 +170,12 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
     final notifier = ref.read(inboxProvider.notifier);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.adaptiveBackground(context),
       appBar: AppBar(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.adaptiveSurface(context),
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.textPrimary),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.adaptiveTextPrimary(context)),
           onPressed: () {
             if (state.isBulkMode) {
               notifier.clearSelection();
@@ -185,20 +191,20 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                 '${state.selectedCount} selected',
                 style: AppTypography.subtitle.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
+                  color: AppColors.adaptiveTextPrimary(context),
                 ),
               )
             : Text(
                 'Inbox',
                 style: AppTypography.subtitle.copyWith(
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
+                  color: AppColors.adaptiveTextPrimary(context),
                 ),
               ),
         actions: [
           if (state.hasItems && !state.isBulkMode)
             IconButton(
-              icon: const Icon(Icons.checklist_rounded, color: AppColors.textSecondary),
+              icon: Icon(Icons.checklist_rounded, color: AppColors.adaptiveTextSecondary(context)),
               tooltip: 'Select Multiple',
               onPressed: () => notifier.toggleBulkMode(),
             ),
@@ -262,7 +268,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                                     'Needs organization',
                                     style: AppTypography.caption.copyWith(
                                       fontWeight: FontWeight.w600,
-                                      color: AppColors.textSecondary,
+                                      color: AppColors.adaptiveTextSecondary(context),
                                     ),
                                   ),
                                   Container(
@@ -311,7 +317,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                           left: AppSpacing.md,
                           right: AppSpacing.md,
                           bottom: MediaQuery.of(context).padding.bottom + 84.0,
-                          child: _buildBulkActionBar(state),
+                          child: _buildBulkActionBar(context, state),
                         ),
                     ],
                   ),
@@ -342,10 +348,10 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
         child: Container(
           padding: const EdgeInsets.all(AppSpacing.md),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: AppColors.adaptiveSurface(context),
             borderRadius: AppRadius.card,
             border: Border.all(
-              color: isSelected ? AppColors.primaryLight : AppColors.border,
+              color: isSelected ? AppColors.primaryLight : AppColors.adaptiveBorder(context),
               width: isSelected ? 1.5 : 1.0,
             ),
           ),
@@ -377,7 +383,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                       item.title,
                       style: AppTypography.body.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
+                        color: AppColors.adaptiveTextPrimary(context),
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -392,27 +398,27 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        const Text(' • ', style: TextStyle(color: AppColors.textTertiary)),
+                        Text(' • ', style: TextStyle(color: AppColors.adaptiveTextMuted(context))),
                         Text(
                           item.relativeUpdatedTime == 'Just now'
                               ? 'Received today'
                               : 'Received ${item.relativeUpdatedTime}',
-                          style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+                          style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextSecondary(context)),
                         ),
                         if (item.source != null) ...[
-                          const Text(' • ', style: TextStyle(color: AppColors.textTertiary)),
+                          Text(' • ', style: TextStyle(color: AppColors.adaptiveTextMuted(context))),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                             decoration: BoxDecoration(
-                              color: AppColors.background,
+                              color: AppColors.adaptiveBackground(context),
                               borderRadius: BorderRadius.circular(4),
-                              border: Border.all(color: AppColors.border),
+                              border: Border.all(color: AppColors.adaptiveBorder(context)),
                             ),
                             child: Text(
                               item.source!,
                               style: AppTypography.caption.copyWith(
                                 fontSize: 10,
-                                color: AppColors.textSecondary,
+                                color: AppColors.adaptiveTextSecondary(context),
                               ),
                             ),
                           ),
@@ -434,8 +440,8 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                   child: const Text('Organize', style: TextStyle(fontSize: 12)),
                 ),
                 PopupMenuButton<String>(
-                  icon: const Icon(Icons.more_vert_rounded, size: 20, color: AppColors.textSecondary),
-                  color: AppColors.surface,
+                  icon: Icon(Icons.more_vert_rounded, size: 20, color: AppColors.adaptiveTextSecondary(context)),
+                  color: AppColors.adaptiveSurface(context),
                   shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
                   onSelected: (action) {
                     switch (action) {
@@ -521,11 +527,11 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
     );
   }
 
-  Widget _buildBulkActionBar(InboxState state) {
+  Widget _buildBulkActionBar(BuildContext context, InboxState state) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.adaptiveSurface(context),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -534,7 +540,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
             offset: const Offset(0, 4),
           ),
         ],
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.adaptiveBorder(context)),
       ),
       child: Row(
         children: [

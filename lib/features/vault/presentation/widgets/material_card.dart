@@ -17,6 +17,7 @@ class MaterialCard extends StatelessWidget {
   final VoidCallback? onToggleFavorite;
   final VoidCallback? onRename;
   final VoidCallback? onMove;
+  final VoidCallback? onCopy;
   final VoidCallback? onEditLabels;
   final VoidCallback? onArchive;
   final VoidCallback? onRestore;
@@ -36,6 +37,7 @@ class MaterialCard extends StatelessWidget {
     this.onToggleFavorite,
     this.onRename,
     this.onMove,
+    this.onCopy,
     this.onEditLabels,
     this.onArchive,
     this.onRestore,
@@ -55,17 +57,10 @@ class MaterialCard extends StatelessWidget {
       borderRadius: AppRadius.card,
       backgroundColor: isSelected
           ? AppColors.primary.withValues(alpha: 0.08)
-          : AppColors.surface,
+          : AppColors.adaptiveSurface(context),
       border: isSelected
           ? Border.all(color: AppColors.primary, width: 1.5)
-          : AppBorders.allStandard,
-      shadows: const [
-        BoxShadow(
-          color: Color(0x26000000),
-          blurRadius: 4,
-          offset: Offset(0, 2),
-        ),
-      ],
+          : Border.all(color: AppColors.adaptiveBorder(context)),
       padding: const EdgeInsets.all(AppSpacing.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -109,7 +104,7 @@ class MaterialCard extends StatelessWidget {
                           Text(
                             material.formattedFileSize,
                             style: AppTypography.caption.copyWith(
-                              color: AppColors.textSecondary,
+                              color: AppColors.adaptiveTextSecondary(context),
                               fontWeight: FontWeight.w600,
                               fontSize: 11,
                             ),
@@ -120,9 +115,9 @@ class MaterialCard extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                           decoration: BoxDecoration(
-                            color: AppColors.surfaceSecondary,
+                            color: AppColors.adaptiveSurfaceSecondary(context),
                             borderRadius: BorderRadius.circular(4),
-                            border: Border.all(color: AppColors.border),
+                            border: Border.all(color: AppColors.adaptiveBorder(context)),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -134,7 +129,7 @@ class MaterialCard extends StatelessWidget {
                                 size: 10,
                                 color: material.source?.startsWith('Shared') == true
                                     ? AppColors.emerald
-                                    : AppColors.textSecondary,
+                                    : AppColors.adaptiveTextSecondary(context),
                               ),
                               const SizedBox(width: 3),
                               Text(
@@ -144,7 +139,7 @@ class MaterialCard extends StatelessWidget {
                                   fontWeight: FontWeight.w600,
                                   color: material.source?.startsWith('Shared') == true
                                       ? AppColors.emerald
-                                      : AppColors.textSecondary,
+                                      : AppColors.adaptiveTextSecondary(context),
                                 ),
                               ),
                             ],
@@ -168,27 +163,42 @@ class MaterialCard extends StatelessWidget {
                   IconButton(
                     icon: Icon(
                       material.isFavorite ? Icons.star_rounded : Icons.star_outline_rounded,
-                      color: material.isFavorite ? const Color(0xFFFBBF24) : AppColors.textMuted,
-                      size: 20,
+                      color: material.isFavorite ? const Color(0xFFFBBF24) : AppColors.adaptiveTextMuted(context),
+                      size: 18,
                     ),
                     onPressed: onToggleFavorite,
+                    style: IconButton.styleFrom(
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      minimumSize: const Size(28, 28),
+                      padding: EdgeInsets.zero,
+                    ),
+                    constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                    padding: EdgeInsets.zero,
                     visualDensity: VisualDensity.compact,
-                    splashRadius: 18,
+                    splashRadius: 16,
                     tooltip: material.isFavorite ? 'Remove from favorites' : 'Add to favorites',
                   ),
 
                   // Context Menu replaced with responsive Action Sheet
                   IconButton(
-                    icon: const Icon(Icons.more_vert_rounded, size: 18, color: AppColors.textSecondary),
+                    icon: Icon(Icons.more_vert_rounded, size: 18, color: AppColors.adaptiveTextSecondary(context)),
                     tooltip: 'Material actions',
+                    style: IconButton.styleFrom(
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      minimumSize: const Size(28, 28),
+                      padding: EdgeInsets.zero,
+                    ),
+                    constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                    padding: EdgeInsets.zero,
                     visualDensity: VisualDensity.compact,
-                    splashRadius: 18,
+                    splashRadius: 16,
                     onPressed: () {
                       MaterialActionSheet.show(
                         context: context,
                         material: material,
                         onRename: onRename,
                         onMove: onMove,
+                        onCopy: onCopy,
                         onEditLabels: onEditLabels,
                         onToggleFavorite: onToggleFavorite,
                         onArchive: onArchive,
@@ -228,7 +238,7 @@ class MaterialCard extends StatelessWidget {
                         material.title,
                         style: AppTypography.subtitle.copyWith(
                           fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
+                          color: AppColors.adaptiveTextPrimary(context),
                         ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -238,7 +248,7 @@ class MaterialCard extends StatelessWidget {
                       Text(
                         '${material.type.label}${material.formattedFileSize.isNotEmpty ? ' · ${material.formattedFileSize}' : ''}${material.locationSubtitle.isNotEmpty ? ' · ${material.locationSubtitle}' : ''}',
                         style: AppTypography.caption.copyWith(
-                          color: AppColors.textSecondary,
+                          color: AppColors.adaptiveTextSecondary(context),
                           fontSize: 12,
                         ),
                         maxLines: 1,
@@ -278,19 +288,82 @@ class MaterialCard extends StatelessWidget {
 
             const Spacer(),
 
-            // Footer: Relative updated timestamp
+            // Footer: Relative updated timestamp + AI indexing status chip
             Padding(
               padding: const EdgeInsets.only(top: AppSpacing.xs),
-              child: Text(
-                'Updated ${material.relativeUpdatedTime}',
-                style: AppTypography.caption.tabular.copyWith(
-                  color: AppColors.textMuted,
-                  fontSize: 11,
-                ),
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 6,
+                runSpacing: 4,
+                children: [
+                  Text(
+                    'Updated ${material.relativeUpdatedTime}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.caption.tabular.copyWith(
+                      color: AppColors.adaptiveTextMuted(context),
+                      fontSize: 11,
+                    ),
+                  ),
+                  _buildIndexingBadge(context),
+                ],
               ),
             ),
           ],
         ),
+    );
+  }
+
+  Widget _buildIndexingBadge(BuildContext context) {
+    final status = (material.indexingStatus ?? '').toUpperCase();
+    final Color color;
+    final String label;
+    final IconData icon;
+
+    if (status == 'INDEXED') {
+      color = AppColors.studyModeAccent;
+      label = 'AI Ready';
+      icon = Icons.verified_outlined;
+    } else if (status == 'INDEXING') {
+      color = AppColors.info;
+      label = 'Indexing';
+      icon = Icons.sync_rounded;
+    } else if (status == 'FAILED') {
+      color = AppColors.destructive;
+      label = 'Index Error';
+      icon = Icons.error_outline_rounded;
+    } else {
+      color = AppColors.adaptiveTextMuted(context);
+      label = 'Pending AI';
+      icon = Icons.schedule_rounded;
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(5),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 11, color: color),
+          const SizedBox(width: 3),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                color: color,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

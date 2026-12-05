@@ -1,16 +1,24 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:study_vault/core/ai/ai_models.dart';
 import 'package:study_vault/core/database/local_db_service.dart';
-import 'package:study_vault/core/theme/app_colors.dart';
+import 'package:study_vault/core/design/tokens/tokens.dart';
+import 'package:study_vault/core/design/widgets/widgets.dart';
+import 'package:study_vault/features/planner/domain/models/exam_goal_item.dart';
+import 'package:study_vault/features/planner/presentation/providers/planner_providers.dart';
 
+/// Persisted Exam Countdown & Day-by-Day Study Plan screen.
 class ExamPlanScreen extends ConsumerStatefulWidget {
+  final ExamGoalItem? exam;
   final List<Map<String, dynamic>>? initialDays;
   final String? initialExamTitle;
   final String? initialSubject;
 
   const ExamPlanScreen({
     super.key,
+    this.exam,
     this.initialDays,
     this.initialExamTitle,
     this.initialSubject,
@@ -21,427 +29,398 @@ class ExamPlanScreen extends ConsumerStatefulWidget {
 }
 
 class _ExamPlanScreenState extends ConsumerState<ExamPlanScreen> {
-  final List<Map<String, dynamic>> _days = [];
-  String _examTitle = 'Exam Prep Plan';
-  String _subject = 'General';
+  ExamGoalItem? _exam;
+  StudyPlan? _plan;
   bool _isLoading = true;
 
   @override
   void initState() {
     super.initState();
-    if (widget.initialDays != null) {
-      _days.addAll(widget.initialDays!);
-      _examTitle = widget.initialExamTitle ?? 'Exam Prep Plan';
-      _subject = widget.initialSubject ?? 'General';
-      _isLoading = false;
-    } else {
-      _loadPlanFromDb();
-    }
+    _load();
   }
 
-  Future<void> _loadPlanFromDb() async {
+  Future<void> _load() async {
+    if (!_isLoading && mounted) {
+      setState(() => _isLoading = true);
+    }
     try {
-      final goals = await LocalDbService.instance.getExamGoals();
-      if (!mounted) return;
-      if (goals.isNotEmpty) {
-        final goal = goals.first;
-        _examTitle = (goal['title'] as String?)?.trim().isNotEmpty == true
-            ? goal['title'] as String
-            : 'Upcoming Exam';
-        _subject = (goal['subject'] as String?)?.trim().isNotEmpty == true
-            ? goal['subject'] as String
-            : 'Study Plan';
-
-        DateTime? targetDate;
-        if (goal['target_date'] != null) {
-          targetDate = DateTime.tryParse(goal['target_date'] as String);
-        }
+      // Support direct initialDays callers while using shared StudyPlan UI.
+      if (widget.exam == null &&
+          widget.initialDays != null &&
+          widget.initialDays!.isNotEmpty) {
+        final subj = widget.initialSubject ?? 'Exam Prep';
+        final title = widget.initialExamTitle ?? '$subj Exam';
         final now = DateTime.now();
-        final daysUntil = targetDate != null
-            ? (targetDate.difference(now).inDays + 1).clamp(2, 14)
-            : 5;
+        final items = widget.initialDays!
+            .asMap()
+            .entries
+            .map((entry) {
+              final d = entry.value;
+              return StudyPlanItem(
+                day: (d['day'] as num?)?.toInt() ?? (entry.key + 1),
+                topic: d['topic']?.toString() ?? 'Topic ${entry.key + 1}',
+                goal: d['subtopics']?.toString() ?? d['goal']?.toString() ?? '',
+                suggestedActivity:
+                    d['duration'] != null ? 'Target: ${d['duration']}' : '',
+                revisionCheckpoint: d['priority']?.toString() ?? '',
+                isCompleted: d['completed'] == true || d['isCompleted'] == true,
+              );
+            })
+            .toList();
+        if (mounted) {
+          setState(() {
+            _exam = ExamGoalItem(
+              id: 'adhoc_${now.millisecondsSinceEpoch}',
+              title: title,
+              subject: subj,
+              targetDate: now.add(Duration(days: items.length)),
+              createdAt: now,
+            );
+            _plan = StudyPlan(
+              id: 'adhoc_plan',
+              title: title,
+              subject: subj,
+              items: items,
+              totalDays: items.length,
+            );
+            _isLoading = false;
+          });
+        }
+        return;
+      }
 
-        final generatedDays = _generateMilestones(_subject, _examTitle, daysUntil);
+      final repo = ref.read(examPlannerRepositoryProvider);
+      var loaded = await repo.loadExamAndPlan(exam: widget.exam);
+      var exam = loaded.exam;
+      if (exam == null) {
+        final all = ref.read(examsProvider).valueOrNull ?? const <ExamGoalItem>[];
+        if (all.isNotEmpty) {
+          exam = all.first;
+        }
+      }
+
+      if (exam == null) {
+        if (mounted) {
+          setState(() {
+            _exam = null;
+            _plan = null;
+            _isLoading = false;
+          });
+        }
+        return;
+      }
+
+      var plan = loaded.plan;
+      final generatedNow = plan == null;
+      plan ??= repo.buildDeterministicPrepPlan(exam);
+
+      if (mounted) {
         setState(() {
-          _days.addAll(generatedDays);
-          _isLoading = false;
-        });
-      } else {
-        setState(() {
+          _exam = exam;
+          _plan = plan;
           _isLoading = false;
         });
       }
-    } catch (e) {
-      debugPrint('Error loading exam goals: $e');
+
+      if (generatedNow) {
+        final targetExam = exam;
+        final generatedPlan = plan;
+        unawaited(
+          repo.savePrepPlan(exam: targetExam, plan: generatedPlan).catchError((_) {}),
+        );
+      }
+    } catch (_) {
       if (mounted) setState(() => _isLoading = false);
     }
   }
 
-  List<Map<String, dynamic>> _generateMilestones(String subject, String title, int count) {
-    final templates = [
-      {'phase': 'Core Foundations & Concepts', 'duration': '1.5 hrs', 'priority': 'High', 'subtopics': 'Definitions, axioms, foundational overview'},
-      {'phase': 'Deep Dive & Key Methodologies', 'duration': '2.0 hrs', 'priority': 'High', 'subtopics': 'Mechanisms, equations, step-by-step algorithms'},
-      {'phase': 'Applied Problem Solving & Workflows', 'duration': '1.5 hrs', 'priority': 'Medium', 'subtopics': 'Practical scenarios, exercises & worked examples'},
-      {'phase': 'Edge Cases & Advanced Applications', 'duration': '2.0 hrs', 'priority': 'Medium', 'subtopics': 'Complex topics, common pitfalls & counterexamples'},
-      {'phase': 'High-Yield Review & Active Recall', 'duration': '1.5 hrs', 'priority': 'High', 'subtopics': 'Key formulas, flashcard retention & definitions'},
-      {'phase': 'Mock Exam Simulation & Timed Drills', 'duration': '2.5 hrs', 'priority': 'High', 'subtopics': 'Simulated test questions, self-evaluation & grading'},
-      {'phase': 'Targeted Weak Spot Remediation', 'duration': '1.5 hrs', 'priority': 'Medium', 'subtopics': 'Review missed quiz questions & tricky concepts'},
-      {'phase': 'Comprehensive Final Revision & Polish', 'duration': '1.0 hr', 'priority': 'High', 'subtopics': 'Cheat sheet review, summary diagrams & confidence boost'},
-    ];
-
-    final days = <Map<String, dynamic>>[];
-    for (int i = 0; i < count; i++) {
-      final t = templates[i % templates.length];
-      days.add({
-        'day': i + 1,
-        'topic': '$subject: ${t['phase']}',
-        'subtopics': t['subtopics'] as String,
-        'duration': t['duration'] as String,
-        'priority': t['priority'] as String,
-        'completed': false,
-      });
+  Future<void> _toggleDayCompleted(int idx) async {
+    final exam = _exam;
+    final plan = _plan;
+    if (exam == null || plan == null || idx < 0 || idx >= plan.items.length) {
+      return;
     }
-    return days;
-  }
 
-  void _toggleDay(int index) {
-    if (index >= 0 && index < _days.length) {
-      setState(() {
-        final willComplete = !(_days[index]['completed'] as bool);
-        _days[index]['completed'] = willComplete;
-        if (willComplete) {
-          LocalDbService.instance.recordStudyAction('milestone_complete');
-        }
-      });
+    final updatedItems = List<StudyPlanItem>.from(plan.items);
+    final old = updatedItems[idx];
+    final nextDone = !old.isCompleted;
+    updatedItems[idx] = StudyPlanItem(
+      day: old.day,
+      topic: old.topic,
+      goal: old.goal,
+      suggestedActivity: old.suggestedActivity,
+      revisionCheckpoint: old.revisionCheckpoint,
+      isCompleted: nextDone,
+    );
+    final nextPlan = StudyPlan(
+      id: plan.id,
+      title: plan.title,
+      subject: plan.subject,
+      items: updatedItems,
+      totalDays: plan.totalDays,
+      createdAt: plan.createdAt,
+    );
+
+    setState(() => _plan = nextPlan);
+    if (nextDone) {
+      await LocalDbService.instance.recordStudyAction('exam_milestone');
+    }
+    if (!exam.id.startsWith('adhoc_')) {
+      await ref.read(examsProvider.notifier).savePrepPlan(exam, nextPlan);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final textPrimary = AppColors.adaptiveTextPrimary(context);
+    final textSecondary = AppColors.adaptiveTextSecondary(context);
+
     if (_isLoading) {
+      return const Scaffold(
+        appBar: AppTopBar(title: 'Exam Prep Plan'),
+        body: AppLoadingState(message: 'Loading study roadmap...'),
+      );
+    }
+
+    if (_exam == null || _plan == null) {
       return Scaffold(
-        appBar: AppBar(
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new_rounded),
-            tooltip: 'Back',
-            onPressed: () {
-              if (Navigator.of(context).canPop()) {
-                Navigator.of(context).pop();
-              } else if (context.canPop()) {
-                context.pop();
-              } else {
-                context.go('/home');
-              }
-            },
-          ),
-          title: const Text("AI Study Plan"),
-        ),
-        body: const Center(
-          child: CircularProgressIndicator(),
+        backgroundColor: AppColors.adaptiveBackground(context),
+        appBar: const AppTopBar(title: 'Exam Prep Plan'),
+        body: AppEmptyState(
+          icon: Icons.event_note_rounded,
+          title: 'No exam selected yet',
+          description: 'Schedule an exam to track countdowns and your daily revision milestones.',
+          actionText: 'Schedule Exam',
+          onAction: () => context.pushReplacement('/exam/setup'),
         ),
       );
     }
 
-    if (_days.isEmpty) {
-      return Scaffold(
-        appBar: AppBar(
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new_rounded),
-            tooltip: 'Back',
-            onPressed: () {
-              if (Navigator.of(context).canPop()) {
-                Navigator.of(context).pop();
-              } else if (context.canPop()) {
-                context.pop();
-              } else {
-                context.go('/home');
-              }
-            },
-          ),
-          title: const Text("AI Study Plan"),
-        ),
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: AppColors.primary.withValues(alpha: 0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(Icons.event_note_rounded, size: 48, color: AppColors.primaryLight),
-                ),
-                const SizedBox(height: 20),
-                const Text(
-                  'No Study Plan Yet',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Configure your upcoming exam to generate a customized, daily milestone study plan.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
-                ),
-                const SizedBox(height: 24),
-                ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                  onPressed: () => context.push('/exam/setup'),
-                  icon: const Icon(Icons.auto_awesome, size: 20),
-                  label: const Text('Create Study Plan', style: TextStyle(fontWeight: FontWeight.w600)),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
-    final completedCount = _days.where((d) => d['completed'] == true).length;
-    final progress = _days.isNotEmpty ? completedCount / _days.length : 0.0;
+    final exam = _exam!;
+    final plan = _plan!;
+    final completed = plan.items.where((i) => i.isCompleted).length;
+    final total = plan.items.length;
+    final progress = total == 0 ? 0.0 : completed / total;
+    final pct = (progress * 100).round();
+    final daysLeft = exam.daysRemaining;
 
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded),
-          tooltip: 'Back',
-          onPressed: () {
-            if (Navigator.of(context).canPop()) {
-              Navigator.of(context).pop();
-            } else if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/home');
-            }
-          },
-        ),
-        title: const Text("AI Study Plan"),
+      backgroundColor: AppColors.adaptiveBackground(context),
+      appBar: AppTopBar(
+        title: exam.subject,
         actions: [
           IconButton(
-            icon: const Icon(Icons.tune),
-            tooltip: 'Adjust Schedule',
+            tooltip: 'Schedule another exam',
+            icon: const Icon(Icons.add_rounded),
             onPressed: () => context.push('/exam/setup'),
           ),
         ],
       ),
-      body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Plan Header Card
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceElevated,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: AppColors.cardBorder),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        _examTitle,
-                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: AppColors.primary.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          "${(progress * 100).toInt()}% Done",
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppColors.primaryLight),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    "$completedCount of ${_days.length} daily milestones completed • 5.5 hours remaining",
-                    style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
-                  ),
-                  const SizedBox(height: 12),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(6),
-                    child: LinearProgressIndicator(
-                      value: progress,
-                      minHeight: 8,
-                      backgroundColor: AppColors.cardBorder,
-                      valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primary),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 18),
-
-            const Text(
-              "Daily Milestones",
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
-            ),
-            const SizedBox(height: 10),
-
-            // Days Milestone List
-            Expanded(
-              child: ListView.separated(
-                itemCount: _days.length,
-                separatorBuilder: (ctx, i) => const SizedBox(height: 10),
-                itemBuilder: (context, index) {
-                  final day = _days[index];
-                  final isCompleted = day['completed'] as bool;
-                  final isHigh = day['priority'] == 'High';
-
-                  return Material(
-                    color: Colors.transparent,
-                    child: Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: isCompleted
-                            ? AppColors.surfaceElevated.withValues(alpha: 0.5)
-                            : AppColors.surfaceElevated,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: isCompleted
-                              ? AppColors.emerald.withValues(alpha: 0.3)
-                              : AppColors.cardBorder,
-                        ),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: AppDimensions.contentMaxWidth),
+          child: ListView(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            children: [
+              AppCard.standard(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              InkWell(
-                                onTap: () => _toggleDay(index),
-                                borderRadius: BorderRadius.circular(12),
-                                child: Container(
-                                  width: 28,
-                                  height: 28,
-                                  decoration: BoxDecoration(
-                                    color: isCompleted
-                                        ? AppColors.emerald
-                                        : AppColors.primary.withValues(alpha: 0.15),
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: isCompleted ? AppColors.emerald : AppColors.primaryLight,
-                                    ),
-                                  ),
-                                  child: isCompleted
-                                      ? const Icon(Icons.check, size: 18, color: Colors.white)
-                                      : Center(
-                                          child: Text(
-                                            "${day['day']}",
-                                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppColors.primaryLight),
-                                          ),
-                                        ),
+                              Text(
+                                exam.title,
+                                style: AppTypography.title.copyWith(
+                                  color: textPrimary,
+                                  fontSize: 18,
                                 ),
                               ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      day['topic'],
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 15,
-                                        color: isCompleted ? AppColors.textSecondary : AppColors.textPrimary,
-                                        decoration: isCompleted ? TextDecoration.lineThrough : null,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      day['subtopics'] as String,
-                                      style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                decoration: BoxDecoration(
-                                  color: isHigh ? AppColors.rose.withValues(alpha: 0.15) : AppColors.amber.withValues(alpha: 0.15),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Text(
-                                  "${day['duration']} • ${day['priority']}",
-                                  style: TextStyle(
-                                    color: isHigh ? AppColors.rose : AppColors.amber,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
+                              const SizedBox(height: 4),
+                              Text(
+                                [
+                                  '${exam.targetDate.day}/${exam.targetDate.month}/${exam.targetDate.year}',
+                                  if (exam.examTime?.isNotEmpty ?? false) exam.examTime!,
+                                  if (exam.room?.isNotEmpty ?? false) 'Room ${exam.room!}',
+                                ].join(' • '),
+                                style: AppTypography.caption.copyWith(color: textSecondary),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 12),
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
-                            alignment: WrapAlignment.end,
-                            children: [
-                              OutlinedButton.icon(
-                                style: OutlinedButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                ),
-                                onPressed: () => context.push('/study/learn/${Uri.encodeComponent(day['topic'] as String)}'),
-                                icon: const Icon(Icons.school_outlined, size: 14),
-                                label: const Text('AI Tutor', style: TextStyle(fontSize: 11)),
-                              ),
-                              OutlinedButton.icon(
-                                style: OutlinedButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                ),
-                                onPressed: () => context.push('/study/flashcards/${Uri.encodeComponent(day['topic'] as String)}'),
-                                icon: const Icon(Icons.style_outlined, size: 14),
-                                label: const Text('Flashcards', style: TextStyle(fontSize: 11)),
-                              ),
-                              ElevatedButton.icon(
-                                style: ElevatedButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                ),
-                                onPressed: () => context.push('/study/quiz/${Uri.encodeComponent(day['topic'] as String)}'),
-                                icon: const Icon(Icons.quiz_outlined, size: 14),
-                                label: const Text('Quiz', style: TextStyle(fontSize: 11)),
-                              ),
-                            ],
+                        ),
+                        AppStatusPill(
+                          label: exam.isCompleted
+                              ? 'Completed'
+                              : (daysLeft <= 0 ? 'Today' : '${daysLeft}d left'),
+                          color: exam.isCompleted ? AppColors.success : AppColors.warning,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(6),
+                            child: LinearProgressIndicator(
+                              value: progress,
+                              minHeight: 8,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Text(
+                          '$pct% Done',
+                          style: AppTypography.caption.copyWith(
+                            color: textSecondary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (!exam.id.startsWith('adhoc_')) ...[
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          OutlinedButton.icon(
+                            onPressed: () async {
+                              await ref
+                                  .read(examsProvider.notifier)
+                                  .toggleCompleted(exam);
+                              await _load();
+                            },
+                            icon: Icon(
+                              exam.isCompleted
+                                  ? Icons.undo_rounded
+                                  : Icons.check_circle_outline_rounded,
+                              size: 17,
+                            ),
+                            label: Text(exam.isCompleted ? 'Reopen Exam' : 'Mark Completed'),
+                          ),
+                          const Spacer(),
+                          TextButton.icon(
+                            onPressed: () => context.go(
+                              '/planner?tab=3${exam.subjectId != null ? '&subjectId=${exam.subjectId}' : ''}',
+                            ),
+                            icon: const Icon(Icons.timer_outlined, size: 17),
+                            label: const Text('Start Focus'),
                           ),
                         ],
                       ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                'DAILY REVISION ROADMAP',
+                style: AppTypography.sectionHeader.copyWith(color: textSecondary),
+              ),
+              const SizedBox(height: 8),
+              ...List.generate(plan.items.length, (idx) {
+                final day = plan.items[idx];
+                final encodedTopic = Uri.encodeComponent(day.topic);
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: AppCard.standard(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            InkWell(
+                              borderRadius: BorderRadius.circular(14),
+                              onTap: () => _toggleDayCompleted(idx),
+                              child: CircleAvatar(
+                                radius: 14,
+                                backgroundColor: day.isCompleted
+                                    ? AppColors.success
+                                    : AppColors.primary.withValues(alpha: 0.16),
+                                child: day.isCompleted
+                                    ? const Icon(Icons.check, size: 16, color: Colors.white)
+                                    : Text(
+                                        '${day.day}',
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppColors.primaryLight,
+                                        ),
+                                      ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    day.topic,
+                                    style: AppTypography.body.copyWith(
+                                      color: textPrimary,
+                                      fontWeight: FontWeight.w600,
+                                      decoration: day.isCompleted
+                                          ? TextDecoration.lineThrough
+                                          : null,
+                                    ),
+                                  ),
+                                  if (day.goal.isNotEmpty) ...[
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      day.goal,
+                                      style: AppTypography.caption.copyWith(color: textSecondary),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          children: [
+                            OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(
+                                visualDensity: VisualDensity.compact,
+                              ),
+                              onPressed: () => context.push('/study/learn/$encodedTopic'),
+                              icon: const Icon(Icons.auto_awesome_outlined, size: 15),
+                              label: const Text('AI Tutor'),
+                            ),
+                            OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(
+                                visualDensity: VisualDensity.compact,
+                              ),
+                              onPressed: () => context.push('/study/flashcards/$encodedTopic'),
+                              icon: const Icon(Icons.style_outlined, size: 15),
+                              label: const Text('Flashcards'),
+                            ),
+                            OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(
+                                visualDensity: VisualDensity.compact,
+                              ),
+                              onPressed: () => context.push('/study/quiz/$encodedTopic'),
+                              icon: const Icon(Icons.quiz_outlined, size: 15),
+                              label: const Text('Quiz'),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
-                onPressed: () => context.go('/home'),
-                child: const Text("Done / Return to Dashboard"),
-              ),
-            ),
-          ],
+                  ),
+                );
+              }),
+            ],
+          ),
         ),
       ),
     );
   }
 }
-

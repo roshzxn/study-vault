@@ -42,20 +42,7 @@ class AppSegmentedControl<T extends Object> extends StatelessWidget {
         final isSelected = value == groupValue;
         return MapEntry(
           value,
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            child: Text(
-              label,
-              style: AppTypography.caption.copyWith(
-                fontSize: 12.5,
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                color: isSelected ? AppColors.textPrimary : AppColors.textMuted,
-                letterSpacing: -0.2,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
+          _SegmentedLabel(label: label, isSelected: isSelected),
         );
       }),
     );
@@ -63,18 +50,49 @@ class AppSegmentedControl<T extends Object> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
+
     return CupertinoSlidingSegmentedControl<T>(
       groupValue: groupValue,
       children: children,
       padding: padding,
-      backgroundColor: backgroundColor ?? const Color(0xFF18181B), // Zinc 900
-      thumbColor: thumbColor ?? const Color(0xFF27272A), // Zinc 800
+      backgroundColor: backgroundColor ??
+          (isDark ? const Color(0xFF1C1C1E) : const Color(0xFFE5E5EA)),
+      thumbColor: thumbColor ??
+          (isDark ? const Color(0xFF3A3A3C) : CupertinoColors.white),
       onValueChanged: (value) {
         if (value != null && value != groupValue) {
           HapticFeedback.selectionClick();
           onValueChanged(value);
         }
       },
+    );
+  }
+}
+
+class _SegmentedLabel extends StatelessWidget {
+  final String label;
+  final bool isSelected;
+
+  const _SegmentedLabel({required this.label, required this.isSelected});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      child: Text(
+        label,
+        style: AppTypography.caption.copyWith(
+          fontSize: 12.5,
+          fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+          color: isSelected
+              ? AppColors.adaptiveTextPrimary(context)
+              : AppColors.adaptiveTextMuted(context),
+          letterSpacing: -0.2,
+        ),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
     );
   }
 }

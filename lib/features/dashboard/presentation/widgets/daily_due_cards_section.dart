@@ -66,10 +66,11 @@ class _DailyDueCardsSectionState extends State<DailyDueCardsSection> {
         margin: const EdgeInsets.only(bottom: AppSpacing.lg),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+          color: AppColors.adaptiveSurface(context),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isDark ? Colors.white10 : Colors.black12,
+            color: AppColors.adaptiveSeparator(context).withValues(alpha: isDark ? 0.65 : 0.45),
+            width: 0.5,
           ),
         ),
         child: Row(
@@ -92,9 +93,9 @@ class _DailyDueCardsSectionState extends State<DailyDueCardsSection> {
                     style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 2),
-                  const Text(
+                  Text(
                     'You have completed all scheduled flashcards for today.',
-                    style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                    style: TextStyle(fontSize: 12, color: AppColors.adaptiveTextSecondary(context)),
                   ),
                 ],
               ),
@@ -109,14 +110,14 @@ class _DailyDueCardsSectionState extends State<DailyDueCardsSection> {
       margin: const EdgeInsets.only(bottom: AppSpacing.lg),
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.adaptiveSurface(context),
         borderRadius: AppRadius.card,
-        border: AppBorders.allStandard,
-        boxShadow: const [
+        border: Border.all(color: AppColors.adaptiveBorder(context)),
+        boxShadow: [
           BoxShadow(
-            color: Color(0x2E000000),
+            color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.05),
             blurRadius: 8,
-            offset: Offset(0, 2),
+            offset: const Offset(0, 2),
           ),
         ],
       ),
@@ -143,19 +144,19 @@ class _DailyDueCardsSectionState extends State<DailyDueCardsSection> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 4,
                   children: [
-                    Flexible(
-                      child: Text(
-                        'Daily Spaced Drill',
-                        style: AppTypography.title.copyWith(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                        ),
-                        overflow: TextOverflow.ellipsis,
+                    Text(
+                      'Daily Spaced Drill',
+                      style: AppTypography.title.copyWith(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.adaptiveTextPrimary(context),
                       ),
                     ),
-                    const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
@@ -180,7 +181,7 @@ class _DailyDueCardsSectionState extends State<DailyDueCardsSection> {
                 Text(
                   'Reinforce active recall for $_dominantTopic before memory decays.',
                   style: AppTypography.caption.copyWith(
-                    color: AppColors.textSecondary,
+                    color: AppColors.adaptiveTextSecondary(context),
                     height: 1.35,
                   ),
                   maxLines: 2,

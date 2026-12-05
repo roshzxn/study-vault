@@ -13,7 +13,9 @@ import '../widgets/filter_bottom_sheet.dart';
 import '../widgets/folder_breadcrumbs.dart';
 import '../widgets/folder_card.dart';
 import '../widgets/label_picker_dialog.dart';
+import '../widgets/material_action_sheet.dart';
 import '../widgets/material_card.dart';
+import '../widgets/material_list_row.dart';
 import '../widgets/move_dialog.dart';
 import '../widgets/rename_dialog.dart';
 import '../widgets/sort_bottom_sheet.dart';
@@ -21,6 +23,7 @@ import '../widgets/vault_search_bar.dart';
 import '../../../sharing/presentation/widgets/share_material_dialog.dart';
 import '../../../sharing/presentation/widgets/share_to_group_dialog.dart';
 import '../../../sharing/presentation/screens/create_study_pack_screen.dart';
+import '../../../ai/presentation/providers/chat_provider.dart';
 import '../../../dashboard/presentation/providers/dashboard_provider.dart';
 import '../../../dashboard/presentation/widgets/subject_card.dart';
 import 'package:study_vault/core/design/widgets/add_material_sheet.dart';
@@ -157,6 +160,24 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
     }
   }
 
+  void _handleCopyMaterial(BuildContext context, MaterialItem material) async {
+    await ref.read(vaultProvider.notifier).copyMaterial(material.id);
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Copied "${material.title}"')),
+      );
+    }
+  }
+
+  void _handleBulkCopy(BuildContext context, VaultState state) async {
+    final copiedCount = await ref.read(vaultProvider.notifier).bulkCopy();
+    if (context.mounted && copiedCount > 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Duplicated $copiedCount ${copiedCount == 1 ? 'material' : 'materials'}')),
+      );
+    }
+  }
+
   void _handleEditLabels(BuildContext context, MaterialItem material, VaultState state) async {
     final selectedIds = await LabelPickerDialog.show(
       context: context,
@@ -174,17 +195,17 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.adaptiveSurface(ctx),
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-        title: Text('Delete "${material.title}"?', style: AppTypography.title),
+        title: Text('Delete "${material.title}"?', style: AppTypography.title.copyWith(color: AppColors.adaptiveTextPrimary(ctx))),
         content: Text(
           'This action will permanently remove this material from your vault.',
-          style: AppTypography.body.copyWith(color: AppColors.textSecondary),
+          style: AppTypography.body.copyWith(color: AppColors.adaptiveTextSecondary(ctx)),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Cancel', style: AppTypography.button.copyWith(color: AppColors.textSecondary)),
+            child: Text('Cancel', style: AppTypography.button.copyWith(color: AppColors.adaptiveTextSecondary(ctx))),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
@@ -266,22 +287,36 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
     );
   }
 
+  void _handleBulkAskAi(BuildContext context, VaultState state) {
+    final selectedIds = state.selectedMaterialIds.toList();
+    final selectedMap = <String, String>{};
+    for (final m in state.materials) {
+      if (selectedIds.contains(m.id)) {
+        selectedMap[m.id] = m.title;
+      }
+    }
+    if (selectedMap.isEmpty) return;
+    ref.read(chatProvider.notifier).setSelectedMaterials(selectedMap);
+    ref.read(vaultProvider.notifier).clearSelection();
+    context.push('/ai');
+  }
+
   void _handleBulkDelete(BuildContext context, VaultState state) async {
     final count = state.selectedCount;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.adaptiveSurface(ctx),
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-        title: Text('Delete $count materials?', style: AppTypography.title),
+        title: Text('Delete $count materials?', style: AppTypography.title.copyWith(color: AppColors.adaptiveTextPrimary(ctx))),
         content: Text(
           'This action will permanently remove the selected materials from your vault.',
-          style: AppTypography.body.copyWith(color: AppColors.textSecondary),
+          style: AppTypography.body.copyWith(color: AppColors.adaptiveTextSecondary(ctx)),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Cancel', style: AppTypography.button.copyWith(color: AppColors.textSecondary)),
+            child: Text('Cancel', style: AppTypography.button.copyWith(color: AppColors.adaptiveTextSecondary(ctx))),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
@@ -315,7 +350,7 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
         : null;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.adaptiveBackground(context),
       floatingActionButtonLocation: const FloatingAboveNavLocation(),
       floatingActionButton: state.isBulkSelectionMode
           ? null
@@ -342,23 +377,31 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
                   ),
                   child: Row(
                     children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'My Vault',
-                            style: AppTypography.headline.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.textPrimary,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'My Vault',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.headline.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.adaptiveTextPrimary(context),
+                              ),
                             ),
-                          ),
-                          Text(
-                            'Central Academic Library',
-                            style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
-                          ),
-                        ],
+                            Text(
+                              'Central Academic Library',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.caption.copyWith(
+                                color: AppColors.adaptiveTextSecondary(context),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      const Spacer(),
+                      const SizedBox(width: 8),
 
                       // Add Material quick button
                       IconButton(
@@ -388,6 +431,7 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
                   child: Row(
                     children: VaultTab.values.map((tab) {
                       final isSelected = state.activeTab == tab;
+                      final accentColor = AppColors.isDark(context) ? AppColors.primaryLight : AppColors.primary;
                       return Padding(
                         padding: const EdgeInsets.only(right: 8),
                         child: ChoiceChip(
@@ -395,12 +439,12 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
                           selected: isSelected,
                           onSelected: (_) => notifier.setTab(tab),
                           selectedColor: AppColors.primary,
-                          backgroundColor: AppColors.surface,
+                          backgroundColor: AppColors.adaptiveSurface(context),
                           side: isSelected
-                              ? const BorderSide(color: AppColors.primaryLight, width: 1.5)
-                              : const BorderSide(color: AppColors.border, width: 1.2),
+                              ? BorderSide(color: accentColor, width: 1.5)
+                              : BorderSide(color: AppColors.adaptiveBorder(context), width: 1.2),
                           labelStyle: AppTypography.caption.copyWith(
-                            color: isSelected ? Colors.white : AppColors.textSecondary,
+                            color: isSelected ? Colors.white : AppColors.adaptiveTextSecondary(context),
                             fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
                             fontSize: 12,
                           ),
@@ -415,130 +459,161 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
                 // 4. Secondary Action Row: Filter, Sort, View Mode, Select
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 4),
-                  child: Row(
-                    children: [
-                      // Filter action button
-                      InkWell(
-                        onTap: () => _handleOpenFilters(context, state),
-                        borderRadius: BorderRadius.circular(8),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: state.filter.activeFilterCount > 0
-                                ? AppColors.primary.withValues(alpha: 0.15)
-                                : AppColors.surface,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color: state.filter.activeFilterCount > 0
-                                  ? AppColors.primaryLight
-                                  : AppColors.cardBorder,
-                            ),
-                          ),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final accentColor = AppColors.isDark(context) ? AppColors.primaryLight : AppColors.primary;
+                      final secondaryColor = AppColors.adaptiveTextSecondary(context);
+                      final surfaceColor = AppColors.adaptiveSurface(context);
+                      final borderColor = AppColors.adaptiveBorder(context);
+
+                      return SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(minWidth: constraints.maxWidth),
                           child: Row(
-                            mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Icon(
-                                Icons.filter_list_rounded,
-                                size: 16,
-                                color: state.filter.activeFilterCount > 0
-                                    ? AppColors.primaryLight
-                                    : AppColors.textSecondary,
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  // Filter action button
+                                  InkWell(
+                                    onTap: () => _handleOpenFilters(context, state),
+                                    borderRadius: BorderRadius.circular(8),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                      decoration: BoxDecoration(
+                                        color: state.filter.activeFilterCount > 0
+                                            ? AppColors.primary.withValues(alpha: 0.15)
+                                            : surfaceColor,
+                                        borderRadius: BorderRadius.circular(8),
+                                        border: Border.all(
+                                          color: state.filter.activeFilterCount > 0
+                                              ? accentColor
+                                              : borderColor,
+                                        ),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Icons.filter_list_rounded,
+                                            size: 16,
+                                            color: state.filter.activeFilterCount > 0
+                                                ? accentColor
+                                                : secondaryColor,
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Text(
+                                            state.filter.activeFilterCount > 0
+                                                ? 'Filter (${state.filter.activeFilterCount})'
+                                                : 'Filter',
+                                            style: AppTypography.caption.copyWith(
+                                              fontWeight: FontWeight.w600,
+                                              color: state.filter.activeFilterCount > 0
+                                                  ? accentColor
+                                                  : secondaryColor,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+
+                                  // Sort action button
+                                  InkWell(
+                                    onTap: () => _handleOpenSort(context, state),
+                                    borderRadius: BorderRadius.circular(8),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                      decoration: BoxDecoration(
+                                        color: surfaceColor,
+                                        borderRadius: BorderRadius.circular(8),
+                                        border: Border.all(color: borderColor),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Icons.swap_vert_rounded,
+                                            size: 16,
+                                            color: secondaryColor,
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Text(
+                                            state.sortOption.label,
+                                            style: AppTypography.caption.copyWith(
+                                              fontWeight: FontWeight.w600,
+                                              color: secondaryColor,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
-                              const SizedBox(width: 6),
-                              Text(
-                                state.filter.activeFilterCount > 0
-                                    ? 'Filter (${state.filter.activeFilterCount})'
-                                    : 'Filter',
-                                style: AppTypography.caption.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                  color: state.filter.activeFilterCount > 0
-                                      ? AppColors.primaryLight
-                                      : AppColors.textSecondary,
-                                ),
+                              const SizedBox(width: 8),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  // Grid / List Toggle
+                                  IconButton(
+                                    icon: Icon(
+                                      state.isGridView ? Icons.view_list_rounded : Icons.grid_view_rounded,
+                                      color: secondaryColor,
+                                      size: 20,
+                                    ),
+                                    style: IconButton.styleFrom(
+                                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                      minimumSize: const Size(34, 34),
+                                      padding: EdgeInsets.zero,
+                                    ),
+                                    visualDensity: VisualDensity.compact,
+                                    onPressed: notifier.toggleViewMode,
+                                    tooltip: state.isGridView ? 'Switch to list view' : 'Switch to grid view',
+                                  ),
+
+                                  // Bulk Select Mode Toggle
+                                  TextButton.icon(
+                                    style: TextButton.styleFrom(
+                                      visualDensity: VisualDensity.compact,
+                                      minimumSize: Size.zero,
+                                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                                    ),
+                                    icon: Icon(
+                                      state.isBulkSelectionMode ? Icons.check_circle_rounded : Icons.checklist_rounded,
+                                      size: 16,
+                                      color: state.isBulkSelectionMode ? accentColor : secondaryColor,
+                                    ),
+                                    label: Text(
+                                      state.isBulkSelectionMode ? 'Cancel' : 'Select',
+                                      style: AppTypography.caption.copyWith(
+                                        color: state.isBulkSelectionMode ? accentColor : secondaryColor,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    onPressed: notifier.toggleBulkMode,
+                                  ),
+                                ],
                               ),
                             ],
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-
-                      // Sort action button
-                      InkWell(
-                        onTap: () => _handleOpenSort(context, state),
-                        borderRadius: BorderRadius.circular(8),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: AppColors.surface,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: AppColors.cardBorder),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.swap_vert_rounded,
-                                size: 16,
-                                color: AppColors.textSecondary,
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                state.sortOption.label,
-                                style: AppTypography.caption.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-
-                      const Spacer(),
-
-                      // Grid / List Toggle
-                      IconButton(
-                        icon: Icon(
-                          state.isGridView ? Icons.view_list_rounded : Icons.grid_view_rounded,
-                          color: AppColors.textSecondary,
-                          size: 20,
-                        ),
-                        visualDensity: VisualDensity.compact,
-                        onPressed: notifier.toggleViewMode,
-                        tooltip: state.isGridView ? 'Switch to list view' : 'Switch to grid view',
-                      ),
-
-                      // Bulk Select Mode Toggle
-                      TextButton.icon(
-                        style: TextButton.styleFrom(
-                          visualDensity: VisualDensity.compact,
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        ),
-                        icon: Icon(
-                          state.isBulkSelectionMode ? Icons.check_circle_rounded : Icons.checklist_rounded,
-                          size: 16,
-                          color: state.isBulkSelectionMode ? AppColors.primaryLight : AppColors.textSecondary,
-                        ),
-                        label: Text(
-                          state.isBulkSelectionMode ? 'Cancel' : 'Select',
-                          style: AppTypography.caption.copyWith(
-                            color: state.isBulkSelectionMode ? AppColors.primaryLight : AppColors.textSecondary,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        onPressed: notifier.toggleBulkMode,
-                      ),
-                    ],
+                      );
+                    },
                   ),
                 ),
 
-                const Divider(height: 1, color: AppColors.borderSubtle),
+                Divider(height: 1, color: AppColors.adaptiveBorder(context)),
 
                 // Folders Sub-Bar (When on Folders Tab)
                 if (state.activeTab == VaultTab.folders)
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 8),
-                    color: AppColors.surface,
+                    color: AppColors.adaptiveSurface(context),
                     child: Row(
                       children: [
                         Expanded(
@@ -575,23 +650,41 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
               Positioned(
                 left: 0,
                 right: 0,
-                bottom: AppSpacing.md,
+                bottom: AppBreakpoints.isMobile(context)
+                    ? AppDimensions.bottomNavHeight + MediaQuery.paddingOf(context).bottom + 6
+                    : AppSpacing.md,
                 child: BulkActionBar(
                   selectedCount: state.selectedCount,
                   isAllSelected: state.isAllSelected,
                   onSelectAll: state.isAllSelected ? notifier.clearSelection : notifier.selectAll,
                   onClearSelection: notifier.clearSelection,
                   onMove: () => _handleBulkMove(context, state),
+                  onCopy: () => _handleBulkCopy(context, state),
                   onLabel: () => _handleBulkLabel(context, state),
                   onArchive: notifier.bulkArchive,
                   onDelete: () => _handleBulkDelete(context, state),
                   onShare: () => _handleBulkShare(context, state),
                   onCreatePack: () => _handleBulkCreatePack(context, state),
+                  onAskAi: () => _handleBulkAskAi(context, state),
                 ),
               ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _wrapEmptyScrollable(Widget child) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Center(child: child),
+          ),
+        );
+      },
     );
   }
 
@@ -603,8 +696,8 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
     }
 
     if (state.errorMessage != null) {
-      return Center(
-        child: AppEmptyState(
+      return _wrapEmptyScrollable(
+        AppEmptyState(
           icon: Icons.error_outline_rounded,
           title: 'Something went wrong',
           description: state.errorMessage!,
@@ -616,8 +709,8 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
 
     // Search Empty State
     if (state.isSearching && state.materials.isEmpty && state.folders.isEmpty) {
-      return const Center(
-        child: AppEmptyState(
+      return _wrapEmptyScrollable(
+        const AppEmptyState(
           icon: Icons.search_off_rounded,
           title: 'No materials found',
           description: 'Try a different search query or reset your filters.',
@@ -630,8 +723,8 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
       final dashboardState = ref.watch(dashboardProvider);
       final subjects = dashboardState.subjects;
       if (subjects.isEmpty) {
-        return Center(
-          child: AppEmptyState(
+        return _wrapEmptyScrollable(
+          AppEmptyState(
             icon: Icons.school_outlined,
             title: 'No subjects created yet',
             description: 'Add your courses and subjects to organize your study vault.',
@@ -673,8 +766,8 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
     if (state.materials.isEmpty && state.folders.isEmpty) {
       switch (state.activeTab) {
         case VaultTab.all:
-          return Center(
-            child: AppEmptyState(
+          return _wrapEmptyScrollable(
+            AppEmptyState(
               icon: Icons.folder_open_rounded,
               title: 'No materials yet',
               description: 'Materials you add will appear here in your central library.',
@@ -683,32 +776,32 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
             ),
           );
         case VaultTab.subjects:
-          return const Center(
-            child: AppEmptyState(
+          return _wrapEmptyScrollable(
+            const AppEmptyState(
               icon: Icons.school_outlined,
               title: 'No subjects created yet',
               description: 'Add your courses and subjects to organize your study vault.',
             ),
           );
         case VaultTab.recent:
-          return const Center(
-            child: AppEmptyState(
+          return _wrapEmptyScrollable(
+            const AppEmptyState(
               icon: Icons.schedule_rounded,
               title: 'No recent materials yet',
               description: 'Materials you open or update will appear here.',
             ),
           );
         case VaultTab.favorites:
-          return const Center(
-            child: AppEmptyState(
+          return _wrapEmptyScrollable(
+            const AppEmptyState(
               icon: Icons.star_outline_rounded,
               title: 'No favorites yet',
               description: 'Tap the star icon on any material to access it quickly here.',
             ),
           );
         case VaultTab.folders:
-          return Center(
-            child: AppEmptyState(
+          return _wrapEmptyScrollable(
+            AppEmptyState(
               icon: Icons.create_new_folder_outlined,
               title: 'No folders created yet',
               description: 'Create folders to organize your study materials.',
@@ -717,16 +810,16 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
             ),
           );
         case VaultTab.downloads:
-          return const Center(
-            child: AppEmptyState(
+          return _wrapEmptyScrollable(
+            const AppEmptyState(
               icon: Icons.download_done_rounded,
               title: 'No downloaded materials',
               description: 'Materials downloaded for offline study will appear here.',
             ),
           );
         case VaultTab.trash:
-          return const Center(
-            child: AppEmptyState(
+          return _wrapEmptyScrollable(
+            const AppEmptyState(
               icon: Icons.delete_outline_rounded,
               title: 'Trash is empty',
               description: 'Deleted materials are moved to trash before permanent removal.',
@@ -743,6 +836,10 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
             : constraints.maxWidth >= 600
                 ? 2
                 : 1;
+        final textScale =
+            MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 1.5);
+        final folderExtent = 72.0 + (textScale - 1.0) * 32.0;
+        final materialExtent = 195.0 + (textScale - 1.0) * 110.0;
 
         return RefreshIndicator(
           onRefresh: notifier.loadData,
@@ -760,7 +857,7 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
                       'Folders (${state.folders.length})',
                       style: AppTypography.caption.copyWith(
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textSecondary,
+                        color: AppColors.adaptiveTextSecondary(context),
                       ),
                     ),
                   ),
@@ -768,7 +865,7 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
                 SliverGrid(
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: isLarge ? 2 : 1,
-                    mainAxisExtent: 72,
+                    mainAxisExtent: folderExtent,
                     crossAxisSpacing: AppSpacing.md,
                     mainAxisSpacing: AppSpacing.sm,
                   ),
@@ -798,7 +895,7 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
                       'Materials (${state.materials.length})',
                       style: AppTypography.caption.copyWith(
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textSecondary,
+                        color: AppColors.adaptiveTextSecondary(context),
                       ),
                     ),
                   ),
@@ -807,7 +904,7 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
                   SliverGrid(
                     gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: crossAxisCount,
-                      mainAxisExtent: 195,
+                      mainAxisExtent: materialExtent,
                       crossAxisSpacing: AppSpacing.md,
                       mainAxisSpacing: AppSpacing.md,
                     ),
@@ -833,6 +930,7 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
                           onToggleFavorite: () => notifier.toggleFavorite(material.id),
                           onRename: () => _handleRenameMaterial(context, material),
                           onMove: () => _handleMoveMaterial(context, material),
+                          onCopy: () => _handleCopyMaterial(context, material),
                           onEditLabels: () => _handleEditLabels(context, material, state),
                           onArchive: () => notifier.archiveMaterial(material.id),
                           onRestore: () => notifier.restoreMaterial(material.id),
@@ -864,47 +962,37 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
                         final material = state.materials[index];
                         final isSel = state.selectedMaterialIds.contains(material.id);
                         return Padding(
-                          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                          child: SizedBox(
-                            height: 165,
-                            child: MaterialCard(
-                              material: material,
-                              isSelected: isSel,
-                              isSelectionMode: state.isBulkSelectionMode,
-                              onTap: () {
-                                notifier.markOpened(material.id);
-                                context.push('/vault/material/${material.id}');
-                              },
-                              onLongPress: () {
-                                if (!state.isBulkSelectionMode) {
-                                  notifier.toggleBulkMode();
-                                  notifier.toggleSelectMaterial(material.id);
-                                }
-                              },
-                              onSelectChanged: (_) => notifier.toggleSelectMaterial(material.id),
-                              onToggleFavorite: () => notifier.toggleFavorite(material.id),
-                              onRename: () => _handleRenameMaterial(context, material),
-                              onMove: () => _handleMoveMaterial(context, material),
-                              onEditLabels: () => _handleEditLabels(context, material, state),
-                              onArchive: () => notifier.archiveMaterial(material.id),
-                              onRestore: () => notifier.restoreMaterial(material.id),
-                              onDelete: () => _handleDeleteMaterial(context, material),
-                              onShareStudent: () => ShareMaterialDialog.show(
+                          padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                          child: MaterialListRow(
+                            material: material,
+                            isSelected: isSel,
+                            isSelectionMode: state.isBulkSelectionMode,
+                            onTap: () {
+                              notifier.markOpened(material.id);
+                              context.push('/vault/material/${material.id}');
+                            },
+                            onLongPress: () {
+                              if (!state.isBulkSelectionMode) {
+                                notifier.toggleBulkMode();
+                                notifier.toggleSelectMaterial(material.id);
+                              }
+                            },
+                            onSelectChanged: (_) => notifier.toggleSelectMaterial(material.id),
+                            onToggleFavorite: () => notifier.toggleFavorite(material.id),
+                            onMorePressed: () {
+                              MaterialActionSheet.show(
                                 context: context,
-                                resourceId: material.id,
-                                resourceTitle: material.title,
-                              ),
-                              onShareGroup: () => ShareToGroupDialog.show(
-                                context,
-                                preselectedResourceId: material.id,
-                                preselectedResourceTitle: material.title,
-                              ),
-                              onCreatePack: () => Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => CreateStudyPackScreen(initialMaterialIds: [material.id]),
-                                ),
-                              ),
-                            ),
+                                material: material,
+                                onRename: () => _handleRenameMaterial(context, material),
+                                onMove: () => _handleMoveMaterial(context, material),
+                                onCopy: () => _handleCopyMaterial(context, material),
+                                onEditLabels: () => _handleEditLabels(context, material, state),
+                                onToggleFavorite: () => notifier.toggleFavorite(material.id),
+                                onArchive: () => notifier.archiveMaterial(material.id),
+                                onRestore: () => notifier.restoreMaterial(material.id),
+                                onDelete: () => _handleDeleteMaterial(context, material),
+                              );
+                            },
                           ),
                         );
                       },
@@ -912,7 +1000,7 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
                     ),
                   ),
               ],
-              SliverToBoxAdapter(child: SizedBox(height: AppDimensions.bottomNavClearance(context))),
+              SliverToBoxAdapter(child: SizedBox(height: AppDimensions.bottomNavClearance(context) + 20)),
             ],
           ),
         ),

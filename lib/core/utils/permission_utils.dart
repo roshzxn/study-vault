@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'package:study_vault/core/theme/app_colors.dart';
+import 'package:study_vault/core/design/tokens/app_colors.dart';
 
 /// Centralized utility for managing storage, media, and camera permissions
 /// across all Android versions (Android 9 through Android 15+).
@@ -93,7 +93,7 @@ class PermissionUtils {
     await showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.adaptiveSurface(ctx),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Row(
           children: [
@@ -109,19 +109,19 @@ class PermissionUtils {
             Expanded(
               child: Text(
                 title,
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17, color: AppColors.textPrimary),
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17, color: AppColors.adaptiveTextPrimary(ctx)),
               ),
             ),
           ],
         ),
         content: Text(
           message,
-          style: const TextStyle(fontSize: 14, color: AppColors.textSecondary, height: 1.4),
+          style: TextStyle(fontSize: 14, color: AppColors.adaptiveTextSecondary(ctx), height: 1.4),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: Text('Cancel', style: TextStyle(color: AppColors.textMuted)),
+            child: Text('Cancel', style: TextStyle(color: AppColors.adaptiveTextMuted(ctx))),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(

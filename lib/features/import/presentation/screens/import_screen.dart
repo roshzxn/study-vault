@@ -47,13 +47,16 @@ class ImportScreen extends ConsumerWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.adaptiveSurface(ctx),
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
         title: Row(
           children: [
             const Icon(Icons.warning_amber_rounded, color: AppColors.warning, size: 24),
             const SizedBox(width: AppSpacing.sm),
-            Text('Duplicate Material', style: AppTypography.title),
+            Text(
+              'Duplicate Material',
+              style: AppTypography.title.copyWith(color: AppColors.adaptiveTextPrimary(ctx)),
+            ),
           ],
         ),
         content: Column(
@@ -62,7 +65,10 @@ class ImportScreen extends ConsumerWidget {
           children: [
             Text(
               'This material may already exist in your Vault.',
-              style: AppTypography.body.copyWith(fontWeight: FontWeight.w600),
+              style: AppTypography.body.copyWith(
+                fontWeight: FontWeight.w600,
+                color: AppColors.adaptiveTextPrimary(ctx),
+              ),
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(
@@ -72,7 +78,7 @@ class ImportScreen extends ConsumerWidget {
             const SizedBox(height: AppSpacing.xs),
             Text(
               'Existing location: $location',
-              style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+              style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextSecondary(ctx)),
             ),
           ],
         ),
@@ -82,7 +88,10 @@ class ImportScreen extends ConsumerWidget {
               Navigator.pop(ctx);
               ref.read(importProvider.notifier).removeItem(item.id);
             },
-            child: Text('Keep Existing', style: AppTypography.button),
+            child: Text(
+              'Keep Existing',
+              style: AppTypography.button.copyWith(color: AppColors.adaptiveTextSecondary(ctx)),
+            ),
           ),
           ElevatedButton(
             onPressed: () {
@@ -101,12 +110,12 @@ class ImportScreen extends ConsumerWidget {
     final state = ref.watch(importProvider);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.adaptiveBackground(context),
       appBar: AppBar(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.adaptiveSurface(context),
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.textPrimary),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.adaptiveTextPrimary(context)),
           onPressed: () {
             ref.read(importProvider.notifier).clear();
             if (context.canPop()) {
@@ -120,7 +129,7 @@ class ImportScreen extends ConsumerWidget {
           'Add to Study Vault',
           style: AppTypography.subtitle.copyWith(
             fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
+            color: AppColors.adaptiveTextPrimary(context),
           ),
         ),
         actions: [
@@ -136,7 +145,7 @@ class ImportScreen extends ConsumerWidget {
               },
               child: Text(
                 'Cancel',
-                style: AppTypography.button.copyWith(color: AppColors.textSecondary),
+                style: AppTypography.button.copyWith(color: AppColors.adaptiveTextSecondary(context)),
               ),
             ),
         ],
@@ -191,14 +200,14 @@ class ImportScreen extends ConsumerWidget {
               count == 1 ? 'Saved to Inbox' : '$count materials saved to Inbox',
               style: AppTypography.headline.copyWith(
                 fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
+                color: AppColors.adaptiveTextPrimary(context),
               ),
             ),
             const SizedBox(height: AppSpacing.xs),
             Text(
               'Your study material is stored safely offline and ready to organize.',
               textAlign: TextAlign.center,
-              style: AppTypography.body.copyWith(color: AppColors.textSecondary),
+              style: AppTypography.body.copyWith(color: AppColors.adaptiveTextSecondary(context)),
             ),
             const SizedBox(height: AppSpacing.xxl),
             SizedBox(
@@ -227,7 +236,10 @@ class ImportScreen extends ConsumerWidget {
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: const RoundedRectangleBorder(borderRadius: AppRadius.button),
                 ),
-                child: Text('Done', style: AppTypography.button),
+                child: Text(
+                  'Done',
+                  style: AppTypography.button.copyWith(color: AppColors.adaptiveTextPrimary(context)),
+                ),
               ),
             ),
           ],
@@ -245,7 +257,7 @@ class ImportScreen extends ConsumerWidget {
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(AppSpacing.md),
-          color: AppColors.surface,
+          color: AppColors.adaptiveSurface(context),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -257,7 +269,7 @@ class ImportScreen extends ConsumerWidget {
                         ? 'Importing ${state.progressCurrent} of ${state.progressTotal}...'
                         : '$count ${count == 1 ? 'material' : 'materials'} ready',
                     style: AppTypography.title.copyWith(
-                      color: AppColors.textPrimary,
+                      color: AppColors.adaptiveTextPrimary(context),
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -284,7 +296,7 @@ class ImportScreen extends ConsumerWidget {
                   value: state.progressTotal > 0
                       ? state.progressCurrent / state.progressTotal
                       : null,
-                  backgroundColor: AppColors.border,
+                  backgroundColor: AppColors.adaptiveBorder(context),
                   valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primaryLight),
                 ),
               ],
@@ -333,7 +345,7 @@ class ImportScreen extends ConsumerWidget {
         Container(
           padding: const EdgeInsets.all(AppSpacing.md),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: AppColors.adaptiveSurface(context),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.05),
@@ -351,7 +363,10 @@ class ImportScreen extends ConsumerWidget {
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: const RoundedRectangleBorder(borderRadius: AppRadius.button),
                   ),
-                  child: Text('Save & Organize', style: AppTypography.button),
+                  child: Text(
+                    'Save & Organize',
+                    style: AppTypography.button.copyWith(color: AppColors.adaptiveTextPrimary(context)),
+                  ),
                 ),
               ),
               const SizedBox(width: AppSpacing.md),
@@ -391,14 +406,14 @@ class ImportScreen extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.adaptiveSurface(context),
         borderRadius: AppRadius.card,
         border: Border.all(
           color: isDuplicate
               ? AppColors.warning
               : isFailed
                   ? AppColors.error
-                  : AppColors.border,
+                  : AppColors.adaptiveBorder(context),
         ),
       ),
       child: Column(
@@ -423,7 +438,7 @@ class ImportScreen extends ConsumerWidget {
                       item.title,
                       style: AppTypography.body.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
+                        color: AppColors.adaptiveTextPrimary(context),
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -439,17 +454,17 @@ class ImportScreen extends ConsumerWidget {
                           ),
                         ),
                         if (item.fileSize > 0) ...[
-                          const Text(' • ', style: TextStyle(color: AppColors.textTertiary)),
+                          Text(' • ', style: TextStyle(color: AppColors.adaptiveTextMuted(context))),
                           Text(
                             item.formattedFileSize,
-                            style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+                            style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextSecondary(context)),
                           ),
                         ],
                         if (item.source != null) ...[
-                          const Text(' • ', style: TextStyle(color: AppColors.textTertiary)),
+                          Text(' • ', style: TextStyle(color: AppColors.adaptiveTextMuted(context))),
                           Text(
                             item.source!,
-                            style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+                            style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextSecondary(context)),
                           ),
                         ],
                       ],
@@ -467,7 +482,7 @@ class ImportScreen extends ConsumerWidget {
                 )
               else if (!isImporting)
                 IconButton(
-                  icon: const Icon(Icons.close_rounded, size: 18, color: AppColors.textTertiary),
+                  icon: Icon(Icons.close_rounded, size: 18, color: AppColors.adaptiveTextMuted(context)),
                   onPressed: () => ref.read(importProvider.notifier).removeItem(item.id),
                 ),
             ],

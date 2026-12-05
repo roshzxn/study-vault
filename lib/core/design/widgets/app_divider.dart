@@ -5,22 +5,24 @@ import '../tokens/tokens.dart';
 class AppDivider extends StatelessWidget {
   final String? label;
   final double verticalPadding;
-  final Color color;
+  final Color? color;
 
   const AppDivider({
     super.key,
     this.label,
     this.verticalPadding = AppSpacing.lg,
-    this.color = AppColors.border,
+    this.color,
   });
 
   @override
   Widget build(BuildContext context) {
+    final effectiveColor = color ?? AppColors.adaptiveBorder(context);
+
     if (label == null) {
       return Padding(
         padding: EdgeInsets.symmetric(vertical: verticalPadding),
         child: Divider(
-          color: color,
+          color: effectiveColor,
           thickness: AppBorders.subtleWidth,
           height: 1,
         ),
@@ -33,7 +35,7 @@ class AppDivider extends StatelessWidget {
         children: [
           Expanded(
             child: Divider(
-              color: color,
+              color: effectiveColor,
               thickness: AppBorders.subtleWidth,
               height: 1,
             ),
@@ -43,14 +45,14 @@ class AppDivider extends StatelessWidget {
             child: Text(
               label!,
               style: AppTypography.caption.copyWith(
-                color: AppColors.textMuted,
+                color: AppColors.adaptiveTextMuted(context),
                 fontWeight: FontWeight.w500,
               ),
             ),
           ),
           Expanded(
             child: Divider(
-              color: color,
+              color: effectiveColor,
               thickness: AppBorders.subtleWidth,
               height: 1,
             ),

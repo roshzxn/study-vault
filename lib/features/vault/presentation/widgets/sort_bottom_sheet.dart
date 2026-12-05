@@ -20,7 +20,9 @@ class SortBottomSheet extends StatelessWidget {
   }) {
     return showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.surface,
+      useRootNavigator: true,
+      backgroundColor: AppColors.adaptiveSurface(context),
+      barrierColor: Colors.black.withValues(alpha: 0.48),
       shape: const RoundedRectangleBorder(
         borderRadius: AppRadius.bottomSheet,
       ),
@@ -45,7 +47,7 @@ class SortBottomSheet extends StatelessWidget {
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.border,
+                  color: AppColors.adaptiveBorder(context),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -57,7 +59,7 @@ class SortBottomSheet extends StatelessWidget {
                 'Sort Materials',
                 style: AppTypography.title.copyWith(
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
+                  color: AppColors.adaptiveTextPrimary(context),
                 ),
               ),
             ),
@@ -68,7 +70,7 @@ class SortBottomSheet extends StatelessWidget {
                 title: Text(
                   option.label,
                   style: AppTypography.body.copyWith(
-                    color: isSelected ? AppColors.primaryLight : AppColors.textPrimary,
+                    color: isSelected ? AppColors.primaryLight : AppColors.adaptiveTextPrimary(context),
                     fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
                   ),
                 ),

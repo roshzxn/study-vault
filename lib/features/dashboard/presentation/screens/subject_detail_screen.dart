@@ -20,6 +20,7 @@ import 'package:study_vault/features/vault/presentation/widgets/rename_dialog.da
 import 'package:study_vault/features/vault/presentation/widgets/sort_bottom_sheet.dart';
 import 'package:study_vault/core/design/widgets/add_material_sheet.dart';
 import 'package:study_vault/core/design/widgets/contextual_ai_floating_button.dart';
+import 'package:study_vault/features/dashboard/presentation/widgets/subject_hub_tabs_section.dart';
 
 /// Comprehensive Subject Material & Folder view screen.
 /// Implements Section 6 with hierarchical folder drill-down, nested breadcrumbs,
@@ -38,6 +39,7 @@ class SubjectDetailScreen extends ConsumerStatefulWidget {
 
 class _SubjectDetailScreenState extends ConsumerState<SubjectDetailScreen> {
   final TextEditingController _searchCtrl = TextEditingController();
+  int _hubTabIndex = 0;
 
   @override
   void dispose() {
@@ -144,17 +146,23 @@ class _SubjectDetailScreenState extends ConsumerState<SubjectDetailScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.adaptiveSurface(ctx),
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-        title: Text('Delete "${material.title}"?', style: AppTypography.title),
+        title: Text(
+          'Delete "${material.title}"?',
+          style: AppTypography.title.copyWith(color: AppColors.adaptiveTextPrimary(ctx)),
+        ),
         content: Text(
           'This action will permanently delete this material from your subject.',
-          style: AppTypography.body.copyWith(color: AppColors.textSecondary),
+          style: AppTypography.body.copyWith(color: AppColors.adaptiveTextSecondary(ctx)),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Cancel', style: AppTypography.button.copyWith(color: AppColors.textSecondary)),
+            child: Text(
+              'Cancel',
+              style: AppTypography.button.copyWith(color: AppColors.adaptiveTextSecondary(ctx)),
+            ),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
@@ -218,17 +226,23 @@ class _SubjectDetailScreenState extends ConsumerState<SubjectDetailScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.adaptiveSurface(ctx),
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-        title: Text('Delete $count materials?', style: AppTypography.title),
+        title: Text(
+          'Delete $count materials?',
+          style: AppTypography.title.copyWith(color: AppColors.adaptiveTextPrimary(ctx)),
+        ),
         content: Text(
           'This action will permanently delete the selected materials from this subject.',
-          style: AppTypography.body.copyWith(color: AppColors.textSecondary),
+          style: AppTypography.body.copyWith(color: AppColors.adaptiveTextSecondary(ctx)),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Cancel', style: AppTypography.button.copyWith(color: AppColors.textSecondary)),
+            child: Text(
+              'Cancel',
+              style: AppTypography.button.copyWith(color: AppColors.adaptiveTextSecondary(ctx)),
+            ),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
@@ -269,12 +283,12 @@ class _SubjectDetailScreenState extends ConsumerState<SubjectDetailScreen> {
     final subjectDesc = subjectWithCount?.subject.description ?? personalTopic?.description;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.adaptiveBackground(context),
       appBar: AppBar(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.adaptiveSurface(context),
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.textPrimary),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.adaptiveTextPrimary(context)),
           onPressed: () {
             if (context.canPop()) {
               context.pop();
@@ -287,7 +301,7 @@ class _SubjectDetailScreenState extends ConsumerState<SubjectDetailScreen> {
           subjectName,
           style: AppTypography.subtitle.copyWith(
             fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
+            color: AppColors.adaptiveTextPrimary(context),
           ),
         ),
         actions: [
@@ -298,9 +312,12 @@ class _SubjectDetailScreenState extends ConsumerState<SubjectDetailScreen> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceSecondary,
+                    color: AppColors.adaptiveSurfaceSecondary(context),
                     borderRadius: AppRadius.chip,
-                    border: AppBorders.allStandard,
+                    border: Border.all(
+                      color: AppColors.adaptiveBorder(context),
+                      width: AppBorders.subtleWidth,
+                    ),
                   ),
                   child: Text(
                     subjectCode.trim().toUpperCase(),
@@ -354,7 +371,39 @@ class _SubjectDetailScreenState extends ConsumerState<SubjectDetailScreen> {
         ),
       ),
       body: SafeArea(
-        child: Stack(
+        child: Column(
+          children: [
+            if (subjectWithCount != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<int>(
+                    showSelectedIcon: false,
+                    segments: const [
+                      ButtonSegment(value: 0, label: Text('Materials')),
+                      ButtonSegment(value: 1, label: Text('Overview')),
+                      ButtonSegment(value: 2, label: Text('Study & AI')),
+                    ],
+                    selected: {_hubTabIndex},
+                    onSelectionChanged: (sel) {
+                      if (sel.isNotEmpty) {
+                        setState(() => _hubTabIndex = sel.first);
+                      }
+                    },
+                  ),
+                ),
+              ),
+            Expanded(
+              child: Builder(
+                builder: (_) {
+                  if (_hubTabIndex == 1 && subjectWithCount != null) {
+                    return SubjectOverviewTab(subject: subjectWithCount.subject);
+                  }
+                  if (_hubTabIndex == 2 && subjectWithCount != null) {
+                    return SubjectStudyAiTab(subject: subjectWithCount.subject);
+                  }
+                  return Stack(
           children: [
             RefreshIndicator(
               onRefresh: notifier.loadData,
@@ -373,9 +422,12 @@ class _SubjectDetailScreenState extends ConsumerState<SubjectDetailScreen> {
                           width: double.infinity,
                           padding: const EdgeInsets.all(AppSpacing.md),
                           decoration: BoxDecoration(
-                            color: AppColors.surface,
+                            color: AppColors.adaptiveSurface(context),
                             borderRadius: AppRadius.card,
-                            border: AppBorders.allStandard,
+                            border: Border.all(
+                              color: AppColors.adaptiveBorder(context),
+                              width: AppBorders.subtleWidth,
+                            ),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -391,14 +443,14 @@ class _SubjectDetailScreenState extends ConsumerState<SubjectDetailScreen> {
                                   Text(
                                     dashState.academicIdentityTitle,
                                     style: AppTypography.caption.copyWith(
-                                      color: AppColors.textSecondary,
+                                      color: AppColors.adaptiveTextSecondary(context),
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                   const SizedBox(width: 6),
                                   Text(
                                     '• ${dashState.academicSubtitle}',
-                                    style: AppTypography.caption.copyWith(color: AppColors.textMuted),
+                                    style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(context)),
                                   ),
                                 ],
                               ),
@@ -408,7 +460,7 @@ class _SubjectDetailScreenState extends ConsumerState<SubjectDetailScreen> {
                                 style: AppTypography.headline.copyWith(
                                   fontSize: 22,
                                   fontWeight: FontWeight.w700,
-                                  color: AppColors.textPrimary,
+                                  color: AppColors.adaptiveTextPrimary(context),
                                 ),
                               ),
                               if (subjectDesc != null && subjectDesc.trim().isNotEmpty) ...[
@@ -416,7 +468,7 @@ class _SubjectDetailScreenState extends ConsumerState<SubjectDetailScreen> {
                                 Text(
                                   subjectDesc.trim(),
                                   style: AppTypography.body.copyWith(
-                                    color: AppColors.textSecondary,
+                                    color: AppColors.adaptiveTextSecondary(context),
                                     fontSize: 14,
                                   ),
                                 ),
@@ -451,27 +503,27 @@ class _SubjectDetailScreenState extends ConsumerState<SubjectDetailScreen> {
                                       avatar: const Icon(Icons.style_rounded, size: 14, color: AppColors.emerald),
                                       label: const Text('Flashcards'),
                                       onPressed: () => context.push('/study/flashcards/${Uri.encodeComponent(subjectName)}'),
-                                      backgroundColor: AppColors.surfaceSecondary,
-                                      side: const BorderSide(color: AppColors.borderSubtle),
-                                      labelStyle: AppTypography.caption.copyWith(color: AppColors.textPrimary),
+                                      backgroundColor: AppColors.adaptiveSurfaceSecondary(context),
+                                      side: BorderSide(color: AppColors.adaptiveSeparator(context)),
+                                      labelStyle: AppTypography.caption.copyWith(color: AppColors.adaptiveTextPrimary(context)),
                                     ),
                                     const SizedBox(width: 6),
                                     ActionChip(
                                       avatar: const Icon(Icons.quiz_rounded, size: 14, color: AppColors.amber),
                                       label: const Text('Practice Quiz'),
                                       onPressed: () => context.push('/study/quiz/${Uri.encodeComponent(subjectName)}'),
-                                      backgroundColor: AppColors.surfaceSecondary,
-                                      side: const BorderSide(color: AppColors.borderSubtle),
-                                      labelStyle: AppTypography.caption.copyWith(color: AppColors.textPrimary),
+                                      backgroundColor: AppColors.adaptiveSurfaceSecondary(context),
+                                      side: BorderSide(color: AppColors.adaptiveSeparator(context)),
+                                      labelStyle: AppTypography.caption.copyWith(color: AppColors.adaptiveTextPrimary(context)),
                                     ),
                                     const SizedBox(width: 6),
                                     ActionChip(
                                       avatar: const Icon(Icons.psychology_rounded, size: 14, color: AppColors.cyan),
                                       label: const Text('Socratic Tutor'),
                                       onPressed: () => context.push('/study/learn/${Uri.encodeComponent(subjectName)}'),
-                                      backgroundColor: AppColors.surfaceSecondary,
-                                      side: const BorderSide(color: AppColors.borderSubtle),
-                                      labelStyle: AppTypography.caption.copyWith(color: AppColors.textPrimary),
+                                      backgroundColor: AppColors.adaptiveSurfaceSecondary(context),
+                                      side: BorderSide(color: AppColors.adaptiveSeparator(context)),
+                                      labelStyle: AppTypography.caption.copyWith(color: AppColors.adaptiveTextPrimary(context)),
                                     ),
                                   ],
                                 ),
@@ -486,21 +538,24 @@ class _SubjectDetailScreenState extends ConsumerState<SubjectDetailScreen> {
                         Container(
                           height: 44,
                           decoration: BoxDecoration(
-                            color: AppColors.surface,
+                            color: AppColors.adaptiveSurface(context),
                             borderRadius: AppRadius.button,
-                            border: AppBorders.allStandard,
+                            border: Border.all(
+                              color: AppColors.adaptiveBorder(context),
+                              width: AppBorders.subtleWidth,
+                            ),
                           ),
                           child: TextField(
                             controller: _searchCtrl,
                             onChanged: notifier.setSearchQuery,
-                            style: AppTypography.body.copyWith(color: AppColors.textPrimary, fontSize: 14),
+                            style: AppTypography.body.copyWith(color: AppColors.adaptiveTextPrimary(context), fontSize: 14),
                             decoration: InputDecoration(
                               hintText: 'Search within $subjectName...',
-                              hintStyle: AppTypography.body.copyWith(color: AppColors.textMuted, fontSize: 14),
-                              prefixIcon: const Icon(Icons.search_rounded, size: 20, color: AppColors.textMuted),
+                              hintStyle: AppTypography.body.copyWith(color: AppColors.adaptiveTextMuted(context), fontSize: 14),
+                              prefixIcon: Icon(Icons.search_rounded, size: 20, color: AppColors.adaptiveTextMuted(context)),
                               suffixIcon: _searchCtrl.text.isNotEmpty
                                   ? IconButton(
-                                      icon: const Icon(Icons.close_rounded, size: 18, color: AppColors.textMuted),
+                                      icon: Icon(Icons.close_rounded, size: 18, color: AppColors.adaptiveTextMuted(context)),
                                       onPressed: () {
                                         _searchCtrl.clear();
                                         notifier.setSearchQuery('');
@@ -519,9 +574,12 @@ class _SubjectDetailScreenState extends ConsumerState<SubjectDetailScreen> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                           decoration: BoxDecoration(
-                            color: AppColors.surface,
+                            color: AppColors.adaptiveSurface(context),
                             borderRadius: AppRadius.button,
-                            border: AppBorders.allSubtle,
+                            border: Border.all(
+                              color: AppColors.adaptiveSeparator(context),
+                              width: AppBorders.subtleWidth,
+                            ),
                           ),
                           child: Row(
                             children: [
@@ -562,7 +620,7 @@ class _SubjectDetailScreenState extends ConsumerState<SubjectDetailScreen> {
                                 'Folders (${subState.folders.length})',
                                 style: AppTypography.subtitle.copyWith(
                                   fontWeight: FontWeight.w700,
-                                  color: AppColors.textPrimary,
+                                  color: AppColors.adaptiveTextPrimary(context),
                                 ),
                               ),
                             ],
@@ -598,14 +656,14 @@ class _SubjectDetailScreenState extends ConsumerState<SubjectDetailScreen> {
                               'Materials (${subState.materials.length})',
                               style: AppTypography.subtitle.copyWith(
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.textPrimary,
+                                color: AppColors.adaptiveTextPrimary(context),
                               ),
                             ),
                             const Spacer(),
 
                             // Sort Action
                             IconButton(
-                              icon: const Icon(Icons.swap_vert_rounded, size: 20, color: AppColors.textSecondary),
+                              icon: Icon(Icons.swap_vert_rounded, size: 20, color: AppColors.adaptiveTextSecondary(context)),
                               onPressed: () {
                                 SortBottomSheet.show(
                                   context: context,
@@ -621,7 +679,7 @@ class _SubjectDetailScreenState extends ConsumerState<SubjectDetailScreen> {
                               icon: Icon(
                                 subState.isGridView ? Icons.view_list_rounded : Icons.grid_view_rounded,
                                 size: 20,
-                                color: AppColors.textSecondary,
+                                color: AppColors.adaptiveTextSecondary(context),
                               ),
                               onPressed: notifier.toggleViewMode,
                               tooltip: subState.isGridView ? 'List view' : 'Grid view',
@@ -632,12 +690,12 @@ class _SubjectDetailScreenState extends ConsumerState<SubjectDetailScreen> {
                               icon: Icon(
                                 subState.isBulkSelectionMode ? Icons.check_circle_rounded : Icons.checklist_rounded,
                                 size: 16,
-                                color: subState.isBulkSelectionMode ? AppColors.primaryLight : AppColors.textSecondary,
+                                color: subState.isBulkSelectionMode ? AppColors.primaryLight : AppColors.adaptiveTextSecondary(context),
                               ),
                               label: Text(
                                 subState.isBulkSelectionMode ? 'Cancel' : 'Select',
                                 style: AppTypography.caption.copyWith(
-                                  color: subState.isBulkSelectionMode ? AppColors.primaryLight : AppColors.textSecondary,
+                                  color: subState.isBulkSelectionMode ? AppColors.primaryLight : AppColors.adaptiveTextSecondary(context),
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -780,6 +838,11 @@ class _SubjectDetailScreenState extends ConsumerState<SubjectDetailScreen> {
                   onDelete: () => _handleBulkDelete(context, subState, notifier),
                 ),
               ),
+          ],
+        );
+                },
+              ),
+            ),
           ],
         ),
       ),

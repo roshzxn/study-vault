@@ -101,6 +101,11 @@ class OnboardingRepository {
     try {
       final db = await _localDb.database;
       final now = DateTime.now().toIso8601String();
+      final prefsJson = jsonEncode({
+        'preferred_focus_minutes': state.preferredFocusMinutes,
+        'preferred_study_window': state.preferredStudyWindow,
+        'track_attendance': state.trackAttendance,
+      });
 
       // 1. Ensure user has a workspace
       final existingWorkspaces = await db.query(
@@ -109,250 +114,160 @@ class OnboardingRepository {
         whereArgs: [userId],
       );
 
-      String workspaceId;
+      final String workspaceId;
       if (existingWorkspaces.isNotEmpty) {
         workspaceId = existingWorkspaces.first['id'] as String;
       } else {
         workspaceId = const Uuid().v4();
+        final primaryPurpose = state.selectedPurposes.isNotEmpty
+            ? state.selectedPurposes.first.id
+            : 'college';
         await db.insert('workspaces', {
           'id': workspaceId,
           'user_id': userId,
           'name': 'My Study Vault',
+          'purpose': primaryPurpose,
           'created_at': now,
           'updated_at': now,
         }, conflictAlgorithm: ConflictAlgorithm.ignore);
       }
 
-      // 2. College Workspace & Subjects
+      Future<void> upsertTrack({
+        required String purposeId,
+        String? institutionName,
+        String? degree,
+        String? branch,
+        String? academicYear,
+        String? semesterOrClass,
+        String? stream,
+        required List<String> itemNames,
+      }) async {
+        final existingRows = await db.query(
+          'academic_structures',
+          where: 'workspace_id = ? AND purpose = ?',
+          whereArgs: [workspaceId, purposeId],
+        );
+        final String structureId;
+        final fields = <String, dynamic>{
+          'institution_name': institutionName,
+          'degree': degree,
+          'branch': branch,
+          'academic_year': academicYear,
+          'semester_or_class': semesterOrClass,
+          'stream': stream,
+          'education_level': purposeId,
+          'daily_study_goal_minutes': state.dailyStudyGoalMinutes,
+          'study_preferences_json': prefsJson,
+        };
+        if (existingRows.isNotEmpty) {
+          structureId = existingRows.first['id'] as String;
+          await db.update(
+            'academic_structures',
+            fields,
+            where: 'id = ?',
+            whereArgs: [structureId],
+          );
+        } else {
+          structureId = const Uuid().v4();
+          await db.insert('academic_structures', {
+            'id': structureId,
+            'workspace_id': workspaceId,
+            'user_id': userId,
+            'purpose': purposeId,
+            ...fields,
+            'created_at': now,
+          });
+        }
+
+        for (int i = 0; i < itemNames.length; i++) {
+          final itemName = itemNames[i].trim();
+          if (itemName.isEmpty) continue;
+
+          final existingSubject = await db.query(
+            'academic_subjects',
+            where: 'academic_structure_id = ? AND LOWER(name) = ?',
+            whereArgs: [structureId, itemName.toLowerCase()],
+          );
+          if (existingSubject.isEmpty) {
+            await db.insert('academic_subjects', {
+              'id': const Uuid().v4(),
+              'academic_structure_id': structureId,
+              'user_id': userId,
+              'name': itemName,
+              'order_index': i,
+              'created_at': now,
+            });
+          }
+
+          final existingFolder = await db.query(
+            'folders',
+            where: 'user_id = ? AND LOWER(name) = ?',
+            whereArgs: [userId, itemName.toLowerCase()],
+          );
+          if (existingFolder.isEmpty) {
+            await db.insert('folders', {
+              'id': const Uuid().v4(),
+              'user_id': userId,
+              'name': itemName,
+              'parent_id': null,
+              'created_at': now,
+              'updated_at': now,
+              'sync_status': 'synced',
+            });
+          }
+        }
+      }
+
       if (state.isCollegeSelected && state.collegeData != null) {
         final c = state.collegeData!;
-        final existingCollege = await db.query(
-          'academic_structures',
-          where: 'workspace_id = ? AND purpose = ?',
-          whereArgs: [workspaceId, 'college'],
+        await upsertTrack(
+          purposeId: 'college',
+          institutionName: c.institutionName,
+          degree: c.degree,
+          branch: c.branch,
+          academicYear: c.academicYear,
+          semesterOrClass: c.semester,
+          itemNames: c.subjects,
         );
-
-        String structureId;
-        if (existingCollege.isNotEmpty) {
-          structureId = existingCollege.first['id'] as String;
-          await db.update(
-            'academic_structures',
-            {
-              'institution_name': c.institutionName,
-              'degree': c.degree,
-              'branch': c.branch,
-              'academic_year': c.academicYear,
-              'semester_or_class': c.semester,
-            },
-            where: 'id = ?',
-            whereArgs: [structureId],
-          );
-        } else {
-          structureId = const Uuid().v4();
-          await db.insert('academic_structures', {
-            'id': structureId,
-            'workspace_id': workspaceId,
-            'user_id': userId,
-            'purpose': 'college',
-            'institution_name': c.institutionName,
-            'degree': c.degree,
-            'branch': c.branch,
-            'academic_year': c.academicYear,
-            'semester_or_class': c.semester,
-            'stream': null,
-            'created_at': now,
-          });
-        }
-
-        // Insert college subjects with duplicate check
-        for (int i = 0; i < c.subjects.length; i++) {
-          final subjectName = c.subjects[i].trim();
-          if (subjectName.isEmpty) continue;
-
-          final existingSubject = await db.query(
-            'academic_subjects',
-            where: 'academic_structure_id = ? AND LOWER(name) = ?',
-            whereArgs: [structureId, subjectName.toLowerCase()],
-          );
-
-          if (existingSubject.isEmpty) {
-            await db.insert('academic_subjects', {
-              'id': const Uuid().v4(),
-              'academic_structure_id': structureId,
-              'user_id': userId,
-              'name': subjectName,
-              'order_index': i,
-              'created_at': now,
-            });
-          }
-
-          // Backing folder for document/vault integration
-          final existingFolder = await db.query(
-            'folders',
-            where: 'user_id = ? AND LOWER(name) = ?',
-            whereArgs: [userId, subjectName.toLowerCase()],
-          );
-          if (existingFolder.isEmpty) {
-            await db.insert('folders', {
-              'id': const Uuid().v4(),
-              'user_id': userId,
-              'name': subjectName,
-              'parent_id': null,
-              'created_at': now,
-              'updated_at': now,
-              'sync_status': 'synced',
-            });
-          }
-        }
       }
 
-      // 3. School Workspace & Subjects
+      if (state.isUniversitySelected && state.universityData != null) {
+        final u = state.universityData!;
+        await upsertTrack(
+          purposeId: 'university',
+          institutionName: u.institutionName,
+          degree: u.degree,
+          branch: u.branch,
+          academicYear: u.academicYear,
+          semesterOrClass: u.semester,
+          itemNames: u.subjects,
+        );
+      }
+
       if (state.isSchoolSelected && state.schoolData != null) {
         final s = state.schoolData!;
-        final existingSchool = await db.query(
-          'academic_structures',
-          where: 'workspace_id = ? AND purpose = ?',
-          whereArgs: [workspaceId, 'school'],
+        await upsertTrack(
+          purposeId: 'school',
+          institutionName: s.schoolName,
+          academicYear: s.academicYear,
+          semesterOrClass: s.grade,
+          stream: s.stream,
+          itemNames: s.subjects,
         );
-
-        String structureId;
-        if (existingSchool.isNotEmpty) {
-          structureId = existingSchool.first['id'] as String;
-          await db.update(
-            'academic_structures',
-            {
-              'institution_name': s.schoolName,
-              'academic_year': s.academicYear,
-              'semester_or_class': s.grade,
-              'stream': s.stream,
-            },
-            where: 'id = ?',
-            whereArgs: [structureId],
-          );
-        } else {
-          structureId = const Uuid().v4();
-          await db.insert('academic_structures', {
-            'id': structureId,
-            'workspace_id': workspaceId,
-            'user_id': userId,
-            'purpose': 'school',
-            'institution_name': s.schoolName,
-            'degree': null,
-            'branch': null,
-            'academic_year': s.academicYear,
-            'semester_or_class': s.grade,
-            'stream': s.stream,
-            'created_at': now,
-          });
-        }
-
-        for (int i = 0; i < s.subjects.length; i++) {
-          final subjectName = s.subjects[i].trim();
-          if (subjectName.isEmpty) continue;
-
-          final existingSubject = await db.query(
-            'academic_subjects',
-            where: 'academic_structure_id = ? AND LOWER(name) = ?',
-            whereArgs: [structureId, subjectName.toLowerCase()],
-          );
-
-          if (existingSubject.isEmpty) {
-            await db.insert('academic_subjects', {
-              'id': const Uuid().v4(),
-              'academic_structure_id': structureId,
-              'user_id': userId,
-              'name': subjectName,
-              'order_index': i,
-              'created_at': now,
-            });
-          }
-
-          final existingFolder = await db.query(
-            'folders',
-            where: 'user_id = ? AND LOWER(name) = ?',
-            whereArgs: [userId, subjectName.toLowerCase()],
-          );
-          if (existingFolder.isEmpty) {
-            await db.insert('folders', {
-              'id': const Uuid().v4(),
-              'user_id': userId,
-              'name': subjectName,
-              'parent_id': null,
-              'created_at': now,
-              'updated_at': now,
-              'sync_status': 'synced',
-            });
-          }
-        }
       }
 
-      // 4. Personal Learning Workspace & Topics
       if (state.isPersonalLearningSelected && state.personalLearningData != null) {
-        final p = state.personalLearningData!;
-        final existingPl = await db.query(
-          'academic_structures',
-          where: 'workspace_id = ? AND purpose = ?',
-          whereArgs: [workspaceId, 'personal_learning'],
+        await upsertTrack(
+          purposeId: 'personal_learning',
+          itemNames: state.personalLearningData!.topics,
         );
+      }
 
-        String structureId;
-        if (existingPl.isNotEmpty) {
-          structureId = existingPl.first['id'] as String;
-        } else {
-          structureId = const Uuid().v4();
-          await db.insert('academic_structures', {
-            'id': structureId,
-            'workspace_id': workspaceId,
-            'user_id': userId,
-            'purpose': 'personal_learning',
-            'institution_name': null,
-            'degree': null,
-            'branch': null,
-            'academic_year': null,
-            'semester_or_class': null,
-            'stream': null,
-            'created_at': now,
-          });
-        }
-
-        for (int i = 0; i < p.topics.length; i++) {
-          final topicName = p.topics[i].trim();
-          if (topicName.isEmpty) continue;
-
-          final existingSubject = await db.query(
-            'academic_subjects',
-            where: 'academic_structure_id = ? AND LOWER(name) = ?',
-            whereArgs: [structureId, topicName.toLowerCase()],
-          );
-
-          if (existingSubject.isEmpty) {
-            await db.insert('academic_subjects', {
-              'id': const Uuid().v4(),
-              'academic_structure_id': structureId,
-              'user_id': userId,
-              'name': topicName,
-              'order_index': i,
-              'created_at': now,
-            });
-          }
-
-          final existingFolder = await db.query(
-            'folders',
-            where: 'user_id = ? AND LOWER(name) = ?',
-            whereArgs: [userId, topicName.toLowerCase()],
-          );
-          if (existingFolder.isEmpty) {
-            await db.insert('folders', {
-              'id': const Uuid().v4(),
-              'user_id': userId,
-              'name': topicName,
-              'parent_id': null,
-              'created_at': now,
-              'updated_at': now,
-              'sync_status': 'synced',
-            });
-          }
-        }
+      if (state.isOtherSelected && state.otherData != null) {
+        await upsertTrack(
+          purposeId: 'other',
+          itemNames: state.otherData!.topics,
+        );
       }
     } catch (e) {
       debugPrint('LocalDb error during onboarding complete: $e');

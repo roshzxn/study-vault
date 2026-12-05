@@ -62,7 +62,7 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Material(
-        color: AppColors.surface,
+        color: AppColors.adaptiveSurface(ctx),
         borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
         clipBehavior: Clip.antiAlias,
         child: Padding(
@@ -79,12 +79,12 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                   height: 4,
                   margin: const EdgeInsets.only(bottom: AppSpacing.md),
                   decoration: BoxDecoration(
-                    color: AppColors.textMuted.withValues(alpha: 0.3),
+                    color: AppColors.adaptiveTextMuted(ctx).withValues(alpha: 0.3),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
               ),
-              Text('Share "${_material!.title}"', style: AppTypography.subtitle.copyWith(fontWeight: FontWeight.bold)),
+              Text('Share "${_material!.title}"', style: AppTypography.subtitle.copyWith(fontWeight: FontWeight.bold, color: AppColors.adaptiveTextPrimary(ctx))),
               const SizedBox(height: AppSpacing.sm),
               ListTile(
                 leading: const CircleAvatar(
@@ -252,17 +252,17 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.adaptiveSurface(ctx),
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-        title: Text('Delete "${_material!.title}"?', style: AppTypography.title),
+        title: Text('Delete "${_material!.title}"?', style: AppTypography.title.copyWith(color: AppColors.adaptiveTextPrimary(ctx))),
         content: Text(
           'This action will permanently delete this material from your vault.',
-          style: AppTypography.body.copyWith(color: AppColors.textSecondary),
+          style: AppTypography.body.copyWith(color: AppColors.adaptiveTextSecondary(ctx)),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Cancel', style: AppTypography.button.copyWith(color: AppColors.textSecondary)),
+            child: Text('Cancel', style: AppTypography.button.copyWith(color: AppColors.adaptiveTextSecondary(ctx))),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
@@ -377,21 +377,21 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Scaffold(
-        backgroundColor: AppColors.background,
-        body: Center(child: CircularProgressIndicator(color: AppColors.primaryLight)),
+      return Scaffold(
+        backgroundColor: AppColors.adaptiveBackground(context),
+        body: const Center(child: CircularProgressIndicator(color: AppColors.primaryLight)),
       );
     }
 
     final material = _material;
     if (material == null) {
       return Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: AppColors.adaptiveBackground(context),
         appBar: AppBar(
-          backgroundColor: AppColors.surface,
+          backgroundColor: AppColors.adaptiveSurface(context),
           elevation: 0,
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.textPrimary),
+            icon: Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.adaptiveTextPrimary(context)),
             onPressed: () {
               if (context.canPop()) {
                 context.pop();
@@ -401,8 +401,8 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
             },
           ),
         ),
-        body: const Center(
-          child: Text('Material not found', style: TextStyle(color: AppColors.textSecondary)),
+        body: Center(
+          child: Text('Material not found', style: TextStyle(color: AppColors.adaptiveTextSecondary(context))),
         ),
       );
     }
@@ -410,7 +410,7 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
     final type = material.type;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.adaptiveBackground(context),
       floatingActionButton: ContextualAiFloatingButton(
         heroTag: 'material_ai_fab_${material.id}',
         materialId: material.id,
@@ -419,10 +419,11 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
         bottomOffset: 16.0,
       ),
       appBar: AppBar(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.adaptiveSurface(context),
         elevation: 0,
+        titleSpacing: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.textPrimary),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.adaptiveTextPrimary(context)),
           onPressed: () {
             if (context.canPop()) {
               context.pop();
@@ -435,34 +436,44 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
           material.title,
           style: AppTypography.subtitle.copyWith(
             fontWeight: FontWeight.bold,
-            color: AppColors.textPrimary,
+            color: AppColors.adaptiveTextPrimary(context),
           ),
           overflow: TextOverflow.ellipsis,
         ),
         actions: [
           IconButton(
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            padding: EdgeInsets.zero,
             icon: Icon(
               material.isFavorite ? Icons.star_rounded : Icons.star_outline_rounded,
-              color: material.isFavorite ? const Color(0xFFF59E0B) : AppColors.textMuted,
+              size: 20,
+              color: material.isFavorite ? const Color(0xFFF59E0B) : AppColors.adaptiveTextMuted(context),
             ),
             onPressed: _handleToggleFavorite,
             tooltip: material.isFavorite ? 'Unfavorite' : 'Favorite',
           ),
           IconButton(
-            icon: const Icon(Icons.psychology_outlined, color: AppColors.primaryLight),
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            padding: EdgeInsets.zero,
+            icon: const Icon(Icons.psychology_outlined, size: 20, color: AppColors.primaryLight),
             onPressed: () => AiMaterialSidePanel.showModal(context, _material!),
             tooltip: 'AI Study Assistant',
           ),
           IconButton(
-            icon: const Icon(Icons.share_outlined),
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            padding: EdgeInsets.zero,
+            icon: const Icon(Icons.share_outlined, size: 20),
             onPressed: () => _showShareOptions(context),
             tooltip: 'Share material',
           ),
           IconButton(
-            icon: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            padding: EdgeInsets.zero,
+            icon: const Icon(Icons.delete_outline_rounded, size: 20, color: AppColors.error),
             onPressed: _handleDelete,
             tooltip: 'Delete material',
           ),
+          const SizedBox(width: 4),
         ],
       ),
       body: SafeArea(
@@ -488,9 +499,9 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(AppSpacing.md),
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
+                      color: AppColors.adaptiveSurface(context),
                       borderRadius: AppRadius.card,
-                      border: AppBorders.allStandard,
+                      border: Border.all(color: AppColors.adaptiveBorder(context)),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -501,7 +512,7 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                               'File & Academic Details',
                               style: AppTypography.caption.copyWith(
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.textSecondary,
+                                color: AppColors.adaptiveTextSecondary(context),
                               ),
                             ),
                             const Spacer(),
@@ -558,9 +569,9 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(AppSpacing.md),
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
+                      color: AppColors.adaptiveSurface(context),
                       borderRadius: AppRadius.card,
-                      border: AppBorders.allStandard,
+                      border: Border.all(color: AppColors.adaptiveBorder(context)),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -572,7 +583,7 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                               'Labels',
                               style: AppTypography.caption.copyWith(
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.textSecondary,
+                                color: AppColors.adaptiveTextSecondary(context),
                               ),
                             ),
                             TextButton.icon(
@@ -580,7 +591,7 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                               label: Text(
                                 'Manage Labels',
                                 style: AppTypography.caption.copyWith(
-                                  color: AppColors.primaryLight,
+                                  color: AppColors.isDark(context) ? AppColors.primaryLight : AppColors.primary,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -592,7 +603,7 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                         if (material.labels.isEmpty)
                           Text(
                             'No labels attached yet.',
-                            style: AppTypography.caption.copyWith(color: AppColors.textMuted),
+                            style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(context)),
                           )
                         else
                           Wrap(
@@ -626,9 +637,9 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(AppSpacing.md),
                       decoration: BoxDecoration(
-                        color: AppColors.surface,
+                        color: AppColors.adaptiveSurface(context),
                         borderRadius: AppRadius.card,
-                        border: AppBorders.allStandard,
+                        border: Border.all(color: AppColors.adaptiveBorder(context)),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -637,13 +648,13 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                             'Description',
                             style: AppTypography.caption.copyWith(
                               fontWeight: FontWeight.w700,
-                              color: AppColors.textSecondary,
+                              color: AppColors.adaptiveTextSecondary(context),
                             ),
                           ),
                           const SizedBox(height: AppSpacing.xs),
                           Text(
                             material.description!,
-                            style: AppTypography.body.copyWith(color: AppColors.textPrimary),
+                            style: AppTypography.body.copyWith(color: AppColors.adaptiveTextPrimary(context)),
                           ),
                         ],
                       ),
@@ -657,9 +668,9 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(AppSpacing.md),
                       decoration: BoxDecoration(
-                        color: AppColors.surface,
+                        color: AppColors.adaptiveSurface(context),
                         borderRadius: AppRadius.card,
-                        border: AppBorders.allStandard,
+                        border: Border.all(color: AppColors.adaptiveBorder(context)),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -668,13 +679,13 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                             'Text Content',
                             style: AppTypography.caption.copyWith(
                               fontWeight: FontWeight.w700,
-                              color: AppColors.textSecondary,
+                              color: AppColors.adaptiveTextSecondary(context),
                             ),
                           ),
                           const SizedBox(height: AppSpacing.xs),
                           Text(
                             material.content!,
-                            style: AppTypography.body.copyWith(color: AppColors.textPrimary),
+                            style: AppTypography.body.copyWith(color: AppColors.adaptiveTextPrimary(context)),
                           ),
                         ],
                       ),
@@ -690,9 +701,9 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(AppSpacing.md),
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
+                      color: AppColors.adaptiveSurface(context),
                       borderRadius: AppRadius.card,
-                      border: AppBorders.allStandard,
+                      border: Border.all(color: AppColors.adaptiveBorder(context)),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -701,7 +712,7 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                           'Actions',
                           style: AppTypography.caption.copyWith(
                             fontWeight: FontWeight.w700,
-                            color: AppColors.textSecondary,
+                            color: AppColors.adaptiveTextSecondary(context),
                           ),
                         ),
                         const SizedBox(height: AppSpacing.md),
@@ -726,8 +737,8 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                               icon: const Icon(Icons.open_in_new_rounded, size: 18),
                               label: const Text('Open with...'),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.surfaceSecondary,
-                                foregroundColor: AppColors.textPrimary,
+                                backgroundColor: AppColors.adaptiveSurfaceSecondary(context),
+                                foregroundColor: AppColors.adaptiveTextPrimary(context),
                                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                                 shape: const RoundedRectangleBorder(borderRadius: AppRadius.button),
                               ),
@@ -738,8 +749,8 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                               icon: const Icon(Icons.share_rounded, size: 18),
                               label: const Text('Share File'),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.surfaceSecondary,
-                                foregroundColor: AppColors.textPrimary,
+                                backgroundColor: AppColors.adaptiveSurfaceSecondary(context),
+                                foregroundColor: AppColors.adaptiveTextPrimary(context),
                                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                                 shape: const RoundedRectangleBorder(borderRadius: AppRadius.button),
                               ),
@@ -750,8 +761,8 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                               icon: const Icon(Icons.download_rounded, size: 18),
                               label: const Text('Download'),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.surfaceSecondary,
-                                foregroundColor: AppColors.textPrimary,
+                                backgroundColor: AppColors.adaptiveSurfaceSecondary(context),
+                                foregroundColor: AppColors.adaptiveTextPrimary(context),
                                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                                 shape: const RoundedRectangleBorder(borderRadius: AppRadius.button),
                               ),
@@ -763,7 +774,7 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                               label: const Text('AI Assistant'),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: AppColors.primary.withValues(alpha: 0.12),
-                                foregroundColor: AppColors.primaryLight,
+                                foregroundColor: AppColors.isDark(context) ? AppColors.primaryLight : AppColors.primary,
                                 side: const BorderSide(color: AppColors.primaryLight),
                                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                                 shape: const RoundedRectangleBorder(borderRadius: AppRadius.button),
@@ -775,8 +786,8 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                               icon: const Icon(Icons.edit_outlined, size: 18),
                               label: const Text('Rename'),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.surfaceSecondary,
-                                foregroundColor: AppColors.textPrimary,
+                                backgroundColor: AppColors.adaptiveSurfaceSecondary(context),
+                                foregroundColor: AppColors.adaptiveTextPrimary(context),
                                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                                 shape: const RoundedRectangleBorder(borderRadius: AppRadius.button),
                               ),
@@ -787,8 +798,8 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                               icon: const Icon(Icons.drive_file_move_outlined, size: 18),
                               label: const Text('Move'),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.surfaceSecondary,
-                                foregroundColor: AppColors.textPrimary,
+                                backgroundColor: AppColors.adaptiveSurfaceSecondary(context),
+                                foregroundColor: AppColors.adaptiveTextPrimary(context),
                                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                                 shape: const RoundedRectangleBorder(borderRadius: AppRadius.button),
                               ),
@@ -802,8 +813,8 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                               ),
                               label: Text(material.isArchived ? 'Restore' : 'Archive'),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.surfaceSecondary,
-                                foregroundColor: AppColors.textPrimary,
+                                backgroundColor: AppColors.adaptiveSurfaceSecondary(context),
+                                foregroundColor: AppColors.adaptiveTextPrimary(context),
                                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                                 shape: const RoundedRectangleBorder(borderRadius: AppRadius.button),
                               ),
@@ -853,16 +864,16 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
-          Icon(icon, size: 16, color: AppColors.textMuted),
+          Icon(icon, size: 16, color: AppColors.adaptiveTextMuted(context)),
           const SizedBox(width: AppSpacing.sm),
           Text(
             '$label: ',
-            style: AppTypography.caption.copyWith(color: AppColors.textSecondary, fontWeight: FontWeight.w500),
+            style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextSecondary(context), fontWeight: FontWeight.w500),
           ),
           Expanded(
             child: Text(
               value,
-              style: AppTypography.caption.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w600),
+              style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextPrimary(context), fontWeight: FontWeight.w600),
               overflow: TextOverflow.ellipsis,
             ),
           ),

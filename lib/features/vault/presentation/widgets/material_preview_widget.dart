@@ -36,23 +36,23 @@ class MaterialPreviewWidget extends StatelessWidget {
 
     switch (material.type) {
       case VaultMaterialType.image:
-        previewContent = _buildImagePreview(hasLocalFile, filePath, hasRemoteUrl, remoteUrl);
+        previewContent = _buildImagePreview(context, hasLocalFile, filePath, hasRemoteUrl, remoteUrl);
         break;
       case VaultMaterialType.pdf:
         previewContent = isCompact
             ? _buildCompactPdfPreview()
-            : _buildFullPdfPreview(hasLocalFile, filePath, hasRemoteUrl, remoteUrl);
+            : _buildFullPdfPreview(context, hasLocalFile, filePath, hasRemoteUrl, remoteUrl);
         break;
       case VaultMaterialType.note:
-        previewContent = isCompact ? _buildCompactNotePreview() : _buildFullNotePreview();
+        previewContent = isCompact ? _buildCompactNotePreview() : _buildFullNotePreview(context);
         break;
       case VaultMaterialType.link:
-        previewContent = isCompact ? _buildCompactLinkPreview() : _buildFullLinkPreview();
+        previewContent = isCompact ? _buildCompactLinkPreview() : _buildFullLinkPreview(context);
         break;
       case VaultMaterialType.document:
         previewContent = isCompact
             ? _buildCompactDocumentPreview()
-            : _buildFullDocumentPreview(hasLocalFile, filePath);
+            : _buildFullDocumentPreview(context, hasLocalFile, filePath);
         break;
     }
 
@@ -61,9 +61,9 @@ class MaterialPreviewWidget extends StatelessWidget {
       width: width,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: AppColors.surfaceElevated,
+        color: AppColors.adaptiveSurfaceElevated(context),
         borderRadius: BorderRadius.circular(isCompact ? 8 : 14),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: AppColors.adaptiveBorder(context)),
       ),
       child: Material(
         color: Colors.transparent,
@@ -149,21 +149,21 @@ class MaterialPreviewWidget extends StatelessWidget {
   // ===========================================================================
   // IMAGE PREVIEWS
   // ===========================================================================
-  Widget _buildImagePreview(bool hasLocal, String localPath, bool hasRemote, String remoteUrl) {
+  Widget _buildImagePreview(BuildContext context, bool hasLocal, String localPath, bool hasRemote, String remoteUrl) {
     if (hasLocal) {
       return Image.file(
         File(localPath),
         fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => _buildFallbackCard(Icons.broken_image_outlined, 'Image missing'),
+        errorBuilder: (_, _, _) => _buildFallbackCard(context, Icons.broken_image_outlined, 'Image missing'),
       );
     } else if (hasRemote) {
       return Image.network(
         remoteUrl,
         fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => _buildFallbackCard(Icons.broken_image_outlined, 'Image unavailable'),
+        errorBuilder: (_, _, _) => _buildFallbackCard(context, Icons.broken_image_outlined, 'Image unavailable'),
       );
     }
-    return _buildFallbackCard(Icons.image_outlined, 'Image');
+    return _buildFallbackCard(context, Icons.image_outlined, 'Image');
   }
 
   // ===========================================================================
@@ -193,7 +193,7 @@ class MaterialPreviewWidget extends StatelessWidget {
     );
   }
 
-  Widget _buildFullPdfPreview(bool hasLocal, String localPath, bool hasRemote, String remoteUrl) {
+  Widget _buildFullPdfPreview(BuildContext context, bool hasLocal, String localPath, bool hasRemote, String remoteUrl) {
     if (hasLocal || hasRemote) {
       return Stack(
         fit: StackFit.expand,
@@ -232,7 +232,7 @@ class MaterialPreviewWidget extends StatelessWidget {
         ],
       );
     }
-    return _buildFallbackCard(Icons.picture_as_pdf_rounded, 'PDF Document');
+    return _buildFallbackCard(context, Icons.picture_as_pdf_rounded, 'PDF Document');
   }
 
   // ===========================================================================
@@ -262,13 +262,14 @@ class MaterialPreviewWidget extends StatelessWidget {
     );
   }
 
-  Widget _buildFullNotePreview() {
+  Widget _buildFullNotePreview(BuildContext context) {
     final text = material.content?.trim() ?? '';
     final hasContent = text.isNotEmpty;
+    final isDark = AppColors.isDark(context);
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
-      color: const Color(0xFF1F1E29),
+      color: isDark ? const Color(0xFF1F1E29) : AppColors.lightSurface,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -280,7 +281,9 @@ class MaterialPreviewWidget extends StatelessWidget {
                 fontFamily: 'monospace',
                 fontSize: 12,
                 height: 1.45,
-                color: hasContent ? AppColors.textPrimary : AppColors.textMuted,
+                color: hasContent
+                    ? AppColors.adaptiveTextPrimary(context)
+                    : AppColors.adaptiveTextMuted(context),
               ),
               maxLines: 7,
               overflow: TextOverflow.ellipsis,
@@ -289,11 +292,11 @@ class MaterialPreviewWidget extends StatelessWidget {
           const SizedBox(height: 4),
           Row(
             children: [
-              const Icon(Icons.text_snippet_outlined, size: 12, color: AppColors.textMuted),
+              Icon(Icons.text_snippet_outlined, size: 12, color: AppColors.adaptiveTextMuted(context)),
               const SizedBox(width: 4),
               Text(
                 '${text.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).length} words',
-                style: const TextStyle(fontSize: 10, color: AppColors.textMuted),
+                style: TextStyle(fontSize: 10, color: AppColors.adaptiveTextMuted(context)),
               ),
             ],
           ),
@@ -329,17 +332,18 @@ class MaterialPreviewWidget extends StatelessWidget {
     );
   }
 
-  Widget _buildFullLinkPreview() {
+  Widget _buildFullLinkPreview(BuildContext context) {
     final url = material.remoteUrl ?? material.filePath ?? 'https://...';
     String domain = url;
     try {
       final uri = Uri.parse(url);
       if (uri.host.isNotEmpty) domain = uri.host;
     } catch (_) {}
+    final isDark = AppColors.isDark(context);
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
-      color: const Color(0xFF1E1B2E),
+      color: isDark ? const Color(0xFF1E1B2E) : AppColors.lightSurface,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -354,14 +358,21 @@ class MaterialPreviewWidget extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             domain,
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.textPrimary),
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 13,
+              color: AppColors.adaptiveTextPrimary(context),
+            ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
           const SizedBox(height: 4),
           Text(
             url,
-            style: const TextStyle(fontSize: 11, color: AppColors.primaryLight),
+            style: TextStyle(
+              fontSize: 11,
+              color: isDark ? AppColors.primaryLight : AppColors.primary,
+            ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
@@ -397,13 +408,14 @@ class MaterialPreviewWidget extends StatelessWidget {
     );
   }
 
-  Widget _buildFullDocumentPreview(bool hasLocal, String localPath) {
+  Widget _buildFullDocumentPreview(BuildContext context, bool hasLocal, String localPath) {
     final fileName = material.originalFileName ?? material.title;
     final ext = fileName.contains('.') ? fileName.split('.').last.toUpperCase() : 'DOC';
+    final isDark = AppColors.isDark(context);
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
-      color: const Color(0xFF182234),
+      color: isDark ? const Color(0xFF182234) : AppColors.lightSurface,
       child: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -419,13 +431,17 @@ class MaterialPreviewWidget extends StatelessWidget {
             const SizedBox(height: 10),
             Text(
               '.$ext Document',
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.textPrimary),
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 13,
+                color: AppColors.adaptiveTextPrimary(context),
+              ),
             ),
             if (material.formattedFileSize.isNotEmpty) ...[
               const SizedBox(height: 4),
               Text(
                 material.formattedFileSize,
-                style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 11, color: AppColors.adaptiveTextSecondary(context)),
               ),
             ],
           ],
@@ -434,9 +450,9 @@ class MaterialPreviewWidget extends StatelessWidget {
     );
   }
 
-  Widget _buildFallbackCard(IconData icon, String label) {
+  Widget _buildFallbackCard(BuildContext context, IconData icon, String label) {
     return Container(
-      color: AppColors.surfaceElevated,
+      color: AppColors.adaptiveSurfaceElevated(context),
       child: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -447,7 +463,7 @@ class MaterialPreviewWidget extends StatelessWidget {
               label,
               style: TextStyle(
                 fontSize: 12,
-                color: AppColors.textSecondary,
+                color: AppColors.adaptiveTextSecondary(context),
                 fontWeight: FontWeight.w600,
               ),
             ),

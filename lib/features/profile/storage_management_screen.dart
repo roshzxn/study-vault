@@ -65,26 +65,31 @@ class _StorageManagementScreenState extends ConsumerState<StorageManagementScree
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.adaptiveSurface(ctx),
         shape: RoundedRectangleBorder(
           borderRadius: AppRadius.card,
-          side: const BorderSide(color: AppColors.border, width: 1.2),
+          side: BorderSide(color: AppColors.adaptiveBorder(ctx), width: 1.2),
         ),
         title: Row(
           children: [
             const Icon(Icons.cleaning_services_rounded, color: AppColors.primaryLight, size: 22),
             const SizedBox(width: 8),
-            Text('Clear Temporary Cache?', style: AppTypography.title),
+            Flexible(
+              child: Text(
+                'Clear Temporary Cache?',
+                style: AppTypography.title.copyWith(color: AppColors.adaptiveTextPrimary(ctx)),
+              ),
+            ),
           ],
         ),
         content: Text(
           'This will safely delete temporary file previews, cloud download caches, and OCR scratchpad files.\n\nYour permanent Vault documents, notes, and study plans will remain 100% safe.',
-          style: AppTypography.bodySmall.copyWith(color: AppColors.textSecondary, height: 1.4),
+          style: AppTypography.bodySmall.copyWith(color: AppColors.adaptiveTextSecondary(ctx), height: 1.4),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Cancel', style: AppTypography.button.copyWith(color: AppColors.textSecondary)),
+            child: Text('Cancel', style: AppTypography.button.copyWith(color: AppColors.adaptiveTextSecondary(ctx))),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -120,12 +125,12 @@ class _StorageManagementScreenState extends ConsumerState<StorageManagementScree
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.adaptiveBackground(context),
       appBar: AppBar(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.adaptiveSurface(context),
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.textPrimary),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.adaptiveTextPrimary(context)),
           tooltip: 'Back',
           onPressed: () {
             if (context.canPop()) {
@@ -137,11 +142,14 @@ class _StorageManagementScreenState extends ConsumerState<StorageManagementScree
         ),
         title: Text(
           'Storage & File Manager',
-          style: AppTypography.title.copyWith(fontWeight: FontWeight.bold),
+          style: AppTypography.title.copyWith(
+            fontWeight: FontWeight.bold,
+            color: AppColors.adaptiveTextPrimary(context),
+          ),
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh_rounded, color: AppColors.textPrimary),
+            icon: Icon(Icons.refresh_rounded, color: AppColors.adaptiveTextPrimary(context)),
             tooltip: 'Refresh metrics',
             onPressed: _loadStorageData,
           ),
@@ -155,18 +163,18 @@ class _StorageManagementScreenState extends ConsumerState<StorageManagementScree
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, AppSpacing.xxl),
                 children: [
-                  _buildOverviewCard(),
+                  _buildOverviewCard(context),
                   const SizedBox(height: AppSpacing.md),
-                  _buildActionsRow(),
+                  _buildActionsRow(context),
                   const SizedBox(height: AppSpacing.lg),
-                  _buildDocumentsSection(),
+                  _buildDocumentsSection(context),
                 ],
               ),
             ),
     );
   }
 
-  Widget _buildOverviewCard() {
+  Widget _buildOverviewCard(BuildContext context) {
     final b = _breakdown ?? const StorageBreakdown();
     final total = b.totalBytes > 0 ? b.totalBytes.toDouble() : 1.0;
 
@@ -177,9 +185,9 @@ class _StorageManagementScreenState extends ConsumerState<StorageManagementScree
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.adaptiveSurface(context),
         borderRadius: AppRadius.card,
-        border: Border.all(color: AppColors.border, width: 1.2),
+        border: Border.all(color: AppColors.adaptiveBorder(context), width: 1.2),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.25),
@@ -194,20 +202,23 @@ class _StorageManagementScreenState extends ConsumerState<StorageManagementScree
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'App Storage Usage',
-                    style: AppTypography.subtitle.copyWith(color: AppColors.textSecondary, fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    b.formattedTotal,
-                    style: AppTypography.headline.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w800),
-                  ),
-                ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'App Storage Usage',
+                      style: AppTypography.subtitle.copyWith(color: AppColors.adaptiveTextSecondary(context), fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      b.formattedTotal,
+                      style: AppTypography.headline.copyWith(color: AppColors.adaptiveTextPrimary(context), fontWeight: FontWeight.w800),
+                    ),
+                  ],
+                ),
               ),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
@@ -253,9 +264,9 @@ class _StorageManagementScreenState extends ConsumerState<StorageManagementScree
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _buildLegendItem('Vault Files', b.formattedDocuments, AppColors.fileNote),
-              _buildLegendItem('Temp Cache', b.formattedCache, AppColors.fileImage),
-              _buildLegendItem('Database', b.formattedDatabase, AppColors.fileFolder),
+              Flexible(child: _buildLegendItem(context, 'Vault Files', b.formattedDocuments, AppColors.fileNote)),
+              Flexible(child: _buildLegendItem(context, 'Temp Cache', b.formattedCache, AppColors.fileImage)),
+              Flexible(child: _buildLegendItem(context, 'Database', b.formattedDatabase, AppColors.fileFolder)),
             ],
           ),
         ],
@@ -263,7 +274,7 @@ class _StorageManagementScreenState extends ConsumerState<StorageManagementScree
     );
   }
 
-  Widget _buildLegendItem(String label, String value, Color color) {
+  Widget _buildLegendItem(BuildContext context, String label, String value, Color color) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -273,18 +284,30 @@ class _StorageManagementScreenState extends ConsumerState<StorageManagementScree
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 6),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label, style: AppTypography.caption.copyWith(color: AppColors.textSecondary, fontSize: 11)),
-            Text(value, style: AppTypography.bodySmall.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w700)),
-          ],
+        Flexible(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextSecondary(context), fontSize: 11),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              Text(
+                value,
+                style: AppTypography.bodySmall.copyWith(color: AppColors.adaptiveTextPrimary(context), fontWeight: FontWeight.w700),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
         ),
       ],
     );
   }
 
-  Widget _buildActionsRow() {
+  Widget _buildActionsRow(BuildContext context) {
     return Row(
       children: [
         Expanded(
@@ -309,9 +332,9 @@ class _StorageManagementScreenState extends ConsumerState<StorageManagementScree
         const SizedBox(width: AppSpacing.sm),
         OutlinedButton.icon(
           style: OutlinedButton.styleFrom(
-            backgroundColor: AppColors.surface,
-            foregroundColor: AppColors.textPrimary,
-            side: const BorderSide(color: AppColors.border, width: 1.2),
+            backgroundColor: AppColors.adaptiveSurface(context),
+            foregroundColor: AppColors.adaptiveTextPrimary(context),
+            side: BorderSide(color: AppColors.adaptiveBorder(context), width: 1.2),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),
@@ -332,24 +355,31 @@ class _StorageManagementScreenState extends ConsumerState<StorageManagementScree
     );
   }
 
-  Widget _buildDocumentsSection() {
+  Widget _buildDocumentsSection(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'Permanent Vault Documents (${_documentsList.length})',
-              style: AppTypography.title.copyWith(fontSize: 16, fontWeight: FontWeight.bold),
+            Expanded(
+              child: Text(
+                'Permanent Vault Documents (${_documentsList.length})',
+                style: AppTypography.title.copyWith(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.adaptiveTextPrimary(context),
+                ),
+              ),
             ),
+            const SizedBox(width: 8),
             const Icon(Icons.shield_outlined, size: 16, color: AppColors.emerald),
           ],
         ),
         const SizedBox(height: 4),
         Text(
           'Protected user documents. Stored securely and excluded from cache clearing.',
-          style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+          style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextSecondary(context)),
         ),
         const SizedBox(height: AppSpacing.sm),
 
@@ -358,14 +388,14 @@ class _StorageManagementScreenState extends ConsumerState<StorageManagementScree
             padding: const EdgeInsets.all(AppSpacing.lg),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: AppColors.adaptiveSurface(context),
               borderRadius: AppRadius.card,
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: AppColors.adaptiveBorder(context)),
             ),
             child: Text(
               'No local files saved in Vault yet.\nImport PDFs or Notes to see them here.',
               textAlign: TextAlign.center,
-              style: AppTypography.bodySmall.copyWith(color: AppColors.textMuted),
+              style: AppTypography.bodySmall.copyWith(color: AppColors.adaptiveTextMuted(context)),
             ),
           )
         else
@@ -385,9 +415,9 @@ class _StorageManagementScreenState extends ConsumerState<StorageManagementScree
               margin: const EdgeInsets.only(bottom: 8),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: AppColors.adaptiveSurface(context),
                 borderRadius: AppRadius.card,
-                border: Border.all(color: AppColors.border, width: 1.1),
+                border: Border.all(color: AppColors.adaptiveBorder(context), width: 1.1),
               ),
               child: Row(
                 children: [
@@ -399,7 +429,7 @@ class _StorageManagementScreenState extends ConsumerState<StorageManagementScree
                           ? AppColors.filePdf.withValues(alpha: 0.15)
                           : isTxt
                               ? AppColors.fileNote.withValues(alpha: 0.15)
-                              : AppColors.surfaceSecondary,
+                              : AppColors.adaptiveSurfaceSecondary(context),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Icon(
@@ -412,7 +442,7 @@ class _StorageManagementScreenState extends ConsumerState<StorageManagementScree
                           ? AppColors.filePdf
                           : isTxt
                               ? AppColors.fileNote
-                              : AppColors.textSecondary,
+                              : AppColors.adaptiveTextSecondary(context),
                       size: 20,
                     ),
                   ),
@@ -424,7 +454,7 @@ class _StorageManagementScreenState extends ConsumerState<StorageManagementScree
                         Text(
                           fileName,
                           style: AppTypography.bodySmall.copyWith(
-                            color: AppColors.textPrimary,
+                            color: AppColors.adaptiveTextPrimary(context),
                             fontWeight: FontWeight.w700,
                           ),
                           maxLines: 1,
@@ -434,7 +464,7 @@ class _StorageManagementScreenState extends ConsumerState<StorageManagementScree
                         Text(
                           _breakdown?.formatBytes(size) ?? '',
                           style: AppTypography.caption.copyWith(
-                            color: AppColors.textMuted,
+                            color: AppColors.adaptiveTextMuted(context),
                             fontSize: 11,
                           ),
                         ),
@@ -442,13 +472,13 @@ class _StorageManagementScreenState extends ConsumerState<StorageManagementScree
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.delete_outline_rounded, color: AppColors.textMuted, size: 20),
+                    icon: Icon(Icons.delete_outline_rounded, color: AppColors.adaptiveTextMuted(context), size: 20),
                     tooltip: 'Delete file',
                     onPressed: () async {
                       final confirmed = await showDialog<bool>(
                         context: context,
                         builder: (ctx) => AlertDialog(
-                          backgroundColor: AppColors.surface,
+                          backgroundColor: AppColors.adaptiveSurface(ctx),
                           title: const Text('Delete File?'),
                           content: Text('Are you sure you want to delete "$fileName"?'),
                           actions: [

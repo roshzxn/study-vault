@@ -34,8 +34,11 @@ class FolderCard extends StatelessWidget {
     return AppPressable(
       onTap: onTap,
       borderRadius: AppRadius.card,
-      backgroundColor: AppColors.surface,
-      border: AppBorders.allStandard,
+      backgroundColor: AppColors.adaptiveSurface(context),
+      border: Border.all(
+        color: AppColors.adaptiveBorder(context),
+        width: AppBorders.subtleWidth,
+      ),
       shadows: const [
         BoxShadow(
           color: Color(0x1F000000),
@@ -68,7 +71,7 @@ class FolderCard extends StatelessWidget {
                   folder.name,
                   style: AppTypography.subtitle.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
+                    color: AppColors.adaptiveTextPrimary(context),
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -77,7 +80,7 @@ class FolderCard extends StatelessWidget {
                 Text(
                   subtitle,
                   style: AppTypography.caption.tabular.copyWith(
-                    color: AppColors.textSecondary,
+                    color: AppColors.adaptiveTextSecondary(context),
                     fontSize: 12,
                   ),
                 ),
@@ -85,8 +88,8 @@ class FolderCard extends StatelessWidget {
             ),
           ),
           PopupMenuButton<String>(
-              icon: const Icon(Icons.more_vert_rounded, size: 18, color: AppColors.textMuted),
-              color: AppColors.surface,
+              icon: Icon(Icons.more_vert_rounded, size: 18, color: AppColors.adaptiveTextMuted(context)),
+              color: AppColors.adaptiveSurface(context),
               shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
               onSelected: (val) {
                 switch (val) {
@@ -102,23 +105,23 @@ class FolderCard extends StatelessWidget {
                 }
               },
               itemBuilder: (ctx) => [
-                const PopupMenuItem(
+                PopupMenuItem(
                   value: 'rename',
                   child: Row(
                     children: [
-                      Icon(Icons.edit_outlined, size: 18, color: AppColors.textPrimary),
-                      SizedBox(width: 8),
-                      Text('Rename Folder'),
+                      Icon(Icons.edit_outlined, size: 18, color: AppColors.adaptiveTextPrimary(ctx)),
+                      const SizedBox(width: 8),
+                      const Text('Rename Folder'),
                     ],
                   ),
                 ),
-                const PopupMenuItem(
+                PopupMenuItem(
                   value: 'move',
                   child: Row(
                     children: [
-                      Icon(Icons.drive_file_move_outlined, size: 18, color: AppColors.textPrimary),
-                      SizedBox(width: 8),
-                      Text('Move Folder'),
+                      Icon(Icons.drive_file_move_outlined, size: 18, color: AppColors.adaptiveTextPrimary(ctx)),
+                      const SizedBox(width: 8),
+                      const Text('Move Folder'),
                     ],
                   ),
                 ),

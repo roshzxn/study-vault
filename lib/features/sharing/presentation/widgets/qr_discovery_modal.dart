@@ -84,9 +84,9 @@ class _QrDiscoveryModalState extends ConsumerState<QrDiscoveryModal> with Single
 
     return Container(
       height: MediaQuery.of(context).size.height * 0.78,
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      decoration: BoxDecoration(
+        color: AppColors.adaptiveSurface(context),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       padding: const EdgeInsets.all(AppSpacing.lg),
       child: SafeArea(
@@ -98,7 +98,7 @@ class _QrDiscoveryModalState extends ConsumerState<QrDiscoveryModal> with Single
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.textMuted.withValues(alpha: 0.3),
+                  color: AppColors.adaptiveTextMuted(context).withValues(alpha: 0.3),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -108,7 +108,7 @@ class _QrDiscoveryModalState extends ConsumerState<QrDiscoveryModal> with Single
               controller: _tabController,
               indicatorColor: AppColors.primaryLight,
               labelColor: AppColors.primaryLight,
-              unselectedLabelColor: AppColors.textMuted,
+              unselectedLabelColor: AppColors.adaptiveTextMuted(context),
               labelStyle: AppTypography.subtitle.copyWith(fontWeight: FontWeight.w600),
               tabs: const [
                 Tab(text: 'My Study Vault QR'),
@@ -167,7 +167,11 @@ class _QrDiscoveryModalState extends ConsumerState<QrDiscoveryModal> with Single
                             const SizedBox(height: AppSpacing.md),
                             Text(
                               profile.fullName,
-                              style: AppTypography.title.copyWith(fontSize: 18, fontWeight: FontWeight.bold),
+                              style: AppTypography.title.copyWith(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.adaptiveTextPrimary(context),
+                              ),
                             ),
                             Text(
                               profile.displayUsername,
@@ -181,18 +185,24 @@ class _QrDiscoveryModalState extends ConsumerState<QrDiscoveryModal> with Single
                             Container(
                               padding: const EdgeInsets.all(AppSpacing.sm),
                               decoration: BoxDecoration(
-                                color: AppColors.surfaceSecondary,
+                                color: AppColors.adaptiveSurfaceSecondary(context),
                                 borderRadius: AppRadius.chip,
-                                border: AppBorders.allStandard,
+                                border: Border.all(
+                                  color: AppColors.adaptiveBorder(context),
+                                  width: AppBorders.subtleWidth,
+                                ),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(Icons.security_rounded, size: 14, color: AppColors.textMuted),
+                                  Icon(Icons.security_rounded, size: 14, color: AppColors.adaptiveTextMuted(context)),
                                   const SizedBox(width: 6),
                                   Text(
                                     'Public identifier only • Zero credential exposure',
-                                    style: AppTypography.caption.copyWith(color: AppColors.textMuted, fontSize: 11),
+                                    style: AppTypography.caption.copyWith(
+                                      color: AppColors.adaptiveTextMuted(context),
+                                      fontSize: 11,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -200,8 +210,11 @@ class _QrDiscoveryModalState extends ConsumerState<QrDiscoveryModal> with Single
                             const SizedBox(height: AppSpacing.md),
                             OutlinedButton.icon(
                               style: OutlinedButton.styleFrom(
-                                foregroundColor: AppColors.textPrimary,
-                                side: AppBorders.standard,
+                                foregroundColor: AppColors.adaptiveTextPrimary(context),
+                                side: BorderSide(
+                                  color: AppColors.adaptiveBorder(context),
+                                  width: AppBorders.subtleWidth,
+                                ),
                                 shape: const RoundedRectangleBorder(borderRadius: AppRadius.button),
                               ),
                               icon: const Icon(Icons.copy_rounded, size: 16),
@@ -228,7 +241,7 @@ class _QrDiscoveryModalState extends ConsumerState<QrDiscoveryModal> with Single
                         children: [
                           Text(
                             'Enter a student\'s @username or scan their QR payload to preview their public profile.',
-                            style: AppTypography.body.copyWith(color: AppColors.textSecondary),
+                            style: AppTypography.body.copyWith(color: AppColors.adaptiveTextSecondary(context)),
                           ),
                           const SizedBox(height: AppSpacing.lg),
                           AppTextField(

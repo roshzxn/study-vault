@@ -21,7 +21,9 @@ class ImportSourceDialog extends ConsumerWidget {
   static Future<void> show(BuildContext context) {
     return showModalBottomSheet<void>(
       context: context,
-      backgroundColor: AppColors.surface,
+      useRootNavigator: true,
+      backgroundColor: AppColors.adaptiveSurface(context),
+      barrierColor: Colors.black.withValues(alpha: 0.48),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -116,16 +118,19 @@ class ImportSourceDialog extends ConsumerWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.adaptiveSurface(ctx),
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-        title: Text('Create Note', style: AppTypography.title),
+        title: Text(
+          'Create Note',
+          style: AppTypography.title.copyWith(color: AppColors.adaptiveTextPrimary(ctx)),
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: titleController,
               autofocus: true,
-              style: AppTypography.body,
+              style: AppTypography.body.copyWith(color: AppColors.adaptiveTextPrimary(ctx)),
               decoration: const InputDecoration(
                 labelText: 'Note Title',
                 hintText: 'e.g. Process Scheduling Notes',
@@ -135,7 +140,7 @@ class ImportSourceDialog extends ConsumerWidget {
             TextField(
               controller: contentController,
               maxLines: 5,
-              style: AppTypography.body,
+              style: AppTypography.body.copyWith(color: AppColors.adaptiveTextPrimary(ctx)),
               decoration: const InputDecoration(
                 labelText: 'Content',
                 hintText: 'Type or paste study notes here...',
@@ -146,7 +151,10 @@ class ImportSourceDialog extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text('Cancel', style: AppTypography.button),
+            child: Text(
+              'Cancel',
+              style: AppTypography.button.copyWith(color: AppColors.adaptiveTextSecondary(ctx)),
+            ),
           ),
           ElevatedButton(
             onPressed: () async {
@@ -186,9 +194,12 @@ class ImportSourceDialog extends ConsumerWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.adaptiveSurface(ctx),
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-        title: Text('Add Web Link', style: AppTypography.title),
+        title: Text(
+          'Add Web Link',
+          style: AppTypography.title.copyWith(color: AppColors.adaptiveTextPrimary(ctx)),
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -196,7 +207,7 @@ class ImportSourceDialog extends ConsumerWidget {
               controller: urlController,
               autofocus: true,
               keyboardType: TextInputType.url,
-              style: AppTypography.body,
+              style: AppTypography.body.copyWith(color: AppColors.adaptiveTextPrimary(ctx)),
               decoration: const InputDecoration(
                 labelText: 'URL / Link',
                 hintText: 'https://...',
@@ -205,7 +216,7 @@ class ImportSourceDialog extends ConsumerWidget {
             const SizedBox(height: AppSpacing.md),
             TextField(
               controller: titleController,
-              style: AppTypography.body,
+              style: AppTypography.body.copyWith(color: AppColors.adaptiveTextPrimary(ctx)),
               decoration: const InputDecoration(
                 labelText: 'Title (Optional)',
                 hintText: 'e.g. Distributed Systems Paper',
@@ -216,7 +227,10 @@ class ImportSourceDialog extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text('Cancel', style: AppTypography.button),
+            child: Text(
+              'Cancel',
+              style: AppTypography.button.copyWith(color: AppColors.adaptiveTextSecondary(ctx)),
+            ),
           ),
           ElevatedButton(
             onPressed: () async {
@@ -273,7 +287,7 @@ class ImportSourceDialog extends ConsumerWidget {
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.divider,
+                  color: AppColors.adaptiveBorder(context),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -285,7 +299,7 @@ class ImportSourceDialog extends ConsumerWidget {
                 'Add Material',
                 style: AppTypography.headline.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
+                  color: AppColors.adaptiveTextPrimary(context),
                 ),
               ),
             ),
@@ -294,11 +308,12 @@ class ImportSourceDialog extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
               child: Text(
                 'Import study materials, notes, or web references into your Vault.',
-                style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+                style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextSecondary(context)),
               ),
             ),
             const SizedBox(height: AppSpacing.md),
             _buildOption(
+              context,
               icon: Icons.upload_file_rounded,
               color: const Color(0xFF3B82F6),
               title: 'Upload Files',
@@ -306,6 +321,7 @@ class ImportSourceDialog extends ConsumerWidget {
               onTap: () => _pickFiles(context, ref),
             ),
             _buildOption(
+              context,
               icon: Icons.photo_library_rounded,
               color: const Color(0xFF10B981),
               title: 'Choose from Gallery',
@@ -313,6 +329,7 @@ class ImportSourceDialog extends ConsumerWidget {
               onTap: () => _pickFromGallery(context, ref),
             ),
             _buildOption(
+              context,
               icon: Icons.camera_alt_rounded,
               color: const Color(0xFFF59E0B),
               title: 'Scan with Camera',
@@ -320,6 +337,7 @@ class ImportSourceDialog extends ConsumerWidget {
               onTap: () => _captureCamera(context, ref),
             ),
             _buildOption(
+              context,
               icon: Icons.edit_note_rounded,
               color: const Color(0xFF8B5CF6),
               title: 'Create Text Note',
@@ -327,6 +345,7 @@ class ImportSourceDialog extends ConsumerWidget {
               onTap: () => _showAddNoteDialog(context, ref),
             ),
             _buildOption(
+              context,
               icon: Icons.link_rounded,
               color: const Color(0xFFEC4899),
               title: 'Add Web Link',
@@ -339,7 +358,8 @@ class ImportSourceDialog extends ConsumerWidget {
     );
   }
 
-  Widget _buildOption({
+  Widget _buildOption(
+    BuildContext context, {
     required IconData icon,
     required Color color,
     required String title,
@@ -373,13 +393,13 @@ class ImportSourceDialog extends ConsumerWidget {
                     title,
                     style: AppTypography.body.copyWith(
                       fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary,
+                      color: AppColors.adaptiveTextPrimary(context),
                     ),
                   ),
                   Text(
                     subtitle,
                     style: AppTypography.caption.copyWith(
-                      color: AppColors.textSecondary,
+                      color: AppColors.adaptiveTextSecondary(context),
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -387,9 +407,9 @@ class ImportSourceDialog extends ConsumerWidget {
                 ],
               ),
             ),
-            const Icon(
+            Icon(
               Icons.chevron_right_rounded,
-              color: AppColors.textTertiary,
+              color: AppColors.adaptiveTextMuted(context),
               size: 20,
             ),
           ],

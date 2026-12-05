@@ -39,9 +39,11 @@ class LectureAudioRecorderModal extends ConsumerStatefulWidget {
   }) {
     return showModalBottomSheet(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: 0.48),
       builder: (_) => LectureAudioRecorderModal(
         subjectId: subjectId,
         subjectName: subjectName,
@@ -314,7 +316,7 @@ Generate a structured study guide with:
                       ),
                       Text(
                         widget.subjectName != null ? 'Subject: ${widget.subjectName}' : 'Study Vault Audio',
-                        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                        style: TextStyle(fontSize: 12, color: AppColors.adaptiveTextSecondary(context)),
                       ),
                     ],
                   ),
@@ -351,7 +353,7 @@ Generate a structured study guide with:
                 const SizedBox(height: 8),
                 Text(
                   _status,
-                  style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  style: TextStyle(fontSize: 12, color: AppColors.adaptiveTextSecondary(context)),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 18),
@@ -404,7 +406,7 @@ Generate a structured study guide with:
                   children: [
                     Text(
                       _generatedNotes.isNotEmpty ? 'Generated AI Notes & Flashcards' : 'Live Speech Transcript',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.textSecondary),
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.adaptiveTextSecondary(context)),
                     ),
                     const SizedBox(height: 8),
                     SelectableText(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
+import 'package:study_vault/core/design/widgets/widgets.dart';
 import 'package:study_vault/core/providers/ai_providers.dart';
 import 'package:study_vault/features/ai/ai_screen.dart';
 import 'package:study_vault/features/quiz/presentation/screens/quiz_player_screen.dart';
@@ -22,15 +23,14 @@ class AiMaterialSidePanel extends ConsumerStatefulWidget {
   static Future<void> showModal(BuildContext context, MaterialItem material) {
     return showModalBottomSheet(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (_) => Padding(
-        padding: const EdgeInsets.only(top: 8),
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: 0.48),
+      builder: (ctx) => AppBottomSheet(
+        padding: EdgeInsets.zero,
         child: SizedBox(
-          height: MediaQuery.of(context).size.height * 0.75,
+          height: MediaQuery.of(ctx).size.height * 0.72,
           child: AiMaterialSidePanel(material: material),
         ),
       ),
@@ -105,7 +105,11 @@ class _AiMaterialSidePanelState extends ConsumerState<AiMaterialSidePanel> {
       if (mounted) {
         Navigator.of(context).push(
           MaterialPageRoute(
-            builder: (_) => QuizPlayerScreen(topic: widget.material.title),
+            builder: (_) => QuizPlayerScreen(
+              topic: widget.material.title,
+              materialId: widget.material.id,
+              subjectId: widget.material.subjectId,
+            ),
           ),
         );
       }
@@ -141,7 +145,11 @@ class _AiMaterialSidePanelState extends ConsumerState<AiMaterialSidePanel> {
       if (mounted) {
         Navigator.of(context).push(
           MaterialPageRoute(
-            builder: (_) => FlashcardScreen(topic: widget.material.title),
+            builder: (_) => FlashcardScreen(
+              topic: widget.material.title,
+              materialId: widget.material.id,
+              subjectId: widget.material.subjectId,
+            ),
           ),
         );
       }
@@ -164,6 +172,10 @@ class _AiMaterialSidePanelState extends ConsumerState<AiMaterialSidePanel> {
   @override
   Widget build(BuildContext context) {
     final status = widget.material.indexingStatus?.toUpperCase() ?? 'NOT_INDEXED';
+    final textPrimary = AppColors.adaptiveTextPrimary(context);
+    final textSecondary = AppColors.adaptiveTextSecondary(context);
+    final textMuted = AppColors.adaptiveTextMuted(context);
+    final border = AppColors.adaptiveBorder(context);
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -177,7 +189,7 @@ class _AiMaterialSidePanelState extends ConsumerState<AiMaterialSidePanel> {
               height: 4,
               margin: const EdgeInsets.only(bottom: AppSpacing.md),
               decoration: BoxDecoration(
-                color: AppColors.textMuted.withValues(alpha: 0.3),
+                color: textMuted.withValues(alpha: 0.3),
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -187,30 +199,37 @@ class _AiMaterialSidePanelState extends ConsumerState<AiMaterialSidePanel> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Row(
-                children: [
-                  Icon(Icons.psychology_outlined, color: AppColors.primaryLight, size: 22),
-                  SizedBox(width: 8),
-                  Text(
-                    'AI Study Assistant',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                  ),
-                ],
+              Expanded(
+                child: Row(
+                  children: [
+                    const Icon(Icons.psychology_outlined, color: AppColors.primaryLight, size: 22),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        'AI Study Assistant',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: textPrimary),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              _buildStatusBadge(status),
+              const SizedBox(width: 8),
+              _buildStatusBadge(context, status),
             ],
           ),
 
           const SizedBox(height: 6),
           Text(
             'Powered by grounded intelligence for "${widget.material.title}"',
-            style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 12.5, color: textSecondary),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
 
           const SizedBox(height: AppSpacing.md),
-          const Divider(height: 1, color: AppColors.border),
+          Divider(height: 1, color: border),
           const SizedBox(height: AppSpacing.md),
 
           // Action Loading Indicator
@@ -298,7 +317,7 @@ class _AiMaterialSidePanelState extends ConsumerState<AiMaterialSidePanel> {
     );
   }
 
-  Widget _buildStatusBadge(String status) {
+  Widget _buildStatusBadge(BuildContext context, String status) {
     Color bg;
     Color fg;
     String label;
@@ -324,8 +343,8 @@ class _AiMaterialSidePanelState extends ConsumerState<AiMaterialSidePanel> {
         icon = Icons.error_outline;
         break;
       default:
-        bg = AppColors.surfaceVariant;
-        fg = AppColors.textSecondary;
+        bg = AppColors.adaptiveSurfaceSecondary(context);
+        fg = AppColors.adaptiveTextSecondary(context);
         label = 'Not Indexed';
         icon = Icons.circle_outlined;
     }
@@ -356,28 +375,41 @@ class _AiMaterialSidePanelState extends ConsumerState<AiMaterialSidePanel> {
     required String subtitle,
     required VoidCallback? onTap,
   }) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
-      color: AppColors.surfaceSecondary,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: AppColors.cardBorder),
-      ),
-      child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: AppColors.primary.withValues(alpha: 0.12),
-          child: Icon(icon, color: AppColors.primaryLight, size: 20),
+    return Builder(
+      builder: (context) => Card(
+        margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+        color: AppColors.adaptiveSurfaceSecondary(context),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: AppColors.adaptiveBorder(context), width: 0.5),
         ),
-        title: Text(
-          title,
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+        child: ListTile(
+          leading: CircleAvatar(
+            backgroundColor: AppColors.primary.withValues(alpha: 0.12),
+            child: Icon(icon, color: AppColors.primaryLight, size: 20),
+          ),
+          title: Text(
+            title,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: AppColors.adaptiveTextPrimary(context),
+            ),
+          ),
+          subtitle: Text(
+            subtitle,
+            style: TextStyle(
+              fontSize: 12,
+              color: AppColors.adaptiveTextSecondary(context),
+            ),
+          ),
+          trailing: Icon(
+            Icons.chevron_right,
+            size: 18,
+            color: AppColors.adaptiveTextMuted(context),
+          ),
+          onTap: onTap,
         ),
-        subtitle: Text(
-          subtitle,
-          style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
-        ),
-        trailing: const Icon(Icons.chevron_right, size: 18, color: AppColors.textMuted),
-        onTap: onTap,
       ),
     );
   }

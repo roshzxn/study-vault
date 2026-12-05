@@ -20,12 +20,17 @@ class SubjectCard extends StatelessWidget {
     final subject = subjectWithCount.subject;
     final hasCode = subject.code != null && subject.code!.trim().isNotEmpty;
     final countLabel = subjectWithCount.materialCountLabel;
+    final isDark = AppColors.isDark(context);
+    final borderColor = AppColors.adaptiveBorder(context);
+    final textSecondary = AppColors.adaptiveTextSecondary(context);
+    final textMuted = AppColors.adaptiveTextMuted(context);
+    final accentColor = isDark ? AppColors.primaryLight : AppColors.primary;
 
     return AppPressable(
       onTap: onTap,
       borderRadius: AppRadius.card,
-      backgroundColor: AppColors.surface,
-      border: AppBorders.allStandard,
+      backgroundColor: AppColors.adaptiveSurface(context),
+      border: Border.all(color: borderColor),
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
         vertical: 12.0,
@@ -45,14 +50,14 @@ class SubjectCard extends StatelessWidget {
                     vertical: 2,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceSecondary,
+                    color: AppColors.adaptiveSurfaceSecondary(context),
                     borderRadius: AppRadius.chip,
-                    border: AppBorders.allStandard,
+                    border: Border.all(color: borderColor),
                   ),
                   child: Text(
                     subject.code!.trim().toUpperCase(),
                     style: AppTypography.caption.tabular.copyWith(
-                      color: AppColors.primaryLight,
+                      color: accentColor,
                       fontWeight: FontWeight.w600,
                       fontSize: 11,
                       letterSpacing: 0.5,
@@ -61,10 +66,10 @@ class SubjectCard extends StatelessWidget {
                 )
               else
                 const SizedBox.shrink(),
-              const Icon(
+              Icon(
                 Icons.chevron_right_rounded,
                 size: 18,
-                color: AppColors.textMuted,
+                color: textMuted,
               ),
             ],
           ),
@@ -80,7 +85,7 @@ class SubjectCard extends StatelessWidget {
                 style: AppTypography.subtitle.copyWith(
                   fontWeight: FontWeight.w600,
                   fontSize: 15,
-                  color: AppColors.textPrimary,
+                  color: AppColors.adaptiveTextPrimary(context),
                 ),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
@@ -93,13 +98,18 @@ class SubjectCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                countLabel,
-                style: AppTypography.caption.tabular.copyWith(
-                  color: AppColors.textSecondary,
-                  fontSize: 12,
+              Expanded(
+                child: Text(
+                  countLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.caption.tabular.copyWith(
+                    color: textSecondary,
+                    fontSize: 12,
+                  ),
                 ),
               ),
+              const SizedBox(width: 6),
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -108,14 +118,14 @@ class SubjectCard extends StatelessWidget {
                     height: 6,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: subjectWithCount.materialCount > 0 ? AppColors.emerald : AppColors.textMuted,
+                      color: subjectWithCount.materialCount > 0 ? AppColors.emerald : textMuted,
                     ),
                   ),
                   const SizedBox(width: 4),
                   Text(
                     subjectWithCount.materialCount > 0 ? 'Active' : 'No activity',
                     style: AppTypography.caption.copyWith(
-                      color: AppColors.textMuted,
+                      color: textMuted,
                       fontSize: 10,
                     ),
                   ),

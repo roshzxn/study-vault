@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,16 +9,23 @@ import 'package:study_vault/core/design/tokens/tokens.dart';
 import 'package:study_vault/core/design/widgets/app_pressable.dart';
 import 'package:study_vault/core/providers/ai_providers.dart';
 import 'package:study_vault/core/database/local_db_service.dart';
+import 'package:study_vault/features/ai/presentation/widgets/ai_quick_setup_sheet.dart';
 import 'package:study_vault/features/progress/presentation/providers/progress_provider.dart';
 
 class QuizPlayerScreen extends ConsumerStatefulWidget {
   final String topic;
+  final String? materialId;
+  final List<String>? materialIds;
+  final String? subjectId;
   final List<Map<String, dynamic>>? initialQuestions;
   final bool persistProgress;
 
   const QuizPlayerScreen({
     super.key,
     required this.topic,
+    this.materialId,
+    this.materialIds,
+    this.subjectId,
     this.initialQuestions,
     this.persistProgress = true,
   });
@@ -33,6 +41,7 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
   final List<int> _userAnswers = [];
   bool _isFinished = false;
   bool _isLoading = true;
+  bool _needsAiSetup = false;
 
   List<Map<String, dynamic>> _questions = [];
 
@@ -48,7 +57,10 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
   }
 
   Future<void> _fetchDynamicQuestions() async {
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _needsAiSetup = false;
+    });
     try {
       final cachedQuizzes = await LocalDbService.instance.getAiQuizzes(topic: widget.topic);
       if (cachedQuizzes.isNotEmpty) {
@@ -68,8 +80,21 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
         }
       }
 
-      final llm = ref.read(llmServiceProvider);
-      final questions = await llm.generateQuizQuestions(topic: widget.topic);
+      final orchestrator = ref.read(aiOrchestratorProvider);
+      final quizSet = await orchestrator.generateQuiz(
+        widget.topic,
+        materialId: widget.materialId,
+        materialIds: widget.materialIds,
+        subjectId: widget.subjectId,
+        isStrictGrounded: true,
+      );
+      final questions = quizSet.questions
+          .map((q) => {
+                ...q.toMap(),
+                if (q.sources.isEmpty && quizSet.sources.isNotEmpty)
+                  'sources': quizSet.sources,
+              })
+          .toList();
       if (questions.isNotEmpty) {
         if (widget.persistProgress) {
           try {
@@ -96,7 +121,13 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _isLoading = false);
+        final msg = e.toString();
+        setState(() {
+          _needsAiSetup = msg.contains('NO_PROVIDER_CONFIGURED') ||
+              msg.contains('API key') ||
+              msg.contains('not configured');
+          _isLoading = false;
+        });
       }
     }
   }
@@ -162,24 +193,35 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
       return Scaffold(
         appBar: AppBar(title: Text("Quiz • ${widget.topic}")),
         body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.15),
-                  shape: BoxShape.circle,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withValues(alpha: 0.15),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.auto_awesome, size: 36, color: AppColors.primary),
                 ),
-                child: const Icon(Icons.auto_awesome, size: 36, color: AppColors.primary),
-              ),
-              const SizedBox(height: 20),
-              const Text("Generating Adaptive Quiz...", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-              const SizedBox(height: 8),
-              Text("Google Gemini is crafting practice questions for ${widget.topic}", style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
-              const SizedBox(height: 24),
-              const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2)),
-            ],
+                const SizedBox(height: 20),
+                const Text(
+                  "Generating Adaptive Quiz...",
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  "Google Gemini is crafting practice questions for ${widget.topic}",
+                  style: TextStyle(fontSize: 13, color: AppColors.adaptiveTextSecondary(context)),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 24),
+                const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2)),
+              ],
+            ),
           ),
         ),
       );
@@ -190,18 +232,56 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
     }
 
     if (_questions.isEmpty) {
+      final hasMaterialScope = widget.materialId != null ||
+          (widget.materialIds?.isNotEmpty ?? false);
       return Scaffold(
         appBar: AppBar(title: Text("Quiz • ${widget.topic}")),
         body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.quiz_outlined, size: 48, color: AppColors.textMuted),
-              const SizedBox(height: 16),
-              const Text("No questions generated", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-              const SizedBox(height: 16),
-              ElevatedButton(onPressed: _fetchDynamicQuestions, child: const Text("Retry")),
-            ],
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.quiz_outlined, size: 48, color: AppColors.adaptiveTextMuted(context)),
+                const SizedBox(height: 16),
+                Text(
+                  "No grounded questions available",
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                    color: AppColors.adaptiveTextPrimary(context),
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  _needsAiSetup
+                      ? "Configure Gemini, Claude, or Ollama on your LAN to generate a grounded quiz from your materials."
+                      : hasMaterialScope
+                          ? "I couldn't find enough indexed content in your selected study materials to build a grounded quiz. Ensure the document is indexed or upload relevant notes."
+                          : "Please select or upload study materials to generate a grounded quiz.",
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: AppColors.adaptiveTextSecondary(context),
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                if (_needsAiSetup)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: CupertinoButton.filled(
+                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                      onPressed: () async {
+                        final ok = await AiQuickSetupSheet.show(context);
+                        if (ok && mounted) _fetchDynamicQuestions();
+                      },
+                      child: const Text('Configure AI Provider'),
+                    ),
+                  ),
+                ElevatedButton(onPressed: _fetchDynamicQuestions, child: const Text("Retry")),
+              ],
+            ),
           ),
         ),
       );
@@ -231,7 +311,7 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
                 ),
                 Text(
                   "${(progress * 100).toInt()}%",
-                  style: const TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.bold, fontSize: 13),
+                  style: TextStyle(color: AppColors.adaptiveTextSecondary(context), fontWeight: FontWeight.bold, fontSize: 13),
                 ),
               ],
             ),
@@ -241,7 +321,7 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
               child: LinearProgressIndicator(
                 value: progress,
                 minHeight: 6,
-                backgroundColor: AppColors.cardBorder,
+                backgroundColor: AppColors.adaptiveBorder(context),
                 valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primary),
               ),
             ),
@@ -252,13 +332,13 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
               width: double.infinity,
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: AppColors.surfaceElevated,
+                color: AppColors.adaptiveSurface(context),
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: AppColors.cardBorder),
+                border: Border.all(color: AppColors.adaptiveBorder(context), width: AppBorders.hairlineWidth),
               ),
               child: Text(
                 q['question'] as String,
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, height: 1.4, color: AppColors.textPrimary),
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, height: 1.4, color: AppColors.adaptiveTextPrimary(context)),
               ),
             ),
             const SizedBox(height: 20),
@@ -269,8 +349,8 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
               final isSelected = _selectedOption == index;
               final isCorrect = index == correctIdx;
 
-              Color borderColor = AppColors.cardBorder;
-              Color bgColor = AppColors.surfaceElevated;
+              Color borderColor = AppColors.adaptiveBorder(context);
+              Color bgColor = AppColors.adaptiveSurface(context);
 
               if (_isAnswerSubmitted) {
                 if (isCorrect) {
@@ -329,7 +409,7 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
-                              color: borderColor == AppColors.cardBorder ? AppColors.textPrimary : borderColor,
+                              color: borderColor == AppColors.adaptiveBorder(context) ? AppColors.adaptiveTextPrimary(context) : borderColor,
                             ),
                           ),
                         ),
@@ -337,7 +417,7 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
                         Expanded(
                           child: Text(
                             optionText,
-                            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.adaptiveTextPrimary(context)),
                           ),
                         ),
                         if (_isAnswerSubmitted && isCorrect)
@@ -357,21 +437,52 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceElevated,
+                  color: AppColors.adaptiveSurface(context),
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.cardBorder),
+                  border: Border.all(color: AppColors.adaptiveBorder(context), width: AppBorders.hairlineWidth),
                 ),
-                child: Row(
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.lightbulb_outline, size: 18, color: AppColors.amber),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        q['explanation'] ?? '',
-                        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.4),
-                      ),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(Icons.lightbulb_outline, size: 18, color: AppColors.amber),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            q['explanation'] ?? '',
+                            style: TextStyle(fontSize: 12, color: AppColors.adaptiveTextSecondary(context), height: 1.4),
+                          ),
+                        ),
+                      ],
                     ),
+                    if (q['sources'] is List && (q['sources'] as List).isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: (q['sources'] as List)
+                            .map(
+                              (s) => Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: AppColors.studyModeSubtle,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  s.toString(),
+                                  style: const TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.studyModeAccent,
+                                  ),
+                                ),
+                              ),
+                            )
+                            .toList(),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -416,9 +527,9 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
               width: double.infinity,
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
-                color: AppColors.surfaceElevated,
+                color: AppColors.adaptiveSurface(context),
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: AppColors.cardBorder),
+                border: Border.all(color: AppColors.adaptiveBorder(context), width: AppBorders.hairlineWidth),
               ),
               child: Column(
                 children: [
@@ -435,7 +546,7 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
                             value: _questions.isNotEmpty ? (score / _questions.length) : 0.0,
                             strokeWidth: 7,
                             strokeCap: StrokeCap.round,
-                            backgroundColor: AppColors.cardBorder,
+                            backgroundColor: AppColors.adaptiveBorder(context),
                             valueColor: AlwaysStoppedAnimation<Color>(
                               percentage >= 70 ? AppColors.emerald : AppColors.amber,
                             ),
@@ -458,12 +569,12 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
                   const SizedBox(height: 16),
                   Text(
                     percentage >= 70 ? "Excellent Mastery!" : "Good Practice Attempt!",
-                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.adaptiveTextPrimary(context)),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     "You scored $score out of ${_questions.length} ($percentage%) on $topicName",
-                    style: const TextStyle(color: AppColors.textSecondary, fontSize: 14),
+                    style: TextStyle(color: AppColors.adaptiveTextSecondary(context), fontSize: 14),
                   ),
                   const SizedBox(height: 16),
                   Row(
@@ -509,9 +620,9 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
             ),
             const SizedBox(height: 24),
 
-            const Align(
+            Align(
               alignment: Alignment.centerLeft,
-              child: Text("Answer Review", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+              child: Text("Answer Review", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.adaptiveTextPrimary(context))),
             ),
             const SizedBox(height: 12),
 
@@ -541,7 +652,7 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
                           Expanded(
                             child: Text(
                               q['question'],
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.textPrimary),
+                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.adaptiveTextPrimary(context)),
                             ),
                           ),
                         ],
@@ -554,7 +665,7 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
                       const SizedBox(height: 4),
                       Text(
                         q['explanation'] ?? '',
-                        style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                        style: TextStyle(color: AppColors.adaptiveTextSecondary(context), fontSize: 12),
                       ),
                     ],
                   ),

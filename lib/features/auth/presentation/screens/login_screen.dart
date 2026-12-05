@@ -83,14 +83,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.adaptiveSurface(ctx),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: AppColors.border),
+          side: BorderSide(color: AppColors.adaptiveBorder(ctx)),
         ),
         title: Text(
           'Complete Sign-In',
-          style: AppTypography.title.copyWith(color: AppColors.textPrimary),
+          style: AppTypography.title.copyWith(color: AppColors.adaptiveTextPrimary(ctx)),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -98,7 +98,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           children: [
             Text(
               'If your browser opened with a redirect URL or authorization code, paste it below to finish signing in:',
-              style: AppTypography.bodySmall.copyWith(color: AppColors.textSecondary),
+              style: AppTypography.bodySmall.copyWith(color: AppColors.adaptiveTextSecondary(ctx)),
             ),
             AppSpacing.v16,
             TextField(
@@ -226,12 +226,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                     minimumSize: Size.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    foregroundColor: AppColors.textSecondary,
+                    foregroundColor: AppColors.adaptiveTextSecondary(context),
                   ),
                   child: Text(
                     'Forgot password?',
                     style: AppTypography.caption.copyWith(
-                      color: AppColors.textSecondary,
+                      color: AppColors.adaptiveTextSecondary(context),
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -268,15 +268,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 label: Text(
                   'Continue as Guest (Offline Vault)',
                   style: AppTypography.button.copyWith(
-                    color: AppColors.textPrimary,
+                    color: AppColors.adaptiveTextPrimary(context),
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size.fromHeight(48),
-                  backgroundColor: AppColors.surface,
-                  side: const BorderSide(color: AppColors.border, width: 1.2),
+                  backgroundColor: AppColors.adaptiveSurface(context),
+                  side: BorderSide(color: AppColors.adaptiveBorder(context), width: 1.0),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -304,7 +304,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   child: Text(
                     'Redirect not working? Enter sign-in link',
                     style: AppTypography.caption.copyWith(
-                      color: AppColors.textMuted,
+                      color: AppColors.adaptiveTextMuted(context),
                       decoration: TextDecoration.underline,
                     ),
                   ),
@@ -321,7 +321,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   Text(
                     "Don't have an account? ",
                     style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.textSecondary,
+                      color: AppColors.adaptiveTextSecondary(context),
                     ),
                   ),
                   GestureDetector(

@@ -15,11 +15,11 @@ class AcademicHistoryScreen extends ConsumerWidget {
     final state = ref.watch(academicWorkspaceProvider);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.adaptiveBackground(context),
       appBar: AppTopBar(
         title: 'Academic History & Archive',
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.textPrimary),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.adaptiveTextPrimary(context)),
           onPressed: () {
             if (context.canPop()) {
               context.pop();
@@ -75,7 +75,7 @@ class AcademicHistoryScreen extends ConsumerWidget {
                 width: 28,
                 height: 28,
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceSecondary,
+                  color: AppColors.adaptiveSurfaceSecondary(context),
                   borderRadius: AppRadius.brSm,
                 ),
                 child: const Icon(Icons.calendar_today_outlined, size: 14, color: AppColors.primaryLight),
@@ -123,14 +123,14 @@ class AcademicHistoryScreen extends ConsumerWidget {
                 border: Border.all(
                   color: isCurrent
                       ? AppColors.primaryLight.withValues(alpha: 0.4)
-                      : AppColors.border,
+                      : AppColors.adaptiveBorder(context),
                   width: isCurrent ? 1.5 : 1,
                 ),
               ),
               child: Material(
                 color: isCurrent
-                    ? AppColors.surface
-                    : AppColors.surfaceSecondary.withValues(alpha: 0.6),
+                    ? AppColors.adaptiveSurface(context)
+                    : AppColors.adaptiveSurfaceSecondary(context).withValues(alpha: 0.6),
                 borderRadius: AppRadius.brMd,
                 clipBehavior: Clip.antiAlias,
                 child: Padding(
@@ -144,14 +144,17 @@ class AcademicHistoryScreen extends ConsumerWidget {
                         width: 36,
                         height: 36,
                         decoration: BoxDecoration(
-                          color: isCurrent ? AppColors.primarySubtle : AppColors.surface,
+                          color: isCurrent ? AppColors.primarySubtle : AppColors.adaptiveSurface(context),
                           borderRadius: AppRadius.brSm,
-                          border: AppBorders.allStandard,
+                          border: Border.all(
+                            color: AppColors.adaptiveBorder(context),
+                            width: AppBorders.subtleWidth,
+                          ),
                         ),
                         child: Icon(
                           isCurrent ? Icons.star_rounded : Icons.archive_outlined,
                           size: 20,
-                          color: isCurrent ? AppColors.primaryLight : AppColors.textMuted,
+                          color: isCurrent ? AppColors.primaryLight : AppColors.adaptiveTextMuted(context),
                         ),
                       ),
                       AppSpacing.h12,
@@ -166,7 +169,9 @@ class AcademicHistoryScreen extends ConsumerWidget {
                                     period.name,
                                     style: AppTypography.bodySmall.copyWith(
                                       fontWeight: FontWeight.bold,
-                                      color: isCurrent ? AppColors.textPrimary : AppColors.textSecondary,
+                                      color: isCurrent
+                                          ? AppColors.adaptiveTextPrimary(context)
+                                          : AppColors.adaptiveTextSecondary(context),
                                     ),
                                     overflow: TextOverflow.ellipsis,
                                   ),
@@ -177,7 +182,7 @@ class AcademicHistoryScreen extends ConsumerWidget {
                                   decoration: BoxDecoration(
                                     color: isCurrent
                                         ? AppColors.primarySubtle
-                                        : AppColors.surface,
+                                        : AppColors.adaptiveSurface(context),
                                     borderRadius: AppRadius.brSm,
                                   ),
                                   child: Text(
@@ -185,7 +190,7 @@ class AcademicHistoryScreen extends ConsumerWidget {
                                     style: AppTypography.caption.copyWith(
                                       fontSize: 10,
                                       letterSpacing: 0.8,
-                                      color: isCurrent ? AppColors.primaryLight : AppColors.textMuted,
+                                      color: isCurrent ? AppColors.primaryLight : AppColors.adaptiveTextMuted(context),
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
@@ -195,7 +200,7 @@ class AcademicHistoryScreen extends ConsumerWidget {
                             AppSpacing.v4,
                             Text(
                               '$count subjects • Created ${period.createdAt.month}/${period.createdAt.year}',
-                              style: AppTypography.caption.copyWith(color: AppColors.textMuted),
+                              style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(context)),
                             ),
                           ],
                         ),

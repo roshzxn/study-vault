@@ -66,9 +66,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                 width: 64,
                 height: 64,
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
+                  color: AppColors.adaptiveSurface(context),
                   borderRadius: AppRadius.brXl,
-                  border: AppBorders.allStandard,
+                  border: Border.all(color: AppColors.adaptiveBorder(context), width: AppBorders.subtleWidth),
                 ),
                 child: const Icon(
                   Icons.mark_email_read_outlined,
@@ -82,7 +82,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
               'Reset link sent',
               textAlign: TextAlign.center,
               style: AppTypography.headline.copyWith(
-                color: AppColors.textPrimary,
+                color: AppColors.adaptiveTextPrimary(context),
               ),
             ),
             AppSpacing.v12,
@@ -90,7 +90,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
               'We sent password reset instructions to:\n$_targetEmail\n\nPlease check your inbox and follow the link to reset your password.',
               textAlign: TextAlign.center,
               style: AppTypography.body.copyWith(
-                color: AppColors.textSecondary,
+                color: AppColors.adaptiveTextSecondary(context),
                 height: 1.5,
               ),
             ),
@@ -180,7 +180,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                 child: Text(
                   'Back to login',
                   style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
+                    color: AppColors.adaptiveTextSecondary(context),
                     fontWeight: FontWeight.w500,
                   ),
                 ),

@@ -176,18 +176,40 @@ void main() {
       expect(res.modelUsed, equals('llama3.2:3b'));
     });
 
-    test('Engages on-device edge synthesizer when network fails', () async {
+    test('Enforces strict Study Mode failure on documentQa without fabrication and engages edge fallback for non-strict offline tools', () async {
       // Mock client that throws network failure
       final failingClient = _MockHttpClient((request) async {
         throw Exception('Network unreachable / Connection refused');
       });
 
       final service = OpenSourceLlmService(httpClient: failingClient);
+
+      // Strict Study Mode Q&A, Quiz, and Flashcards MUST throw AiServiceException
+      // rather than emitting unverified or prompt-leaked fallback output.
+      for (final strictMode in [
+        AiMode.documentQa,
+        AiMode.quiz,
+        AiMode.flashcards,
+      ]) {
+        await expectLater(
+          () => service.generate(AiRequest(
+            mode: strictMode,
+            modelOverride: AiConfig.gemma2_2b,
+            userMessage: 'Quantum Harmonic Oscillator',
+            context: 'Potential energy V(x) = 1/2 k x^2.',
+            isStrictGrounded: true,
+          )),
+          throwsA(isA<AiServiceException>()),
+        );
+      }
+
+      // Explicit non-strict or offline synthesis request engages mobile edge synthesizer
       final res = await service.generate(const AiRequest(
         mode: AiMode.summary,
         modelOverride: AiConfig.gemma2_2b,
         userMessage: 'Quantum Harmonic Oscillator',
         context: 'Potential energy V(x) = 1/2 k x^2.',
+        isStrictGrounded: false,
       ));
 
       expect(res.answer, contains('Mobile Open-Source Engine'));
@@ -195,7 +217,7 @@ void main() {
       expect(res.answer, contains('Core Overview'));
     });
 
-    test('Generates structured JSON quiz via edge synthesizer fallback', () async {
+    test('Generates structured JSON quiz via edge synthesizer when non-strict', () async {
       final failingClient = _MockHttpClient((request) async {
         throw Exception('Offline');
       });
@@ -212,7 +234,7 @@ void main() {
       expect(quiz.first['correctIndex'], equals(0));
     });
 
-    test('Generates flashcard deck via edge synthesizer fallback', () async {
+    test('Generates flashcard deck via edge synthesizer when offline', () async {
       final failingClient = _MockHttpClient((request) async {
         throw Exception('Offline');
       });

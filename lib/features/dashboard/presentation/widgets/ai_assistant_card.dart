@@ -19,7 +19,7 @@ class AIAssistantCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.adaptiveSurface(context),
         borderRadius: AppRadius.card,
         border: Border.all(
           color: AppColors.primaryLight.withValues(alpha: 0.25),
@@ -71,7 +71,7 @@ class AIAssistantCard extends StatelessWidget {
                       'Ask your study assistant',
                       style: AppTypography.subtitle.copyWith(
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
+                        color: AppColors.adaptiveTextPrimary(context),
                         fontSize: 15,
                       ),
                       maxLines: 1,
@@ -80,7 +80,7 @@ class AIAssistantCard extends StatelessWidget {
                     Text(
                       'Context-aware answers, note summaries, and exam flashcards',
                       style: AppTypography.caption.copyWith(
-                        color: AppColors.textSecondary,
+                        color: AppColors.adaptiveTextSecondary(context),
                         fontSize: 12,
                       ),
                       maxLines: 1,
@@ -90,9 +90,9 @@ class AIAssistantCard extends StatelessWidget {
                 ),
               ),
               IconButton(
-                icon: const Icon(
+                icon: Icon(
                   Icons.arrow_forward_ios_rounded,
-                  color: AppColors.primaryLight,
+                  color: AppColors.isDark(context) ? AppColors.primaryLight : AppColors.primary,
                   size: 20,
                 ),
                 tooltip: 'Open AI Assistant',
@@ -109,22 +109,22 @@ class AIAssistantCard extends StatelessWidget {
             runSpacing: 6,
             children: examples.map((prompt) {
               return ActionChip(
-                backgroundColor: AppColors.surfaceSecondary,
-                side: AppBorders.standard,
+                backgroundColor: AppColors.adaptiveSurfaceSecondary(context),
+                side: BorderSide(color: AppColors.adaptiveBorder(context)),
                 shape: const RoundedRectangleBorder(borderRadius: AppRadius.chip),
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                 label: Text(
                   prompt,
                   style: AppTypography.caption.copyWith(
-                    color: AppColors.textPrimary,
+                    color: AppColors.adaptiveTextPrimary(context),
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
-                avatar: const Icon(
+                avatar: Icon(
                   Icons.chat_bubble_outline_rounded,
                   size: 13,
-                  color: AppColors.primaryLight,
+                  color: AppColors.isDark(context) ? AppColors.primaryLight : AppColors.primary,
                 ),
                 onPressed: () {
                   HapticFeedback.selectionClick();

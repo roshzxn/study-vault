@@ -23,6 +23,8 @@ class AppGroupedCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final effectiveRadius = borderRadius ?? BorderRadius.circular(16);
+    final isDark = AppColors.isDark(context);
+    final sepColor = AppColors.adaptiveSeparator(context).withValues(alpha: isDark ? 0.85 : 0.6);
 
     final items = <Widget>[];
     for (int i = 0; i < children.length; i++) {
@@ -31,8 +33,8 @@ class AppGroupedCard extends StatelessWidget {
         items.add(
           Padding(
             padding: EdgeInsets.only(left: dividerIndent),
-            child: const Divider(
-              color: Color(0x14FFFFFF), // Hairline iOS separator
+            child: Divider(
+              color: sepColor,
               height: 0.5,
               thickness: 0.5,
             ),
@@ -41,15 +43,18 @@ class AppGroupedCard extends StatelessWidget {
       }
     }
 
-    return Container(
-      margin: margin,
-      decoration: BoxDecoration(
-        color: backgroundColor ?? const Color(0xFF18181B),
+    final borderSide = BorderSide(
+      color: isDark
+          ? const Color(0x1EFFFFFF)
+          : AppColors.lightBorder.withValues(alpha: 0.55),
+      width: 0.5,
+    );
+
+    final card = Material(
+      color: backgroundColor ?? AppColors.adaptiveSurface(context),
+      shape: RoundedRectangleBorder(
         borderRadius: effectiveRadius,
-        border: Border.all(
-          color: const Color(0x1AFFFFFF),
-          width: 0.5,
-        ),
+        side: borderSide,
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -57,6 +62,11 @@ class AppGroupedCard extends StatelessWidget {
         children: items,
       ),
     );
+
+    if (margin != null) {
+      return Padding(padding: margin!, child: card);
+    }
+    return card;
   }
 }
 
@@ -110,12 +120,14 @@ class AppGroupedTile extends StatelessWidget {
 
     Widget trailingWidget = trailing ??
         (onTap != null && showChevron
-            ? const Icon(
+            ? Icon(
                 AppIcons.chevronRight,
-                size: 18,
-                color: AppColors.textMuted,
+                size: 16,
+                color: AppColors.adaptiveTextMuted(context),
               )
             : const SizedBox.shrink());
+
+    final isDark = AppColors.isDark(context);
 
     return Material(
       color: Colors.transparent,
@@ -126,6 +138,10 @@ class AppGroupedTile extends StatelessWidget {
                 onTap!();
               }
             : null,
+        splashFactory: NoSplash.splashFactory,
+        highlightColor: isDark
+            ? Colors.white.withValues(alpha: 0.06)
+            : Colors.black.withValues(alpha: 0.04),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
           child: Row(
@@ -145,7 +161,9 @@ class AppGroupedTile extends StatelessWidget {
                         fontWeight: FontWeight.w500,
                         fontSize: 15,
                         letterSpacing: -0.2,
-                        color: isDestructive ? AppColors.destructiveLight : AppColors.textPrimary,
+                        color: isDestructive
+                            ? (isDark ? AppColors.destructiveLight : AppColors.destructive)
+                            : AppColors.adaptiveTextPrimary(context),
                       ),
                     ),
                     if (subtitle != null) ...[
@@ -154,7 +172,7 @@ class AppGroupedTile extends StatelessWidget {
                         subtitle!,
                         style: AppTypography.caption.copyWith(
                           fontSize: 12,
-                          color: AppColors.textMuted,
+                          color: AppColors.adaptiveTextMuted(context),
                         ),
                       ),
                     ],

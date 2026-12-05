@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
+import 'package:study_vault/core/design/theme/theme_provider.dart';
 import 'package:study_vault/core/design/widgets/widgets.dart';
 import 'package:study_vault/core/database/local_db_service.dart';
 import 'package:study_vault/core/ai/ai_config.dart';
@@ -91,7 +92,7 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
     };
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.adaptiveBackground(context),
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded),
@@ -107,7 +108,7 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
           },
         ),
         title: const Text('Account & Preferences'),
-        backgroundColor: AppColors.background,
+        backgroundColor: AppColors.adaptiveBackground(context),
         elevation: 0,
         actions: [
           IconButton(
@@ -131,8 +132,8 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
                 ListTile(
                   leading: _buildTileIcon(Icons.person_outline_rounded, AppColors.primaryLight),
                   title: Text(isGuest ? 'Guest Scholar' : 'Registered Student',
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                  subtitle: Text(email, style: AppTypography.caption.copyWith(color: AppColors.textSecondary)),
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.adaptiveTextPrimary(context))),
+                  subtitle: Text(email, style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextSecondary(context))),
                   trailing: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
@@ -152,24 +153,24 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
                   ),
                 ),
                 if (!isGuest) ...[
-                  const Divider(height: 1, color: AppColors.borderSubtle),
+                  Divider(height: 0.5, color: AppColors.adaptiveSeparator(context)),
                   ListTile(
                     leading: _buildTileIcon(Icons.lock_reset_rounded, AppColors.cyan),
-                    title: const Text('Reset Password', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                    subtitle: const Text('Receive a password reset link via email'),
+                    title: Text('Reset Password', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.adaptiveTextPrimary(context))),
+                    subtitle: Text('Receive a password reset link via email', style: TextStyle(color: AppColors.adaptiveTextSecondary(context))),
                     trailing: const Icon(Icons.chevron_right, size: 20),
                     onTap: () => _handlePasswordReset(email),
                   ),
                 ],
-                const Divider(height: 1, color: AppColors.borderSubtle),
+                Divider(height: 0.5, color: AppColors.adaptiveSeparator(context)),
                 ListTile(
                   leading: _buildTileIcon(Icons.shield_outlined, AppColors.emerald),
-                  title: const Text('Privacy & Security Policy', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                  subtitle: const Text('Zero telemetry, on-device SQLite encryption'),
+                  title: Text('Privacy & Security Policy', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.adaptiveTextPrimary(context))),
+                  subtitle: Text('Zero telemetry, on-device SQLite encryption', style: TextStyle(color: AppColors.adaptiveTextSecondary(context))),
                   trailing: const Icon(Icons.chevron_right, size: 20),
                   onTap: () => context.push('/privacy'),
                 ),
-                const Divider(height: 1, color: AppColors.borderSubtle),
+                Divider(height: 0.5, color: AppColors.adaptiveSeparator(context)),
                 ListTile(
                   leading: _buildTileIcon(Icons.logout_rounded, AppColors.destructive),
                   title: const Text(
@@ -178,7 +179,7 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
                   ),
                   subtitle: Text(
                     user != null ? 'Signed in as $email' : 'Active Offline Session',
-                    style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                    style: TextStyle(fontSize: 12, color: AppColors.adaptiveTextSecondary(context)),
                   ),
                   trailing: const Icon(Icons.chevron_right, size: 20, color: AppColors.destructive),
                   onTap: () => LogoutConfirmationDialog.show(context),
@@ -193,12 +194,12 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
               _buildCardGroup([
                 ListTile(
                   leading: _buildTileIcon(Icons.auto_awesome_rounded, AppColors.primaryLight),
-                  title: const Text('AI & Research Command Center', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                  title: Text('AI & Research Command Center', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.adaptiveTextPrimary(context))),
                   subtitle: Text(
                     _isLoadingAiInfo
                         ? 'Loading configuration...'
                         : 'Model: $_activeModel • $depthDisplay (T: ${_temperature.toStringAsFixed(1)}) • ${_hasApiKey ? "Gemini Key Active" : "Bring Your Own Key"}',
-                    style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+                    style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextSecondary(context)),
                   ),
                   trailing: const Icon(Icons.chevron_right, size: 20),
                   onTap: () async {
@@ -216,8 +217,8 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
               _buildCardGroup([
                 ListTile(
                   leading: _buildTileIcon(Icons.school_outlined, AppColors.primaryLight),
-                  title: const Text('Curriculum & Semester Setup', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                  subtitle: const Text('Manage your degree program, major, active semester and enrolled subjects'),
+                  title: Text('Curriculum & Semester Setup', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.adaptiveTextPrimary(context))),
+                  subtitle: Text('Manage your degree program, major, active semester and enrolled subjects', style: TextStyle(color: AppColors.adaptiveTextSecondary(context))),
                   trailing: const Icon(Icons.chevron_right, size: 20),
                   onTap: () => context.push('/academic/settings'),
                 ),
@@ -231,24 +232,24 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
               _buildCardGroup([
                 SwitchListTile(
                   secondary: _buildTileIcon(Icons.notifications_active_outlined, AppColors.primaryLight),
-                  title: const Text('Daily Study Reminders', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                  subtitle: const Text('Receive gentle study plan nudges before scheduled exams'),
+                  title: Text('Daily Study Reminders', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.adaptiveTextPrimary(context))),
+                  subtitle: Text('Receive gentle study plan nudges before scheduled exams', style: TextStyle(color: AppColors.adaptiveTextSecondary(context))),
                   value: _dailyReminders,
                   onChanged: (val) => setState(() => _dailyReminders = val),
                 ),
-                const Divider(height: 1, color: AppColors.borderSubtle),
+                Divider(height: 0.5, color: AppColors.adaptiveSeparator(context)),
                 SwitchListTile(
                   secondary: _buildTileIcon(Icons.volume_up_outlined, AppColors.cyan),
-                  title: const Text('Audio Cues & Speech Reader', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                  subtitle: const Text('Enable voice recitation and audio feedback'),
+                  title: Text('Audio Cues & Speech Reader', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.adaptiveTextPrimary(context))),
+                  subtitle: Text('Enable voice recitation and audio feedback', style: TextStyle(color: AppColors.adaptiveTextSecondary(context))),
                   value: _soundEffects,
                   onChanged: (val) => setState(() => _soundEffects = val),
                 ),
-                const Divider(height: 1, color: AppColors.borderSubtle),
+                Divider(height: 0.5, color: AppColors.adaptiveSeparator(context)),
                 SwitchListTile(
                   secondary: _buildTileIcon(Icons.vibration_rounded, AppColors.warning),
-                  title: const Text('Haptic Feedback', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                  subtitle: const Text('Tactile response on flashcard flips and button actions'),
+                  title: Text('Haptic Feedback', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.adaptiveTextPrimary(context))),
+                  subtitle: Text('Tactile response on flashcard flips and button actions', style: TextStyle(color: AppColors.adaptiveTextSecondary(context))),
                   value: _hapticFeedback,
                   onChanged: (val) => setState(() => _hapticFeedback = val),
                 ),
@@ -260,10 +261,76 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
               // ===================================================================
               _buildSectionHeader('DISPLAY & ACCESSIBILITY'),
               _buildCardGroup([
+                Consumer(
+                  builder: (context, ref, _) {
+                    final themeMode = ref.watch(themeModeProvider);
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              _buildTileIcon(
+                                themeMode == ThemeMode.light
+                                    ? Icons.light_mode_rounded
+                                    : Icons.dark_mode_rounded,
+                                AppColors.primaryLight,
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Appearance Theme',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 14,
+                                        color: AppColors.adaptiveTextPrimary(context),
+                                      ),
+                                    ),
+                                    Text(
+                                      switch (themeMode) {
+                                        ThemeMode.light => 'Soft Light Mode',
+                                        ThemeMode.system => 'Match System',
+                                        ThemeMode.dark => 'Charcoal Dark Mode',
+                                      },
+                                      style: TextStyle(
+                                        color: AppColors.adaptiveTextSecondary(context),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          SizedBox(
+                            width: double.infinity,
+                            child: AppSegmentedControl.fromLabels<ThemeMode>(
+                              groupValue: themeMode == ThemeMode.light ? ThemeMode.light : ThemeMode.dark,
+                              labels: const {
+                                ThemeMode.dark: 'Dark',
+                                ThemeMode.light: 'Light',
+                              },
+                              onValueChanged: (sel) {
+                                if (sel != null) {
+                                  ref.read(themeModeProvider.notifier).setThemeMode(sel);
+                                }
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+                Divider(height: 0.5, color: AppColors.adaptiveSeparator(context)),
                 SwitchListTile(
                   secondary: _buildTileIcon(Icons.fit_screen_rounded, AppColors.primaryLight),
-                  title: const Text('Compact Layout Mode', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                  subtitle: const Text('Reduces whitespace and card padding for smaller mobile displays'),
+                  title: Text('Compact Layout Mode', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.adaptiveTextPrimary(context))),
+                  subtitle: Text('Reduces whitespace and card padding for smaller mobile displays', style: TextStyle(color: AppColors.adaptiveTextSecondary(context))),
                   value: _compactMode,
                   onChanged: (val) => setState(() => _compactMode = val),
                 ),
@@ -277,16 +344,16 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
               _buildCardGroup([
                 ListTile(
                   leading: _buildTileIcon(Icons.pie_chart_outline_rounded, AppColors.primaryLight),
-                  title: const Text('Storage Breakdown & Cloud Sync', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                  subtitle: const Text('Offline cache metrics, outbox queue & cloud backup'),
+                  title: Text('Storage Breakdown & Cloud Sync', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.adaptiveTextPrimary(context))),
+                  subtitle: Text('Offline cache metrics, outbox queue & cloud backup', style: TextStyle(color: AppColors.adaptiveTextSecondary(context))),
                   trailing: const Icon(Icons.chevron_right, size: 20),
                   onTap: () => context.push('/settings/storage-sync'),
                 ),
-                const Divider(height: 1, color: AppColors.borderSubtle),
+                Divider(height: 0.5, color: AppColors.adaptiveSeparator(context)),
                 ListTile(
                   leading: _buildTileIcon(Icons.cleaning_services_outlined, AppColors.warning),
-                  title: const Text('Clear Preview Cache', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                  subtitle: const Text('Free up temporary thumbnail and PDF preview memory'),
+                  title: Text('Clear Preview Cache', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.adaptiveTextPrimary(context))),
+                  subtitle: Text('Free up temporary thumbnail and PDF preview memory', style: TextStyle(color: AppColors.adaptiveTextSecondary(context))),
                   trailing: TextButton(
                     onPressed: () {
                       ScaffoldMessenger.of(context).showSnackBar(
@@ -311,30 +378,19 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
                   leading: _buildTileIcon(Icons.delete_forever_rounded, AppColors.destructive),
                   title: const Text('Wipe All Local Vault Data',
                       style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.destructive)),
-                  subtitle: const Text('Permanently delete all cached materials and notes on this device'),
+                  subtitle: Text('Permanently delete all cached materials and notes on this device', style: TextStyle(color: AppColors.adaptiveTextSecondary(context))),
                   trailing: const Icon(Icons.chevron_right, size: 20, color: AppColors.destructive),
                   onTap: () async {
-                    final confirm = await showDialog<bool>(
+                    final confirm = await AppModal.confirmCupertino(
                       context: context,
-                      builder: (ctx) => AlertDialog(
-                        backgroundColor: AppColors.surface,
-                        shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-                        title: const Text('Wipe Local Vault?'),
-                        content: const Text(
+                      title: 'Wipe Local Vault?',
+                      message:
                           'This will permanently delete all offline study materials and database entries from this device. '
                           'Cloud-synced data will remain in your Supabase account.',
-                        ),
-                        actions: [
-                          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-                          FilledButton(
-                            style: FilledButton.styleFrom(backgroundColor: AppColors.destructive),
-                            onPressed: () => Navigator.pop(ctx, true),
-                            child: const Text('Wipe All'),
-                          ),
-                        ],
-                      ),
+                      confirmText: 'Wipe All',
+                      isDestructive: true,
                     );
-                    if (confirm == true) {
+                    if (confirm) {
                       await LocalDbService.instance.clearAllData();
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
@@ -357,9 +413,12 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
               Container(
                 padding: const EdgeInsets.all(AppSpacing.md),
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
+                  color: AppColors.adaptiveSurface(context),
                   borderRadius: AppRadius.card,
-                  border: Border.all(color: AppColors.borderSubtle),
+                  border: Border.all(
+                    color: AppColors.adaptiveSeparator(context).withValues(alpha: 0.6),
+                    width: 0.5,
+                  ),
                 ),
                 child: Row(
                   children: [
@@ -379,13 +438,13 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
                       ),
                     ),
                     const SizedBox(width: AppSpacing.md),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Study Vault', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-                          SizedBox(height: 2),
-                          Text('v2.4.0 (Enterprise Academic Build)', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                          Text('Study Vault', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: AppColors.adaptiveTextPrimary(context))),
+                          const SizedBox(height: 2),
+                          Text('v1.3.0+2 (Academic Workspace)', style: TextStyle(fontSize: 12, color: AppColors.adaptiveTextSecondary(context))),
                         ],
                       ),
                     ),
@@ -395,9 +454,9 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
                         color: AppColors.primary.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(6),
                       ),
-                      child: const Text(
-                        'Obsidian',
-                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.primaryLight),
+                      child: Text(
+                        AppColors.isDark(context) ? 'Charcoal Dark' : 'Soft Light',
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.primaryLight),
                       ),
                     ),
                   ],
@@ -432,30 +491,37 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
   }
 
   Widget _buildSectionHeader(String title) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 4, bottom: 8),
-      child: Text(
-        title,
-        style: const TextStyle(
-          fontSize: 11.5,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.8,
-          color: AppColors.textMuted,
+    return Builder(
+      builder: (context) => Padding(
+        padding: const EdgeInsets.only(left: 4, bottom: 8),
+        child: Text(
+          title,
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.8,
+            color: AppColors.adaptiveTextMuted(context),
+          ),
         ),
       ),
     );
   }
 
   Widget _buildCardGroup(List<Widget> children) {
-    return Material(
-      color: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: AppRadius.card,
-        side: BorderSide(color: AppColors.borderSubtle),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: children,
+    return Builder(
+      builder: (context) => Material(
+        color: AppColors.adaptiveSurface(context),
+        shape: RoundedRectangleBorder(
+          borderRadius: AppRadius.card,
+          side: BorderSide(
+            color: AppColors.adaptiveSeparator(context).withValues(alpha: 0.6),
+            width: 0.5,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          children: children,
+        ),
       ),
     );
   }

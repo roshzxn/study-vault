@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 
-/// Centralized icon tokens and consistent sizing for Study Vault.
+/// Centralized Apple SF-style [CupertinoIcons] tokens and sizing for Study Vault.
 class AppIcons {
   AppIcons._();
 
@@ -13,66 +13,67 @@ class AppIcons {
   static const double xxl = 32;
 
   // Primary Navigation Icons
-  static const IconData home = Icons.home_outlined;
-  static const IconData homeActive = Icons.home_rounded;
+  static const IconData home = CupertinoIcons.house;
+  static const IconData homeActive = CupertinoIcons.house_fill;
 
-  static const IconData subjects = Icons.auto_stories_outlined;
-  static const IconData subjectsActive = Icons.auto_stories_rounded;
+  static const IconData subjects = CupertinoIcons.book;
+  static const IconData subjectsActive = CupertinoIcons.book_fill;
 
-  static const IconData inbox = Icons.inbox_outlined;
-  static const IconData inboxActive = Icons.inbox_rounded;
+  static const IconData inbox = CupertinoIcons.tray;
+  static const IconData inboxActive = CupertinoIcons.tray_fill;
 
-  static const IconData vault = Icons.folder_copy_outlined;
-  static const IconData vaultActive = Icons.folder_copy_rounded;
+  static const IconData vault = CupertinoIcons.folder;
+  static const IconData vaultActive = CupertinoIcons.folder_fill;
 
-  static const IconData library_ = Icons.local_library_outlined;
-  static const IconData libraryActive = Icons.local_library_rounded;
+  static const IconData library_ = CupertinoIcons.book;
+  static const IconData libraryActive = CupertinoIcons.book_fill;
 
-  static const IconData shared = Icons.group_outlined;
-  static const IconData sharedActive = Icons.group_rounded;
+  static const IconData shared = CupertinoIcons.person_2;
+  static const IconData sharedActive = CupertinoIcons.person_2_fill;
 
-  static const IconData profile = Icons.person_outline_rounded;
-  static const IconData profileActive = Icons.person_rounded;
+  static const IconData profile = CupertinoIcons.person;
+  static const IconData profileActive = CupertinoIcons.person_fill;
 
   // Primary Action Icons
-  static const IconData search = Icons.search_rounded;
-  static const IconData add = Icons.add_rounded;
-  static const IconData settings = Icons.settings_outlined;
-  static const IconData filter = Icons.filter_list_rounded;
-  static const IconData sort = Icons.swap_vert_rounded;
-  static const IconData back = Icons.arrow_back_ios_new_rounded;
-  static const IconData forward = Icons.arrow_forward_ios_rounded;
-  static const IconData chevronRight = Icons.chevron_right_rounded;
-  static const IconData chevronLeft = Icons.chevron_left_rounded;
-  static const IconData chevronDown = Icons.keyboard_arrow_down_rounded;
-  static const IconData chevronUp = Icons.keyboard_arrow_up_rounded;
-  static const IconData more = Icons.more_horiz_rounded;
-  static const IconData moreVertical = Icons.more_vert_rounded;
-  static const IconData share = Icons.ios_share_rounded;
-  static const IconData download = Icons.download_rounded;
-  static const IconData delete = Icons.delete_outline_rounded;
-  static const IconData edit = Icons.edit_outlined;
-  static const IconData close = Icons.close_rounded;
-  static const IconData check = Icons.check_rounded;
+  static const IconData search = CupertinoIcons.search;
+  static const IconData add = CupertinoIcons.plus;
+  static const IconData settings = CupertinoIcons.gear;
+  static const IconData settingsActive = CupertinoIcons.gear_solid;
+  static const IconData filter = CupertinoIcons.slider_horizontal_3;
+  static const IconData sort = CupertinoIcons.arrow_up_arrow_down;
+  static const IconData back = CupertinoIcons.chevron_back;
+  static const IconData forward = CupertinoIcons.chevron_forward;
+  static const IconData chevronRight = CupertinoIcons.chevron_forward;
+  static const IconData chevronLeft = CupertinoIcons.chevron_back;
+  static const IconData chevronDown = CupertinoIcons.chevron_down;
+  static const IconData chevronUp = CupertinoIcons.chevron_up;
+  static const IconData more = CupertinoIcons.ellipsis;
+  static const IconData moreVertical = CupertinoIcons.ellipsis_vertical;
+  static const IconData share = CupertinoIcons.share;
+  static const IconData download = CupertinoIcons.cloud_download;
+  static const IconData delete = CupertinoIcons.trash;
+  static const IconData edit = CupertinoIcons.pencil;
+  static const IconData close = CupertinoIcons.xmark;
+  static const IconData check = CupertinoIcons.checkmark;
 
   // Content & File Type Icons
-  static const IconData folder = Icons.folder_rounded;
-  static const IconData document = Icons.description_outlined;
-  static const IconData note = Icons.sticky_note_2_outlined;
-  static const IconData pdf = Icons.picture_as_pdf_outlined;
-  static const IconData image = Icons.image_outlined;
-  static const IconData audio = Icons.mic_none_rounded;
-  static const IconData camera = Icons.camera_alt_outlined;
+  static const IconData folder = CupertinoIcons.folder_fill;
+  static const IconData document = CupertinoIcons.doc_text;
+  static const IconData note = CupertinoIcons.doc_richtext;
+  static const IconData pdf = CupertinoIcons.doc_text_fill;
+  static const IconData image = CupertinoIcons.photo;
+  static const IconData audio = CupertinoIcons.mic;
+  static const IconData camera = CupertinoIcons.camera;
 
   // Feedback & Status Icons
-  static const IconData error = Icons.error_outline_rounded;
-  static const IconData warning = Icons.warning_amber_rounded;
-  static const IconData info = Icons.info_outline_rounded;
-  static const IconData success = Icons.check_circle_outline_rounded;
+  static const IconData error = CupertinoIcons.exclamationmark_circle;
+  static const IconData warning = CupertinoIcons.exclamationmark_triangle;
+  static const IconData info = CupertinoIcons.info;
+  static const IconData success = CupertinoIcons.checkmark_circle;
 
   // Form Field Icons
-  static const IconData eye = Icons.visibility_outlined;
-  static const IconData eyeOff = Icons.visibility_off_outlined;
-  static const IconData email = Icons.mail_outline_rounded;
-  static const IconData lock = Icons.lock_outline_rounded;
+  static const IconData eye = CupertinoIcons.eye;
+  static const IconData eyeOff = CupertinoIcons.eye_slash;
+  static const IconData email = CupertinoIcons.mail;
+  static const IconData lock = CupertinoIcons.lock;
 }

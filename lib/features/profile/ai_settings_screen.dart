@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:study_vault/core/ai/ai_config.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
+import 'package:study_vault/core/design/widgets/widgets.dart';
 
 /// Comprehensive AI Intelligence, Research Rigor & Privacy Settings Screen.
 /// Manages model selection (Gemini & Claude), API credentials, key acquisition guides,
@@ -313,13 +314,14 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
+      return Scaffold(
+        backgroundColor: AppColors.adaptiveBackground(context),
+        body: const Center(child: CircularProgressIndicator()),
       );
     }
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.adaptiveBackground(context),
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded),
@@ -335,7 +337,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
           },
         ),
         title: const Text('AI & Privacy Settings'),
-        backgroundColor: AppColors.background,
+        backgroundColor: AppColors.adaptiveBackground(context),
         elevation: 0,
       ),
       body: Center(
@@ -348,28 +350,28 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
               // 1. MASTER AI STATUS
               // ===================================================================
               Card(
-                color: AppColors.surface,
+                color: AppColors.adaptiveSurface(context),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
-                  side: const BorderSide(color: AppColors.cardBorder),
+                  side: BorderSide(color: AppColors.adaptiveBorder(context)),
                 ),
                 child: SwitchListTile(
                   secondary: CircleAvatar(
                     backgroundColor: _isAiEnabled
                         ? AppColors.primary.withValues(alpha: 0.12)
-                        : AppColors.surfaceVariant,
+                        : AppColors.adaptiveSurfaceSecondary(context),
                     child: Icon(
                       Icons.psychology_outlined,
-                      color: _isAiEnabled ? AppColors.primaryLight : AppColors.textMuted,
+                      color: _isAiEnabled ? AppColors.primaryLight : AppColors.adaptiveTextMuted(context),
                     ),
                   ),
                   title: const Text(
                     'AI Study Features',
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                   ),
-                  subtitle: const Text(
+                  subtitle: Text(
                     'Powers scholarly research, Socratic tutoring, document Q&A, and exam synthesis.',
-                    style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
+                    style: TextStyle(fontSize: 12.5, color: AppColors.adaptiveTextSecondary(context)),
                   ),
                   value: _isAiEnabled,
                   onChanged: _saveAiEnabled,
@@ -381,7 +383,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
               // ===================================================================
               // 2. MODEL & API KEYS ORCHESTRATION
               // ===================================================================
-              _buildSectionHeader('MODEL ORCHESTRATION & CREDENTIALS'),
+              _buildSectionHeader(context, 'MODEL ORCHESTRATION & CREDENTIALS'),
               _buildApiKeyGuideCard(context),
               const SizedBox(height: AppSpacing.sm),
               _buildGeminiConfigCard(context),
@@ -395,7 +397,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
               // ===================================================================
               // 3. RESEARCH RIGOR & ACADEMIC PERSONA
               // ===================================================================
-              _buildSectionHeader('RESEARCH RIGOR & ACADEMIC SYNTHESIS'),
+              _buildSectionHeader(context, 'RESEARCH RIGOR & ACADEMIC SYNTHESIS'),
               _buildResearchRigorCard(context),
 
               const SizedBox(height: AppSpacing.lg),
@@ -403,7 +405,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
               // ===================================================================
               // 4. REASONING TEMPERATURE & PEDAGOGICAL CONTROL
               // ===================================================================
-              _buildSectionHeader('REASONING & PEDAGOGICAL CONTROL'),
+              _buildSectionHeader(context, 'REASONING & PEDAGOGICAL CONTROL'),
               _buildReasoningAndSocraticCard(context),
 
               const SizedBox(height: AppSpacing.lg),
@@ -411,7 +413,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
               // ===================================================================
               // 5. VAULT GROUNDING, CITATIONS & TOKEN BUDGET
               // ===================================================================
-              _buildSectionHeader('VAULT GROUNDING & CITATION EVIDENCE'),
+              _buildSectionHeader(context, 'VAULT GROUNDING & CITATION EVIDENCE'),
               _buildGroundingAndCitationsCard(context),
 
               const SizedBox(height: AppSpacing.lg),
@@ -419,7 +421,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
               // ===================================================================
               // 6. LOW-END MOBILE & PERFORMANCE TUNING
               // ===================================================================
-              _buildSectionHeader('DEVICE OPTIMIZATION & PERFORMANCE'),
+              _buildSectionHeader(context, 'DEVICE OPTIMIZATION & PERFORMANCE'),
               _buildPerformanceAndMobileCard(context),
 
               const SizedBox(height: AppSpacing.lg),
@@ -428,19 +430,19 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
               Container(
                 padding: const EdgeInsets.all(AppSpacing.md),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceVariant,
+                  color: AppColors.adaptiveSurfaceSecondary(context),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.cardBorder),
+                  border: Border.all(color: AppColors.adaptiveBorder(context)),
                 ),
-                child: const Row(
+                child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.shield_rounded, size: 18, color: AppColors.emerald),
-                    SizedBox(width: 10),
+                    const Icon(Icons.shield_rounded, size: 18, color: AppColors.emerald),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         'Privacy Commitment: Your documents and notes are parsed and indexed locally on your device. Only relevant, contextual snippets are sent to Gemini or Claude when you request answers. Your private vault is never used for training foundation models.',
-                        style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary, height: 1.45),
+                        style: TextStyle(fontSize: 11.5, color: AppColors.adaptiveTextSecondary(context), height: 1.45),
                       ),
                     ),
                   ],
@@ -453,16 +455,16 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
     );
   }
 
-  Widget _buildSectionHeader(String title) {
+  Widget _buildSectionHeader(BuildContext context, String title) {
     return Padding(
       padding: const EdgeInsets.only(left: 4, bottom: 8),
       child: Text(
         title,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 11.5,
           fontWeight: FontWeight.w700,
           letterSpacing: 0.8,
-          color: AppColors.textMuted,
+          color: AppColors.adaptiveTextMuted(context),
         ),
       ),
     );
@@ -471,7 +473,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
   /// Interactive step-by-step API Key Acquisition Guide Card.
   Widget _buildApiKeyGuideCard(BuildContext context) {
     return Card(
-      color: AppColors.surface,
+      color: AppColors.adaptiveSurface(context),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(color: AppColors.primaryLight.withValues(alpha: 0.3)),
@@ -492,9 +494,9 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
             'How to Get Free & Pro API Keys',
             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
           ),
-          subtitle: const Text(
+          subtitle: Text(
             'Step-by-step instructions for Google Gemini (Free) & Anthropic Claude',
-            style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 11.5, color: AppColors.adaptiveTextSecondary(context)),
           ),
           children: [
             Padding(
@@ -502,16 +504,16 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Divider(color: AppColors.cardBorder),
+                  Divider(color: AppColors.adaptiveBorder(context)),
                   const SizedBox(height: 8),
 
                   // Gemini Section
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppColors.background,
+                      color: AppColors.adaptiveBackground(context),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.cardBorder),
+                      border: Border.all(color: AppColors.adaptiveBorder(context)),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -527,16 +529,23 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                               child: const Text('100% FREE', style: TextStyle(color: AppColors.emerald, fontSize: 11, fontWeight: FontWeight.bold)),
                             ),
                             const SizedBox(width: 8),
-                            const Text('Google Gemini API Key', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
+                            const Expanded(
+                              child: Text(
+                                'Google Gemini API Key',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
+                              ),
+                            ),
                           ],
                         ),
                         const SizedBox(height: 8),
-                        const Text(
+                        Text(
                           '1. Visit Google AI Studio with your Google account.\n'
                           '2. Click "Get API Key" or "Create API Key in new project".\n'
                           '3. Copy the string starting with "AIzaSy...".\n'
                           '4. Paste below and tap "Save & Verify Gemini Key".',
-                          style: TextStyle(fontSize: 12, height: 1.45, color: AppColors.textSecondary),
+                          style: TextStyle(fontSize: 12, height: 1.45, color: AppColors.adaptiveTextSecondary(context)),
                         ),
                         const SizedBox(height: 10),
                         OutlinedButton.icon(
@@ -558,14 +567,17 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppColors.background,
+                      color: AppColors.adaptiveBackground(context),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.cardBorder),
+                      border: Border.all(color: AppColors.adaptiveBorder(context)),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
+                        Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          runSpacing: 6,
                           children: [
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -575,17 +587,19 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                               ),
                               child: const Text('PRO REASONING', style: TextStyle(color: AppColors.primaryLight, fontSize: 11, fontWeight: FontWeight.bold)),
                             ),
-                            const SizedBox(width: 8),
-                            const Text('Anthropic Claude API Key', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
+                            const Text(
+                              'Anthropic Claude API Key',
+                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
+                            ),
                           ],
                         ),
                         const SizedBox(height: 8),
-                        const Text(
+                        Text(
                           '1. Visit Anthropic Console and create/sign into your account.\n'
                           '2. Navigate to "API Keys" in settings.\n'
                           '3. Click "Create Key", name it "StudyVault", and copy the key starting with "sk-ant-api03-...".\n'
                           '4. Paste below in the Claude key card.',
-                          style: TextStyle(fontSize: 12, height: 1.45, color: AppColors.textSecondary),
+                          style: TextStyle(fontSize: 12, height: 1.45, color: AppColors.adaptiveTextSecondary(context)),
                         ),
                         const SizedBox(height: 10),
                         OutlinedButton.icon(
@@ -615,9 +629,9 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.adaptiveSurface(context),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: AppColors.adaptiveBorder(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -625,29 +639,37 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Row(
-                children: [
-                  Icon(Icons.key_rounded, size: 18, color: AppColors.primaryLight),
-                  SizedBox(width: 8),
-                  Text(
-                    'Google Gemini API Key',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
-                  ),
-                ],
+              const Expanded(
+                child: Row(
+                  children: [
+                    Icon(Icons.key_rounded, size: 18, color: AppColors.primaryLight),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Google Gemini API Key',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              if (_keyValidated)
+              if (_keyValidated) ...[
+                const SizedBox(width: 8),
                 Chip(
                   label: const Text('Verified', style: TextStyle(fontSize: 11, color: AppColors.emerald)),
                   backgroundColor: AppColors.emerald.withValues(alpha: 0.15),
                   side: BorderSide(color: AppColors.emerald.withValues(alpha: 0.25)),
                   padding: EdgeInsets.zero,
                 ),
+              ],
             ],
           ),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'Generous free tier: 15 RPM, 1M TPM. Powers multimodal document search & fast answers.',
-            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 12, color: AppColors.adaptiveTextSecondary(context)),
           ),
           const SizedBox(height: 12),
           TextField(
@@ -664,9 +686,9 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          const Text(
+          Text(
             'Target Model Selection',
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.adaptiveTextSecondary(context)),
           ),
           const SizedBox(height: 6),
           DropdownButtonFormField<String>(
@@ -728,9 +750,9 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.adaptiveSurface(context),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: AppColors.adaptiveBorder(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -738,29 +760,37 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Row(
-                children: [
-                  Icon(Icons.psychology_rounded, size: 18, color: AppColors.primaryLight),
-                  SizedBox(width: 8),
-                  Text(
-                    'Anthropic Claude API Key',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
-                  ),
-                ],
+              const Expanded(
+                child: Row(
+                  children: [
+                    Icon(Icons.psychology_rounded, size: 18, color: AppColors.primaryLight),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Anthropic Claude API Key',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              if (_claudeKeySaved)
+              if (_claudeKeySaved) ...[
+                const SizedBox(width: 8),
                 Chip(
                   label: const Text('Saved', style: TextStyle(fontSize: 11, color: AppColors.primaryLight)),
                   backgroundColor: AppColors.primaryLight.withValues(alpha: 0.15),
                   side: BorderSide(color: AppColors.primaryLight.withValues(alpha: 0.25)),
                   padding: EdgeInsets.zero,
                 ),
+              ],
             ],
           ),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'Enables Claude 3.7 Sonnet, Claude 3.5 Sonnet, and Claude 3.5 Haiku for mathematical proofs, coding syntax, and exam synthesis.',
-            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 12, color: AppColors.adaptiveTextSecondary(context)),
           ),
           const SizedBox(height: 12),
           TextField(
@@ -801,9 +831,9 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.adaptiveSurface(context),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: AppColors.adaptiveBorder(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -811,16 +841,23 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Row(
-                children: [
-                  Icon(Icons.memory_rounded, size: 18, color: AppColors.cyan),
-                  SizedBox(width: 8),
-                  Text(
-                    'Mobile & Open-Source AI Engine',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
-                  ),
-                ],
+              const Expanded(
+                child: Row(
+                  children: [
+                    Icon(Icons.memory_rounded, size: 18, color: AppColors.cyan),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Mobile & Open-Source AI Engine',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
+                      ),
+                    ),
+                  ],
+                ),
               ),
+              const SizedBox(width: 8),
               if (_ollamaConnected)
                 Chip(
                   label: const Text('Ollama Online', style: TextStyle(fontSize: 11, color: AppColors.emerald)),
@@ -836,25 +873,25 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                   padding: EdgeInsets.zero,
                 )
               else
-                const Chip(
-                  label: Text('Edge Ready', style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
-                  backgroundColor: AppColors.surfaceVariant,
-                  side: BorderSide(color: AppColors.cardBorder),
+                Chip(
+                  label: Text('Edge Ready', style: TextStyle(fontSize: 11, color: AppColors.adaptiveTextSecondary(context))),
+                  backgroundColor: AppColors.adaptiveSurfaceSecondary(context),
+                  side: BorderSide(color: AppColors.adaptiveBorder(context)),
                   padding: EdgeInsets.zero,
                 ),
             ],
           ),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'Run open models on mobile (Gemma 2, Llama 3.2, Qwen 2.5, DeepSeek-R1) or link to your laptop over Wi-Fi via Ollama with 0 battery drain.',
-            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 12, color: AppColors.adaptiveTextSecondary(context)),
           ),
           const SizedBox(height: 14),
 
           // Preset Chips
-          const Text(
+          Text(
             'One-Tap Mobile & Open Presets',
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.adaptiveTextSecondary(context)),
           ),
           const SizedBox(height: 8),
           Wrap(
@@ -871,7 +908,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
           ),
 
           const SizedBox(height: 18),
-          const Divider(color: AppColors.cardBorder),
+          Divider(color: AppColors.adaptiveBorder(context)),
           const SizedBox(height: 10),
 
           // Ollama Local Network Node Settings
@@ -879,16 +916,20 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
             children: [
               Icon(Icons.wifi_tethering_rounded, size: 16, color: AppColors.cyan),
               SizedBox(width: 6),
-              Text(
-                'Ollama Local Network Link (PC over Wi-Fi)',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+              Expanded(
+                child: Text(
+                  'Ollama Local Network Link (PC over Wi-Fi)',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                ),
               ),
             ],
           ),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'Run 7B/14B/70B models on your PC and query them over Wi-Fi. Default for Android Emulator is http://10.0.2.2:11434. For physical phone use your PC IP (e.g. http://192.168.1.x:11434).',
-            style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary, height: 1.4),
+            style: TextStyle(fontSize: 11.5, color: AppColors.adaptiveTextSecondary(context), height: 1.4),
           ),
           const SizedBox(height: 10),
           Row(
@@ -995,7 +1036,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
           ],
 
           const SizedBox(height: 16),
-          const Divider(color: AppColors.cardBorder),
+          Divider(color: AppColors.adaptiveBorder(context)),
           const SizedBox(height: 10),
 
           // Cloud Open-Weights Key (Groq / OpenRouter)
@@ -1004,9 +1045,9 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
           ),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'For instant cloud-hosted Gemma, Llama 3.2, Qwen or DeepSeek-R1 inference on mobile without a local PC.',
-            style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 11.5, color: AppColors.adaptiveTextSecondary(context)),
           ),
           const SizedBox(height: 8),
           TextField(
@@ -1053,16 +1094,16 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
           style: TextStyle(
             fontSize: 12,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-            color: isSelected ? Colors.black : AppColors.textPrimary,
+            color: isSelected ? Colors.black : AppColors.adaptiveTextPrimary(context),
           ),
         ),
         selectedColor: AppColors.cyan,
-        backgroundColor: AppColors.surfaceVariant,
+        backgroundColor: AppColors.adaptiveSurfaceSecondary(context),
         checkmarkColor: Colors.black,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
           side: BorderSide(
-            color: isSelected ? AppColors.cyan : AppColors.cardBorder,
+            color: isSelected ? AppColors.cyan : AppColors.adaptiveBorder(context),
           ),
         ),
         onSelected: (_) => _selectOpenSourceModel(modelId, label),
@@ -1075,9 +1116,9 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.adaptiveSurface(context),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: AppColors.adaptiveBorder(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1086,42 +1127,37 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
             children: [
               Icon(Icons.biotech_rounded, size: 20, color: AppColors.primaryLight),
               SizedBox(width: 8),
-              Text(
-                'Academic Depth & Synthesis Rigor',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
+              Expanded(
+                child: Text(
+                  'Academic Depth & Synthesis Rigor',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
+                ),
               ),
             ],
           ),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'Select how thoroughly the AI unpacks research papers, course materials, and technical proofs.',
-            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 12, color: AppColors.adaptiveTextSecondary(context)),
           ),
           const SizedBox(height: 14),
 
-          // Research Depth Segmented Control
-          SegmentedButton<String>(
-            segments: const [
-              ButtonSegment<String>(
-                value: 'summary',
-                label: Text('Quick Summary', style: TextStyle(fontSize: 12)),
-                icon: Icon(Icons.flash_on_rounded, size: 16),
-              ),
-              ButtonSegment<String>(
-                value: 'balanced',
-                label: Text('Balanced', style: TextStyle(fontSize: 12)),
-                icon: Icon(Icons.balance_rounded, size: 16),
-              ),
-              ButtonSegment<String>(
-                value: 'deep',
-                label: Text('Deep Scholarly', style: TextStyle(fontSize: 12)),
-                icon: Icon(Icons.school_rounded, size: 16),
-              ),
-            ],
-            selected: {_researchDepth},
-            onSelectionChanged: (set) {
-              if (set.isNotEmpty) _saveResearchDepth(set.first);
-            },
+          // Research Depth Segmented Control (responsive across 320dp+ viewports)
+          SizedBox(
+            width: double.infinity,
+            child: AppSegmentedControl.fromLabels<String>(
+              groupValue: _researchDepth,
+              labels: const {
+                'summary': 'Summary',
+                'balanced': 'Balanced',
+                'deep': 'Deep',
+              },
+              onValueChanged: (val) {
+                if (val != null) _saveResearchDepth(val);
+              },
+            ),
           ),
           const SizedBox(height: 10),
           Text(
@@ -1130,16 +1166,16 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
               'deep' => '🎓 Exhaustive scholarly rigor: Full theoretical proofs, methodology nuances, and counter-perspectives.',
               _ => '⚖️ Balanced Academic: Structured headings, mental models, code snippets, and key takeaways.',
             },
-            style: const TextStyle(fontSize: 12, color: AppColors.textSecondary, fontStyle: FontStyle.italic),
+            style: TextStyle(fontSize: 12, color: AppColors.adaptiveTextSecondary(context), fontStyle: FontStyle.italic),
           ),
 
           const SizedBox(height: 18),
-          const Divider(color: AppColors.cardBorder),
+          Divider(color: AppColors.adaptiveBorder(context)),
           const SizedBox(height: 12),
 
-          const Text(
+          Text(
             'Target Academic Persona',
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.adaptiveTextSecondary(context)),
           ),
           const SizedBox(height: 6),
           DropdownButtonFormField<String>(
@@ -1185,10 +1221,10 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
             : 'Exploratory & Brainstorming (Analogies & Thesis Topics)');
 
     return Material(
-      color: AppColors.surface,
+      color: AppColors.adaptiveSurface(context),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppColors.cardBorder),
+        side: BorderSide(color: AppColors.adaptiveBorder(context)),
       ),
       clipBehavior: Clip.antiAlias,
       child: Padding(
@@ -1199,22 +1235,29 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Row(
-                  children: [
-                    Icon(Icons.tune_rounded, size: 20, color: AppColors.primaryLight),
-                    SizedBox(width: 8),
-                    Text(
-                      'Reasoning Temperature',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
-                    ),
-                  ],
+                const Expanded(
+                  child: Row(
+                    children: [
+                      Icon(Icons.tune_rounded, size: 20, color: AppColors.primaryLight),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Reasoning Temperature',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
+                const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceVariant,
+                    color: AppColors.adaptiveSurfaceSecondary(context),
                     borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: AppColors.cardBorder),
+                    border: Border.all(color: AppColors.adaptiveBorder(context)),
                   ),
                   child: Text(
                     _temperature.toStringAsFixed(2),
@@ -1226,7 +1269,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
             const SizedBox(height: 6),
             Text(
               'Active Mode: $tempLabel',
-              style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 12, color: AppColors.adaptiveTextSecondary(context)),
             ),
             Slider(
               value: _temperature,
@@ -1237,7 +1280,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
               onChanged: _saveTemperature,
             ),
 
-            const Divider(color: AppColors.cardBorder),
+            Divider(color: AppColors.adaptiveBorder(context)),
 
             // Socratic Hinting Switch
             SwitchListTile(
@@ -1245,19 +1288,19 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
               secondary: CircleAvatar(
                 backgroundColor: _socraticMode
                     ? AppColors.primary.withValues(alpha: 0.12)
-                    : AppColors.surfaceVariant,
+                    : AppColors.adaptiveSurfaceSecondary(context),
                 child: Icon(
                   Icons.lightbulb_outline_rounded,
-                  color: _socraticMode ? AppColors.primaryLight : AppColors.textMuted,
+                  color: _socraticMode ? AppColors.primaryLight : AppColors.adaptiveTextMuted(context),
                 ),
               ),
               title: const Text(
                 'Socratic Hinting & Active Recall',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
               ),
-              subtitle: const Text(
+              subtitle: Text(
                 'Guides you with incremental hints, questions, and conceptual scaffolds rather than revealing raw answers immediately.',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 12, color: AppColors.adaptiveTextSecondary(context)),
               ),
               value: _socraticMode,
               onChanged: _saveSocraticMode,
@@ -1271,10 +1314,10 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
   /// Vault Grounding, Citations & Token Budget Card.
   Widget _buildGroundingAndCitationsCard(BuildContext context) {
     return Material(
-      color: AppColors.surface,
+      color: AppColors.adaptiveSurface(context),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppColors.cardBorder),
+        side: BorderSide(color: AppColors.adaptiveBorder(context)),
       ),
       clipBehavior: Clip.antiAlias,
       child: Padding(
@@ -1288,25 +1331,25 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
               secondary: CircleAvatar(
                 backgroundColor: _isVaultContextEnabled
                     ? AppColors.emerald.withValues(alpha: 0.12)
-                    : AppColors.surfaceVariant,
+                    : AppColors.adaptiveSurfaceSecondary(context),
                 child: Icon(
                   Icons.storage_rounded,
-                  color: _isVaultContextEnabled ? AppColors.emerald : AppColors.textMuted,
+                  color: _isVaultContextEnabled ? AppColors.emerald : AppColors.adaptiveTextMuted(context),
                 ),
               ),
               title: const Text(
                 'Personal Vault Grounding (RAG)',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
               ),
-              subtitle: const Text(
+              subtitle: Text(
                 'Allow AI to search through your imported documents, class notes, and textbook PDFs.',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 12, color: AppColors.adaptiveTextSecondary(context)),
               ),
               value: _isVaultContextEnabled,
               onChanged: _isAiEnabled ? _saveVaultContext : null,
             ),
 
-            const Divider(color: AppColors.cardBorder),
+            Divider(color: AppColors.adaptiveBorder(context)),
 
             // Citation Footnotes Switch
             SwitchListTile(
@@ -1314,31 +1357,31 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
               secondary: CircleAvatar(
                 backgroundColor: _citationFootnotes
                     ? AppColors.primary.withValues(alpha: 0.12)
-                    : AppColors.surfaceVariant,
+                    : AppColors.adaptiveSurfaceSecondary(context),
                 child: Icon(
                   Icons.menu_book_rounded,
-                  color: _citationFootnotes ? AppColors.primaryLight : AppColors.textMuted,
+                  color: _citationFootnotes ? AppColors.primaryLight : AppColors.adaptiveTextMuted(context),
                 ),
               ),
               title: const Text(
                 'Mandatory Citation Footnotes',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
               ),
-              subtitle: const Text(
+              subtitle: Text(
                 'Strictly cite source filenames and page numbers [Doc: <Title>, Page: <N>] in generated answers.',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 12, color: AppColors.adaptiveTextSecondary(context)),
               ),
               value: _citationFootnotes,
               onChanged: _isAiEnabled ? _saveCitationFootnotes : null,
             ),
 
             const SizedBox(height: 12),
-            const Divider(color: AppColors.cardBorder),
+            Divider(color: AppColors.adaptiveBorder(context)),
             const SizedBox(height: 8),
 
-            const Text(
+            Text(
               'Retrieval Context Window Budget',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.adaptiveTextSecondary(context)),
             ),
             const SizedBox(height: 8),
             SegmentedButton<String>(
@@ -1370,10 +1413,10 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
   /// Device Optimization and Performance Card.
   Widget _buildPerformanceAndMobileCard(BuildContext context) {
     return Material(
-      color: AppColors.surface,
+      color: AppColors.adaptiveSurface(context),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppColors.cardBorder),
+        side: BorderSide(color: AppColors.adaptiveBorder(context)),
       ),
       clipBehavior: Clip.antiAlias,
       child: Padding(
@@ -1387,25 +1430,25 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
               secondary: CircleAvatar(
                 backgroundColor: _streamResponses
                     ? AppColors.primary.withValues(alpha: 0.12)
-                    : AppColors.surfaceVariant,
+                    : AppColors.adaptiveSurfaceSecondary(context),
                 child: Icon(
                   Icons.stream_rounded,
-                  color: _streamResponses ? AppColors.primaryLight : AppColors.textMuted,
+                  color: _streamResponses ? AppColors.primaryLight : AppColors.adaptiveTextMuted(context),
                 ),
               ),
               title: const Text(
                 'Real-Time Token Streaming',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
               ),
-              subtitle: const Text(
+              subtitle: Text(
                 'Render thoughts and sentences word-by-word as generated by Gemini and Claude.',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 12, color: AppColors.adaptiveTextSecondary(context)),
               ),
               value: _streamResponses,
               onChanged: _saveStreamResponses,
             ),
 
-            const Divider(color: AppColors.cardBorder),
+            Divider(color: AppColors.adaptiveBorder(context)),
 
             // Mobile Battery & Memory Saver Switch
             SwitchListTile(
@@ -1413,19 +1456,19 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
               secondary: CircleAvatar(
                 backgroundColor: _batterySaver
                     ? AppColors.amber.withValues(alpha: 0.12)
-                    : AppColors.surfaceVariant,
+                    : AppColors.adaptiveSurfaceSecondary(context),
                 child: Icon(
                   Icons.battery_saver_rounded,
-                  color: _batterySaver ? AppColors.amber : AppColors.textMuted,
+                  color: _batterySaver ? AppColors.amber : AppColors.adaptiveTextMuted(context),
                 ),
               ),
               title: const Text(
                 'Mobile Battery & Memory Saver',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
               ),
-              subtitle: const Text(
+              subtitle: Text(
                 'Throttles background vectorization and lowers UI frame rates to prevent battery drain on budget devices.',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 12, color: AppColors.adaptiveTextSecondary(context)),
               ),
               value: _batterySaver,
               onChanged: _saveBatterySaver,

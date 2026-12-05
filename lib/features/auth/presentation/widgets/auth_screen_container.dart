@@ -21,7 +21,7 @@ class AuthScreenContainer extends StatelessWidget {
     final horizontalPadding = isCompact ? AppSpacing.md : AppSpacing.lg;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.adaptiveBackground(context),
       appBar: appBar,
       body: SafeArea(
         child: Center(

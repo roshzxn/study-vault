@@ -75,30 +75,34 @@ class AppCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final effectiveRadius = borderRadius ?? AppRadius.card;
 
+    final effectiveBorder = AppColors.adaptiveBorder(context);
     Color backgroundColor;
     Border border;
     List<BoxShadow> shadows = AppElevation.none;
 
     switch (variant) {
       case AppCardVariant.standard:
-        backgroundColor = AppColors.surface;
-        border = AppBorders.allStandard;
+        backgroundColor = AppColors.adaptiveSurface(context);
+        border = Border.all(color: effectiveBorder, width: AppBorders.subtleWidth);
         break;
 
       case AppCardVariant.interactive:
-        backgroundColor = AppColors.surface;
-        border = AppBorders.allStandard;
+        backgroundColor = AppColors.adaptiveSurface(context);
+        border = Border.all(color: effectiveBorder, width: AppBorders.subtleWidth);
         shadows = AppElevation.subtle;
         break;
 
       case AppCardVariant.selected:
-        backgroundColor = AppColors.surfaceSecondary;
+        backgroundColor = AppColors.adaptiveSurfaceSecondary(context);
         border = AppBorders.allSelected;
         break;
 
       case AppCardVariant.subtle:
-        backgroundColor = AppColors.surfaceSecondary;
-        border = AppBorders.allSubtle;
+        backgroundColor = AppColors.adaptiveSurfaceSecondary(context);
+        border = Border.all(
+          color: AppColors.adaptiveSeparator(context),
+          width: AppBorders.subtleWidth,
+        );
         break;
     }
 
@@ -119,18 +123,37 @@ class AppCard extends StatelessWidget {
       );
     }
 
-    return Container(
-      width: width,
-      height: height,
-      margin: margin,
-      padding: padding,
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        border: border,
+    Widget card = Material(
+      color: backgroundColor,
+      shape: RoundedRectangleBorder(
         borderRadius: effectiveRadius,
-        boxShadow: shadows,
+        side: border.top,
       ),
-      child: child,
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: padding,
+        child: child,
+      ),
     );
+
+    if (shadows.isNotEmpty) {
+      card = DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: effectiveRadius,
+          boxShadow: shadows,
+        ),
+        child: card,
+      );
+    }
+
+    if (width != null || height != null || margin != null) {
+      return Container(
+        width: width,
+        height: height,
+        margin: margin,
+        child: card,
+      );
+    }
+    return card;
   }
 }

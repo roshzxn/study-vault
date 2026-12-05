@@ -20,12 +20,12 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
     final classroomsAsync = ref.watch(classroomListProvider);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.adaptiveBackground(context),
       appBar: AppBar(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.adaptiveSurface(context),
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.textPrimary),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.adaptiveTextPrimary(context)),
           onPressed: () {
             if (context.canPop()) {
               context.pop();
@@ -37,7 +37,7 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
         title: Text(
           'Classrooms',
           style: AppTypography.titleMedium.copyWith(
-            color: AppColors.textPrimary,
+            color: AppColors.adaptiveTextPrimary(context),
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -67,7 +67,7 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
               const SizedBox(height: 12),
               Text(
                 'Failed to load classrooms',
-                style: AppTypography.bodyMedium.copyWith(color: AppColors.textSecondary),
+                style: AppTypography.bodyMedium.copyWith(color: AppColors.adaptiveTextSecondary(context)),
               ),
               const SizedBox(height: 12),
               ElevatedButton(
@@ -84,7 +84,7 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
 
           return RefreshIndicator(
             color: AppColors.primary,
-            backgroundColor: AppColors.surface,
+            backgroundColor: AppColors.adaptiveSurface(context),
             onRefresh: () => ref.read(classroomListProvider.notifier).loadClassrooms(),
             child: ListView.builder(
               padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, AppSpacing.xxl),
@@ -110,9 +110,9 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: AppColors.surfaceElevated,
+                color: AppColors.adaptiveSurfaceElevated(context),
                 shape: BoxShape.circle,
-                border: Border.all(color: AppColors.cardOutline),
+                border: Border.all(color: AppColors.adaptiveBorder(context)),
               ),
               child: const Icon(Icons.school_outlined, size: 56, color: AppColors.primary),
             ),
@@ -120,7 +120,7 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
             Text(
               'No Classrooms Yet',
               style: AppTypography.titleMedium.copyWith(
-                color: AppColors.textPrimary,
+                color: AppColors.adaptiveTextPrimary(context),
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -128,32 +128,36 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
             Text(
               'Create a course as an instructor or enter a 6-character class code from your teacher to enroll.',
               textAlign: TextAlign.center,
-              style: AppTypography.bodyMedium.copyWith(color: AppColors.textMuted),
+              style: AppTypography.bodyMedium.copyWith(color: AppColors.adaptiveTextMuted(context)),
             ),
             const SizedBox(height: 24),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.primary,
-                    side: const BorderSide(color: AppColors.primary),
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                Flexible(
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.primary,
+                      side: const BorderSide(color: AppColors.primary),
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    ),
+                    icon: const Icon(Icons.group_add),
+                    label: const Text('Join Class', maxLines: 1, overflow: TextOverflow.ellipsis),
+                    onPressed: () => _showJoinClassDialog(context),
                   ),
-                  icon: const Icon(Icons.group_add),
-                  label: const Text('Join Class'),
-                  onPressed: () => _showJoinClassDialog(context),
                 ),
                 const SizedBox(width: 12),
-                ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                Flexible(
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    ),
+                    icon: const Icon(Icons.add),
+                    label: const Text('Create Class', maxLines: 1, overflow: TextOverflow.ellipsis),
+                    onPressed: () => _showCreateClassDialog(context),
                   ),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Create Class'),
-                  onPressed: () => _showCreateClassDialog(context),
                 ),
               ],
             ),
@@ -172,9 +176,9 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.adaptiveSurface(context),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.cardOutline),
+        border: Border.all(color: AppColors.adaptiveBorder(context)),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -240,11 +244,15 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
                     children: [
                       const Icon(Icons.person_outline, size: 16, color: Colors.white70),
                       const SizedBox(width: 6),
-                      Text(
-                        c.creatorName,
-                        style: AppTypography.bodySmall.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w600,
+                      Expanded(
+                        child: Text(
+                          c.creatorName,
+                          style: AppTypography.bodySmall.copyWith(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ],
@@ -258,17 +266,26 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      const Icon(Icons.people_alt_outlined, size: 16, color: AppColors.textMuted),
-                      const SizedBox(width: 6),
-                      Text(
-                        '${c.studentCount} Students',
-                        style: AppTypography.bodySmall.copyWith(color: AppColors.textSecondary),
-                      ),
-                    ],
+                  Flexible(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.people_alt_outlined, size: 16, color: AppColors.adaptiveTextMuted(context)),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            '${c.studentCount} Students',
+                            style: AppTypography.bodySmall.copyWith(color: AppColors.adaptiveTextSecondary(context)),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
+                  const SizedBox(width: 8),
                   Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
                         'Enter Classroom',
@@ -295,14 +312,14 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
     showDialog(
       context: context,
       builder: (dialogCtx) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.adaptiveSurface(dialogCtx),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: AppColors.cardOutline),
+          side: BorderSide(color: AppColors.adaptiveBorder(dialogCtx)),
         ),
         title: Text(
           'Join Classroom',
-          style: AppTypography.titleMedium.copyWith(color: AppColors.textPrimary),
+          style: AppTypography.titleMedium.copyWith(color: AppColors.adaptiveTextPrimary(dialogCtx)),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -310,7 +327,7 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
           children: [
             Text(
               'Ask your teacher for the 6-character class code, then enter it below:',
-              style: AppTypography.bodySmall.copyWith(color: AppColors.textMuted),
+              style: AppTypography.bodySmall.copyWith(color: AppColors.adaptiveTextMuted(dialogCtx)),
             ),
             const SizedBox(height: 16),
             TextField(
@@ -318,18 +335,18 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
               autofocus: true,
               textCapitalization: TextCapitalization.characters,
               style: AppTypography.bodyLarge.copyWith(
-                color: AppColors.textPrimary,
+                color: AppColors.adaptiveTextPrimary(dialogCtx),
                 letterSpacing: 2,
                 fontWeight: FontWeight.bold,
               ),
               decoration: InputDecoration(
                 hintText: 'e.g. SV-DIST',
-                hintStyle: TextStyle(color: AppColors.textMuted.withValues(alpha: 0.5)),
+                hintStyle: TextStyle(color: AppColors.adaptiveTextMuted(dialogCtx).withValues(alpha: 0.5)),
                 filled: true,
-                fillColor: AppColors.surfaceElevated,
+                fillColor: AppColors.adaptiveSurfaceElevated(dialogCtx),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(color: AppColors.border),
+                  borderSide: BorderSide(color: AppColors.adaptiveBorder(dialogCtx)),
                 ),
               ),
             ),
@@ -338,7 +355,7 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogCtx),
-            child: const Text('Cancel', style: TextStyle(color: AppColors.textMuted)),
+            child: Text('Cancel', style: TextStyle(color: AppColors.adaptiveTextMuted(dialogCtx))),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
@@ -393,14 +410,14 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
     showDialog(
       context: context,
       builder: (dialogCtx) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.adaptiveSurface(dialogCtx),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: AppColors.cardOutline),
+          side: BorderSide(color: AppColors.adaptiveBorder(dialogCtx)),
         ),
         title: Text(
           'Create Classroom',
-          style: AppTypography.titleMedium.copyWith(color: AppColors.textPrimary),
+          style: AppTypography.titleMedium.copyWith(color: AppColors.adaptiveTextPrimary(dialogCtx)),
         ),
         content: SingleChildScrollView(
           child: Column(
@@ -409,37 +426,37 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
               TextField(
                 controller: nameCtrl,
                 autofocus: true,
-                style: const TextStyle(color: AppColors.textPrimary),
-                decoration: const InputDecoration(
+                style: TextStyle(color: AppColors.adaptiveTextPrimary(dialogCtx)),
+                decoration: InputDecoration(
                   labelText: 'Class Name (required)',
-                  labelStyle: TextStyle(color: AppColors.textSecondary),
+                  labelStyle: TextStyle(color: AppColors.adaptiveTextSecondary(dialogCtx)),
                 ),
               ),
               const SizedBox(height: 8),
               TextField(
                 controller: sectionCtrl,
-                style: const TextStyle(color: AppColors.textPrimary),
-                decoration: const InputDecoration(
+                style: TextStyle(color: AppColors.adaptiveTextPrimary(dialogCtx)),
+                decoration: InputDecoration(
                   labelText: 'Section (e.g. Fall 2026)',
-                  labelStyle: TextStyle(color: AppColors.textSecondary),
+                  labelStyle: TextStyle(color: AppColors.adaptiveTextSecondary(dialogCtx)),
                 ),
               ),
               const SizedBox(height: 8),
               TextField(
                 controller: subjectCtrl,
-                style: const TextStyle(color: AppColors.textPrimary),
-                decoration: const InputDecoration(
+                style: TextStyle(color: AppColors.adaptiveTextPrimary(dialogCtx)),
+                decoration: InputDecoration(
                   labelText: 'Subject',
-                  labelStyle: TextStyle(color: AppColors.textSecondary),
+                  labelStyle: TextStyle(color: AppColors.adaptiveTextSecondary(dialogCtx)),
                 ),
               ),
               const SizedBox(height: 8),
               TextField(
                 controller: roomCtrl,
-                style: const TextStyle(color: AppColors.textPrimary),
-                decoration: const InputDecoration(
+                style: TextStyle(color: AppColors.adaptiveTextPrimary(dialogCtx)),
+                decoration: InputDecoration(
                   labelText: 'Room',
-                  labelStyle: TextStyle(color: AppColors.textSecondary),
+                  labelStyle: TextStyle(color: AppColors.adaptiveTextSecondary(dialogCtx)),
                 ),
               ),
             ],
@@ -448,7 +465,7 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogCtx),
-            child: const Text('Cancel', style: TextStyle(color: AppColors.textMuted)),
+            child: Text('Cancel', style: TextStyle(color: AppColors.adaptiveTextMuted(dialogCtx))),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),

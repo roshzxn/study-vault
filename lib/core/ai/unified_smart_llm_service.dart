@@ -55,18 +55,29 @@ class UnifiedSmartLlmService implements LlmService {
         LlmProvider.gemini => geminiService,
       };
 
-  /// Selects the optimal provider and model for a given request.
-  Future<RoutingDecision> resolveEngine(AiRequest request) async {
+  Future<({RoutingDecision decision, bool hasAnyProvider})> _resolveWithAvailability(
+    AiRequest request,
+  ) async {
     final hasGemini = await geminiService.isAvailable();
     final hasClaude = await claudeService.isAvailable();
     final hasOpenSource = await openSourceService.isAvailable();
 
-    return router.route(
+    final decision = await router.route(
       request,
       hasGemini: hasGemini,
       hasClaude: hasClaude,
       hasOpenSource: hasOpenSource,
     );
+    return (
+      decision: decision,
+      hasAnyProvider: hasGemini || hasClaude || hasOpenSource,
+    );
+  }
+
+  /// Selects the optimal provider and model for a given request.
+  Future<RoutingDecision> resolveEngine(AiRequest request) async {
+    final res = await _resolveWithAvailability(request);
+    return res.decision;
   }
 
   /// Determines the backup provider and model when the primary fails.
@@ -130,7 +141,22 @@ class UnifiedSmartLlmService implements LlmService {
     AiRequest request, {
     AiCancelToken? cancelToken,
   }) async* {
-    final resolved = await resolveEngine(request);
+    final resolution = await _resolveWithAvailability(request);
+    final resolved = resolution.decision;
+
+    // Fast-fail in Study Mode when no cloud key or reachable Ollama node exists
+    // instead of waiting 12s on emulator-only host http://10.0.2.2:11434.
+    if (resolved.isFallback &&
+        resolved.provider == LlmProvider.openSource &&
+        !resolution.hasAnyProvider &&
+        request.isStrictGrounded) {
+      throw const AiServiceException(
+        code: 'NO_PROVIDER_CONFIGURED',
+        message:
+            'No AI provider is configured yet. Tap Configure AI Provider to add a Gemini key, Claude key, or local LAN Ollama server.',
+      );
+    }
+
     final primaryProvider = resolved.provider;
     final primaryModel = resolved.model;
     final primaryService = _serviceFor(primaryProvider);
@@ -262,7 +288,20 @@ class UnifiedSmartLlmService implements LlmService {
 
   @override
   Future<AiResponse> generate(AiRequest request) async {
-    final resolved = await resolveEngine(request);
+    final resolution = await _resolveWithAvailability(request);
+    final resolved = resolution.decision;
+
+    if (resolved.isFallback &&
+        resolved.provider == LlmProvider.openSource &&
+        !resolution.hasAnyProvider &&
+        request.isStrictGrounded) {
+      throw const AiServiceException(
+        code: 'NO_PROVIDER_CONFIGURED',
+        message:
+            'No AI provider is configured yet. Tap Configure AI Provider to add a Gemini key, Claude key, or local LAN Ollama server.',
+      );
+    }
+
     final primaryProvider = resolved.provider;
     final primaryModel = resolved.model;
     final primaryService = _serviceFor(primaryProvider);

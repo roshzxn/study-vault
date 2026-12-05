@@ -39,7 +39,7 @@ class DeleteFolderDialog extends StatelessWidget {
     final hasContents = folder.hasContents;
 
     return AlertDialog(
-      backgroundColor: AppColors.surface,
+      backgroundColor: AppColors.adaptiveSurface(context),
       shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
       title: Row(
         children: [
@@ -55,7 +55,7 @@ class DeleteFolderDialog extends StatelessWidget {
           Expanded(
             child: Text(
               'Delete "${folder.name}"?',
-              style: AppTypography.title,
+              style: AppTypography.title.copyWith(color: AppColors.adaptiveTextPrimary(context)),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -69,15 +69,18 @@ class DeleteFolderDialog extends StatelessWidget {
           if (hasContents) ...[
             Text(
               'This folder currently contains:',
-              style: AppTypography.body.copyWith(color: AppColors.textSecondary),
+              style: AppTypography.body.copyWith(color: AppColors.adaptiveTextSecondary(context)),
             ),
             const SizedBox(height: AppSpacing.xs),
             Container(
               padding: const EdgeInsets.all(AppSpacing.sm),
               decoration: BoxDecoration(
-                color: AppColors.surfaceSecondary,
+                color: AppColors.adaptiveSurfaceSecondary(context),
                 borderRadius: AppRadius.button,
-                border: AppBorders.allSubtle,
+                border: Border.all(
+                  color: AppColors.adaptiveSeparator(context),
+                  width: AppBorders.subtleWidth,
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -85,12 +88,12 @@ class DeleteFolderDialog extends StatelessWidget {
                   if (folder.materialCount > 0)
                     Text(
                       '• ${folder.materialCount} ${folder.materialCount == 1 ? 'material' : 'materials'}',
-                      style: AppTypography.body.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w600),
+                      style: AppTypography.body.copyWith(color: AppColors.adaptiveTextPrimary(context), fontWeight: FontWeight.w600),
                     ),
                   if (folder.subfolderCount > 0)
                     Text(
                       '• ${folder.subfolderCount} ${folder.subfolderCount == 1 ? 'subfolder' : 'subfolders'}',
-                      style: AppTypography.body.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w600),
+                      style: AppTypography.body.copyWith(color: AppColors.adaptiveTextPrimary(context), fontWeight: FontWeight.w600),
                     ),
                 ],
               ),
@@ -98,19 +101,19 @@ class DeleteFolderDialog extends StatelessWidget {
             const SizedBox(height: AppSpacing.sm),
             Text(
               'Choose whether to move its contents to the parent level or delete everything.',
-              style: AppTypography.caption.copyWith(color: AppColors.textMuted),
+              style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(context)),
             ),
           ] else
             Text(
               'Are you sure you want to delete this empty folder? This action cannot be undone.',
-              style: AppTypography.body.copyWith(color: AppColors.textSecondary),
+              style: AppTypography.body.copyWith(color: AppColors.adaptiveTextSecondary(context)),
             ),
         ],
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, DeleteFolderAction.cancel),
-          child: Text('Cancel', style: AppTypography.button.copyWith(color: AppColors.textSecondary)),
+          child: Text('Cancel', style: AppTypography.button.copyWith(color: AppColors.adaptiveTextSecondary(context))),
         ),
         if (hasContents)
           TextButton(

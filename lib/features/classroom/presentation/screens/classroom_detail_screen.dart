@@ -40,16 +40,16 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
     final detailAsync = ref.watch(classroomDetailProvider(widget.classroomId));
 
     return detailAsync.when(
-      loading: () => const Scaffold(
-        backgroundColor: AppColors.background,
-        body: Center(child: CircularProgressIndicator(color: AppColors.primary)),
+      loading: () => Scaffold(
+        backgroundColor: AppColors.adaptiveBackground(context),
+        body: const Center(child: CircularProgressIndicator(color: AppColors.primary)),
       ),
       error: (err, _) => Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: AppColors.adaptiveBackground(context),
         appBar: AppBar(
-          backgroundColor: AppColors.surface,
+          backgroundColor: AppColors.adaptiveSurface(context),
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.textPrimary),
+            icon: Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.adaptiveTextPrimary(context)),
             onPressed: () {
               if (context.canPop()) {
                 context.pop();
@@ -58,7 +58,7 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
               }
             },
           ),
-          title: const Text('Error', style: TextStyle(color: AppColors.textPrimary)),
+          title: Text('Error', style: TextStyle(color: AppColors.adaptiveTextPrimary(context))),
         ),
         body: Center(
           child: Column(
@@ -68,7 +68,7 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
               const SizedBox(height: 12),
               Text(
                 'Classroom not found',
-                style: AppTypography.titleMedium.copyWith(color: AppColors.textPrimary),
+                style: AppTypography.titleMedium.copyWith(color: AppColors.adaptiveTextPrimary(context)),
               ),
               const SizedBox(height: 12),
               ElevatedButton(
@@ -82,12 +82,12 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
       data: (state) {
         final c = state.classroom;
         return Scaffold(
-          backgroundColor: AppColors.background,
+          backgroundColor: AppColors.adaptiveBackground(context),
           appBar: AppBar(
-            backgroundColor: AppColors.surface,
+            backgroundColor: AppColors.adaptiveSurface(context),
             elevation: 0,
             leading: IconButton(
-              icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.textPrimary),
+              icon: Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.adaptiveTextPrimary(context)),
               onPressed: () {
                 if (context.canPop()) {
                   context.pop();
@@ -99,7 +99,7 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
             title: Text(
               c.name,
               style: AppTypography.titleMedium.copyWith(
-                color: AppColors.textPrimary,
+                color: AppColors.adaptiveTextPrimary(context),
                 fontWeight: FontWeight.bold,
               ),
               maxLines: 1,
@@ -108,7 +108,7 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
             actions: [
               IconButton(
                 tooltip: 'Copy Class Code',
-                icon: const Icon(Icons.copy, color: AppColors.textSecondary, size: 20),
+                icon: Icon(Icons.copy, color: AppColors.adaptiveTextSecondary(context), size: 20),
                 onPressed: () {
                   Clipboard.setData(ClipboardData(text: c.code));
                   ScaffoldMessenger.of(context).showSnackBar(
@@ -127,7 +127,7 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
               indicatorColor: AppColors.primary,
               indicatorWeight: 3,
               labelColor: AppColors.primary,
-              unselectedLabelColor: AppColors.textMuted,
+              unselectedLabelColor: AppColors.adaptiveTextMuted(context),
               labelStyle: AppTypography.bodySmall.copyWith(fontWeight: FontWeight.bold),
               tabs: const [
                 Tab(text: 'Stream'),
@@ -170,7 +170,7 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
           decoration: BoxDecoration(
             color: headerBg,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.cardOutline),
+            border: Border.all(color: AppColors.adaptiveBorder(context)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -242,11 +242,11 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
               padding: const EdgeInsets.all(32),
               child: Column(
                 children: [
-                  const Icon(Icons.chat_bubble_outline, size: 40, color: AppColors.textMuted),
+                  Icon(Icons.chat_bubble_outline, size: 40, color: AppColors.adaptiveTextMuted(context)),
                   const SizedBox(height: 8),
                   Text(
                     'No stream announcements yet',
-                    style: AppTypography.bodySmall.copyWith(color: AppColors.textMuted),
+                    style: AppTypography.bodySmall.copyWith(color: AppColors.adaptiveTextMuted(context)),
                   ),
                 ],
               ),
@@ -262,9 +262,9 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.adaptiveSurface(context),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.cardOutline),
+        border: Border.all(color: AppColors.adaptiveBorder(context)),
       ),
       child: InkWell(
         onTap: () => _showPostAnnouncementDialog(context),
@@ -279,7 +279,7 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
             Expanded(
               child: Text(
                 'Announce something to your class...',
-                style: AppTypography.bodyMedium.copyWith(color: AppColors.textMuted),
+                style: AppTypography.bodyMedium.copyWith(color: AppColors.adaptiveTextMuted(context)),
               ),
             ),
             const Icon(Icons.send_outlined, color: AppColors.primary, size: 20),
@@ -290,13 +290,14 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
   }
 
   Widget _buildAnnouncementCard(BuildContext context, ClassroomAnnouncement ann) {
+    final isTeacher = ann.authorRole == 'teacher';
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.adaptiveSurface(context),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.cardOutline),
+        border: Border.all(color: AppColors.adaptiveBorder(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -305,12 +306,16 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
             children: [
               CircleAvatar(
                 radius: 16,
-                backgroundColor: ann.authorRole == 'teacher'
+                backgroundColor: isTeacher
                     ? AppColors.primary
-                    : AppColors.surfaceElevated,
+                    : AppColors.adaptiveSurfaceElevated(context),
                 child: Text(
                   ann.authorName.isNotEmpty ? ann.authorName[0].toUpperCase() : 'U',
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
+                  style: TextStyle(
+                    color: isTeacher ? Colors.white : AppColors.adaptiveTextPrimary(context),
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14,
+                  ),
                 ),
               ),
               const SizedBox(width: 10),
@@ -323,11 +328,11 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
                         Text(
                           ann.authorName,
                           style: AppTypography.bodyMedium.copyWith(
-                            color: AppColors.textPrimary,
+                            color: AppColors.adaptiveTextPrimary(context),
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        if (ann.authorRole == 'teacher') ...[
+                        if (isTeacher) ...[
                           const SizedBox(width: 6),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -349,7 +354,7 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
                     ),
                     Text(
                       _formatDate(ann.createdAt),
-                      style: AppTypography.labelSmall.copyWith(color: AppColors.textMuted),
+                      style: AppTypography.labelSmall.copyWith(color: AppColors.adaptiveTextMuted(context)),
                     ),
                   ],
                 ),
@@ -361,7 +366,7 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
           const SizedBox(height: 12),
           Text(
             ann.content,
-            style: AppTypography.bodyMedium.copyWith(color: AppColors.textPrimary, height: 1.4),
+            style: AppTypography.bodyMedium.copyWith(color: AppColors.adaptiveTextPrimary(context), height: 1.4),
           ),
         ],
       ),
@@ -379,7 +384,7 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
         if (state.topics.isNotEmpty)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            color: AppColors.surface,
+            color: AppColors.adaptiveSurface(context),
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
@@ -392,7 +397,7 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
                         .filterByTopic(null),
                     selectedColor: AppColors.primary,
                     labelStyle: TextStyle(
-                      color: state.selectedTopicId == null ? Colors.white : AppColors.textSecondary,
+                      color: state.selectedTopicId == null ? Colors.white : AppColors.adaptiveTextSecondary(context),
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -410,7 +415,7 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
                         labelStyle: TextStyle(
                           color: state.selectedTopicId == topic.id
                               ? Colors.white
-                              : AppColors.textSecondary,
+                              : AppColors.adaptiveTextSecondary(context),
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -428,11 +433,11 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.assignment_outlined, size: 48, color: AppColors.textMuted),
+                      Icon(Icons.assignment_outlined, size: 48, color: AppColors.adaptiveTextMuted(context)),
                       const SizedBox(height: 12),
                       Text(
                         'No classwork posted yet',
-                        style: AppTypography.bodyMedium.copyWith(color: AppColors.textSecondary),
+                        style: AppTypography.bodyMedium.copyWith(color: AppColors.adaptiveTextSecondary(context)),
                       ),
                     ],
                   ),
@@ -465,10 +470,10 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.cardOutline),
+        border: Border.all(color: AppColors.adaptiveBorder(context)),
       ),
       child: Material(
-        color: AppColors.surface,
+        color: AppColors.adaptiveSurface(context),
         borderRadius: BorderRadius.circular(12),
         clipBehavior: Clip.antiAlias,
         child: ListTile(
@@ -484,7 +489,7 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
         title: Text(
           item.title,
           style: AppTypography.bodyLarge.copyWith(
-            color: AppColors.textPrimary,
+            color: AppColors.adaptiveTextPrimary(context),
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -496,17 +501,17 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
               item.description,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: AppTypography.bodySmall.copyWith(color: AppColors.textSecondary),
+              style: AppTypography.bodySmall.copyWith(color: AppColors.adaptiveTextSecondary(context)),
             ),
             if (item.dueDate != null) ...[
               const SizedBox(height: 6),
               Row(
                 children: [
-                  const Icon(Icons.access_time, size: 14, color: AppColors.textMuted),
+                  Icon(Icons.access_time, size: 14, color: AppColors.adaptiveTextMuted(context)),
                   const SizedBox(width: 4),
                   Text(
                     'Due ${_formatDate(item.dueDate!)}',
-                    style: AppTypography.labelSmall.copyWith(color: AppColors.textMuted),
+                    style: AppTypography.labelSmall.copyWith(color: AppColors.adaptiveTextMuted(context)),
                   ),
                   const SizedBox(width: 12),
                   Text(
@@ -521,7 +526,7 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
             ],
           ],
         ),
-        trailing: const Icon(Icons.chevron_right, color: AppColors.textMuted),
+        trailing: Icon(Icons.chevron_right, color: AppColors.adaptiveTextMuted(context)),
         onTap: () {
           context.push('/classroom/${widget.classroomId}/assignment/${item.id}');
         },
@@ -549,8 +554,8 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
             fontWeight: FontWeight.bold,
           ),
         ),
-        const Divider(color: AppColors.border, height: 16),
-        ...teachers.map((t) => _buildPersonTile(t.name, t.email, isTeacher: true)),
+        Divider(color: AppColors.adaptiveBorder(context), height: 16),
+        ...teachers.map((t) => _buildPersonTile(context, t.name, t.email, isTeacher: true)),
         const SizedBox(height: 24),
 
         // Students Section
@@ -566,36 +571,39 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
             ),
             Text(
               '${students.length} students',
-              style: AppTypography.bodySmall.copyWith(color: AppColors.textMuted),
+              style: AppTypography.bodySmall.copyWith(color: AppColors.adaptiveTextMuted(context)),
             ),
           ],
         ),
-        const Divider(color: AppColors.border, height: 16),
+        Divider(color: AppColors.adaptiveBorder(context), height: 16),
         if (students.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 16),
             child: Text(
               'No students enrolled yet. Share the class code "${state.classroom.code}" to invite them.',
-              style: AppTypography.bodySmall.copyWith(color: AppColors.textMuted),
+              style: AppTypography.bodySmall.copyWith(color: AppColors.adaptiveTextMuted(context)),
             ),
           )
         else
-          ...students.map((s) => _buildPersonTile(s.name, s.email, isTeacher: false)),
+          ...students.map((s) => _buildPersonTile(context, s.name, s.email, isTeacher: false)),
       ],
     );
   }
 
-  Widget _buildPersonTile(String name, String? email, {required bool isTeacher}) {
+  Widget _buildPersonTile(BuildContext context, String name, String? email, {required bool isTeacher}) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
           CircleAvatar(
             radius: 18,
-            backgroundColor: isTeacher ? AppColors.primary : AppColors.surfaceElevated,
+            backgroundColor: isTeacher ? AppColors.primary : AppColors.adaptiveSurfaceElevated(context),
             child: Text(
               name.isNotEmpty ? name[0].toUpperCase() : 'U',
-              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                color: isTeacher ? Colors.white : AppColors.adaptiveTextPrimary(context),
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
           const SizedBox(width: 12),
@@ -606,14 +614,14 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
                 Text(
                   name,
                   style: AppTypography.bodyMedium.copyWith(
-                    color: AppColors.textPrimary,
+                    color: AppColors.adaptiveTextPrimary(context),
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 if (email != null && email.isNotEmpty)
                   Text(
                     email,
-                    style: AppTypography.labelSmall.copyWith(color: AppColors.textMuted),
+                    style: AppTypography.labelSmall.copyWith(color: AppColors.adaptiveTextMuted(context)),
                   ),
               ],
             ),
@@ -632,7 +640,7 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
       return Center(
         child: Text(
           'No assignments created to grade yet.',
-          style: AppTypography.bodyMedium.copyWith(color: AppColors.textSecondary),
+          style: AppTypography.bodyMedium.copyWith(color: AppColors.adaptiveTextSecondary(context)),
         ),
       );
     }
@@ -643,14 +651,14 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
         Text(
           'Class Gradebook',
           style: AppTypography.titleMedium.copyWith(
-            color: AppColors.textPrimary,
+            color: AppColors.adaptiveTextPrimary(context),
             fontWeight: FontWeight.bold,
           ),
         ),
         const SizedBox(height: 8),
         Text(
           'Overview of student submissions and scores.',
-          style: AppTypography.bodySmall.copyWith(color: AppColors.textMuted),
+          style: AppTypography.bodySmall.copyWith(color: AppColors.adaptiveTextMuted(context)),
         ),
         const SizedBox(height: 16),
         ...state.items.where((i) => i.isAssignment).map((item) {
@@ -659,9 +667,9 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
             margin: const EdgeInsets.only(bottom: 12),
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: AppColors.adaptiveSurface(context),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.cardOutline),
+              border: Border.all(color: AppColors.adaptiveBorder(context)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -673,7 +681,7 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
                       child: Text(
                         item.title,
                         style: AppTypography.bodyMedium.copyWith(
-                          color: AppColors.textPrimary,
+                          color: AppColors.adaptiveTextPrimary(context),
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -690,7 +698,7 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
                 const SizedBox(height: 8),
                 Text(
                   '${itemSubs.length} Submissions recorded',
-                  style: AppTypography.bodySmall.copyWith(color: AppColors.textSecondary),
+                  style: AppTypography.bodySmall.copyWith(color: AppColors.adaptiveTextSecondary(context)),
                 ),
                 if (itemSubs.isNotEmpty) ...[
                   const SizedBox(height: 8),
@@ -701,7 +709,7 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
                           children: [
                             Text(
                               sub.studentName,
-                              style: AppTypography.bodySmall.copyWith(color: AppColors.textPrimary),
+                              style: AppTypography.bodySmall.copyWith(color: AppColors.adaptiveTextPrimary(context)),
                             ),
                             Text(
                               sub.grade != null ? '${sub.grade!.toInt()} pts' : 'Pending Review',
@@ -731,35 +739,35 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
     showDialog(
       context: context,
       builder: (dialogCtx) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.adaptiveSurface(dialogCtx),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: AppColors.cardOutline),
+          side: BorderSide(color: AppColors.adaptiveBorder(dialogCtx)),
         ),
         title: Text(
           'Post Announcement',
-          style: AppTypography.titleMedium.copyWith(color: AppColors.textPrimary),
+          style: AppTypography.titleMedium.copyWith(color: AppColors.adaptiveTextPrimary(dialogCtx)),
         ),
         content: TextField(
           controller: textCtrl,
           autofocus: true,
           maxLines: 4,
-          style: const TextStyle(color: AppColors.textPrimary),
+          style: TextStyle(color: AppColors.adaptiveTextPrimary(dialogCtx)),
           decoration: InputDecoration(
             hintText: 'Share an update, notes, or discussion with your class...',
-            hintStyle: TextStyle(color: AppColors.textMuted.withValues(alpha: 0.6)),
+            hintStyle: TextStyle(color: AppColors.adaptiveTextMuted(dialogCtx).withValues(alpha: 0.6)),
             filled: true,
-            fillColor: AppColors.surfaceElevated,
+            fillColor: AppColors.adaptiveSurfaceElevated(dialogCtx),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: AppColors.border),
+              borderSide: BorderSide(color: AppColors.adaptiveBorder(dialogCtx)),
             ),
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogCtx),
-            child: const Text('Cancel', style: TextStyle(color: AppColors.textMuted)),
+            child: Text('Cancel', style: TextStyle(color: AppColors.adaptiveTextMuted(dialogCtx))),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),

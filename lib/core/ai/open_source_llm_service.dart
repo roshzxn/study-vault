@@ -131,7 +131,7 @@ class OpenSourceLlmService implements LlmService {
 
       streamedResponse = await _httpClient.send(httpRequest).timeout(const Duration(seconds: 12));
     } catch (e) {
-      if (request.isStrictGrounded && request.mode == AiMode.documentQa) {
+      if (request.isStrictGrounded) {
         throw AiServiceException(
           code: 'ENDPOINT_UNAVAILABLE',
           message: 'Open-source LLM endpoint unavailable for Study Mode: $e',
@@ -144,7 +144,7 @@ class OpenSourceLlmService implements LlmService {
     }
 
     if (streamedResponse.statusCode != 200) {
-      if (request.isStrictGrounded && request.mode == AiMode.documentQa) {
+      if (request.isStrictGrounded) {
         throw AiServiceException(
           code: 'HTTP_ERROR',
           message: 'Open-source LLM returned HTTP ${streamedResponse.statusCode} for Study Mode.',
@@ -235,7 +235,7 @@ class OpenSourceLlmService implements LlmService {
           )
           .timeout(const Duration(seconds: 15));
     } catch (e) {
-      if (request.isStrictGrounded && request.mode == AiMode.documentQa) {
+      if (request.isStrictGrounded) {
         throw AiServiceException(
           code: 'ENDPOINT_UNAVAILABLE',
           message: 'Open-source LLM endpoint unavailable for Study Mode: $e',
@@ -247,7 +247,7 @@ class OpenSourceLlmService implements LlmService {
     }
 
     if (response.statusCode != 200) {
-      if (request.isStrictGrounded && request.mode == AiMode.documentQa) {
+      if (request.isStrictGrounded) {
         throw AiServiceException(
           code: 'HTTP_ERROR',
           message: 'Open-source LLM returned HTTP ${response.statusCode} for Study Mode.',
@@ -515,6 +515,7 @@ How would you explain the fundamental trade-off of this approach to a colleague?
       userMessage: prompt,
       context: context,
       outputFormat: AiOutputFormat.json,
+      isStrictGrounded: false,
     ));
 
     try {
@@ -550,6 +551,7 @@ How would you explain the fundamental trade-off of this approach to a colleague?
       userMessage: prompt,
       context: context,
       outputFormat: AiOutputFormat.json,
+      isStrictGrounded: false,
     ));
 
     try {

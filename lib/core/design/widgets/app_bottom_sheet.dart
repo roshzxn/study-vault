@@ -23,38 +23,51 @@ class AppBottomSheet extends StatelessWidget {
     required Widget child,
     Widget? trailing,
     bool isScrollControlled = true,
+    EdgeInsetsGeometry padding = const EdgeInsets.all(AppSpacing.xl),
   }) {
     return showModalBottomSheet<T>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: isScrollControlled,
+      enableDrag: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => AppBottomSheet(
-        title: title,
-        trailing: trailing,
-        child: child,
+      barrierColor: Colors.black.withValues(alpha: 0.48),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
+        child: AppBottomSheet(
+          title: title,
+          trailing: trailing,
+          padding: padding,
+          child: child,
+        ),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
+    final sepColor = AppColors.adaptiveSeparator(context).withValues(alpha: 0.7);
+
     return ClipRRect(
       borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 25, sigmaY: 25),
         child: Container(
           decoration: BoxDecoration(
-            color: const Color(0xF218181B), // 95% obsidian zinc
+            color: isDark ? const Color(0xF0161922) : const Color(0xF5FBFBFD),
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-            border: const Border(
+            border: Border(
               top: BorderSide(
-                color: Color(0x1FFFFFFF),
+                color: isDark ? const Color(0x22FFFFFF) : sepColor,
                 width: 0.5,
               ),
             ),
             boxShadow: AppElevation.bottomSheet,
           ),
-          child: SafeArea(
+          child: Material(
+            type: MaterialType.transparency,
+            child: SafeArea(
             top: false,
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -67,7 +80,9 @@ class AppBottomSheet extends StatelessWidget {
                     width: 36,
                     height: 5,
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.28),
+                      color: isDark
+                          ? Colors.white.withValues(alpha: 0.28)
+                          : Colors.black.withValues(alpha: 0.18),
                       borderRadius: BorderRadius.circular(2.5),
                     ),
                   ),
@@ -88,6 +103,7 @@ class AppBottomSheet extends StatelessWidget {
                             style: AppTypography.title.copyWith(
                               letterSpacing: -0.3,
                               fontWeight: FontWeight.w600,
+                              color: AppColors.adaptiveTextPrimary(context),
                             ),
                           ),
                         ),
@@ -95,7 +111,7 @@ class AppBottomSheet extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const Divider(color: Color(0x1AFFFFFF), height: 1),
+                  Divider(color: sepColor, height: 0.5, thickness: 0.5),
                 ],
 
                 // Content
@@ -108,6 +124,7 @@ class AppBottomSheet extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ),
+  );
   }
 }

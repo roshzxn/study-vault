@@ -13,6 +13,7 @@ class MaterialActionSheet extends StatelessWidget {
   final MaterialItem material;
   final VoidCallback? onRename;
   final VoidCallback? onMove;
+  final VoidCallback? onCopy;
   final VoidCallback? onEditLabels;
   final VoidCallback? onToggleFavorite;
   final VoidCallback? onArchive;
@@ -24,6 +25,7 @@ class MaterialActionSheet extends StatelessWidget {
     required this.material,
     this.onRename,
     this.onMove,
+    this.onCopy,
     this.onEditLabels,
     this.onToggleFavorite,
     this.onArchive,
@@ -37,6 +39,7 @@ class MaterialActionSheet extends StatelessWidget {
     required MaterialItem material,
     VoidCallback? onRename,
     VoidCallback? onMove,
+    VoidCallback? onCopy,
     VoidCallback? onEditLabels,
     VoidCallback? onToggleFavorite,
     VoidCallback? onArchive,
@@ -45,13 +48,16 @@ class MaterialActionSheet extends StatelessWidget {
   }) {
     return showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: 0.48),
       isScrollControlled: true,
       useSafeArea: true,
       builder: (_) => MaterialActionSheet(
         material: material,
         onRename: onRename,
         onMove: onMove,
+        onCopy: onCopy,
         onEditLabels: onEditLabels,
         onToggleFavorite: onToggleFavorite,
         onArchive: onArchive,
@@ -166,7 +172,7 @@ class MaterialActionSheet extends StatelessWidget {
     final type = material.type;
 
     return Material(
-      color: AppColors.surface,
+      color: AppColors.adaptiveSurface(context),
       borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       child: ConstrainedBox(
         constraints: BoxConstraints(maxHeight: maxHeight),
@@ -183,7 +189,7 @@ class MaterialActionSheet extends StatelessWidget {
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.border,
+                  color: AppColors.adaptiveBorder(context),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -212,7 +218,7 @@ class MaterialActionSheet extends StatelessWidget {
                           material.title,
                           style: AppTypography.subtitle.copyWith(
                             fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
+                            color: AppColors.adaptiveTextPrimary(context),
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -220,7 +226,7 @@ class MaterialActionSheet extends StatelessWidget {
                         const SizedBox(height: 2),
                         Text(
                           '${type.label} • ${material.formattedFileSize.isNotEmpty ? material.formattedFileSize : material.locationSubtitle}',
-                          style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+                          style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextSecondary(context)),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -228,13 +234,13 @@ class MaterialActionSheet extends StatelessWidget {
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close_rounded, size: 20, color: AppColors.textMuted),
+                    icon: Icon(Icons.close_rounded, size: 20, color: AppColors.adaptiveTextMuted(context)),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],
               ),
             ),
-            const Divider(height: 1, color: AppColors.borderSubtle),
+            Divider(height: 1, color: AppColors.adaptiveSeparator(context)),
 
             // Scrollable Action Items List
             Flexible(
@@ -244,6 +250,7 @@ class MaterialActionSheet extends StatelessWidget {
                   children: [
                     // 1. Primary Viewing Actions
                     _buildTile(
+                      context: context,
                       icon: Icons.visibility_outlined,
                       title: 'Open in Study Vault',
                       subtitle: 'Read and view within the internal app viewer',
@@ -251,6 +258,7 @@ class MaterialActionSheet extends StatelessWidget {
                       onTap: () => _openViewer(context),
                     ),
                     _buildTile(
+                      context: context,
                       icon: Icons.open_in_new_rounded,
                       title: 'Open with...',
                       subtitle: 'Choose an installed Android app to view or edit',
@@ -258,16 +266,18 @@ class MaterialActionSheet extends StatelessWidget {
                       onTap: () => _openWith(context),
                     ),
                     _buildTile(
+                      context: context,
                       icon: Icons.download_rounded,
                       title: 'Download / Export File',
                       subtitle: 'Save a standalone copy to device storage',
                       color: AppColors.emerald,
                       onTap: () => _downloadFile(context),
                     ),
-                    const Divider(height: 1, indent: 56, endIndent: 16, color: AppColors.borderSubtle),
+                    Divider(height: 1, indent: 56, endIndent: 16, color: AppColors.adaptiveSeparator(context)),
 
                     // 2. Study & Sharing Actions
                     _buildTile(
+                      context: context,
                       icon: Icons.share_rounded,
                       title: 'Share File via Android',
                       subtitle: 'Send via WhatsApp, Bluetooth, Gmail, or other apps',
@@ -275,6 +285,7 @@ class MaterialActionSheet extends StatelessWidget {
                       onTap: () => _shareSystemFile(context),
                     ),
                     _buildTile(
+                      context: context,
                       icon: Icons.person_add_alt_1_outlined,
                       title: 'Share with Student',
                       subtitle: 'Send directly to another Study Vault user',
@@ -282,6 +293,7 @@ class MaterialActionSheet extends StatelessWidget {
                       onTap: () => _shareWithStudent(context),
                     ),
                     _buildTile(
+                      context: context,
                       icon: Icons.groups_outlined,
                       title: 'Share to Study Group',
                       subtitle: 'Post to group collaboration feed',
@@ -289,28 +301,31 @@ class MaterialActionSheet extends StatelessWidget {
                       onTap: () => _shareToGroup(context),
                     ),
                     _buildTile(
+                      context: context,
                       icon: Icons.folder_zip_outlined,
                       title: 'Add to Study Pack',
                       subtitle: 'Curate into a revision bundle or quiz pack',
                       color: const Color(0xFF8B5CF6),
                       onTap: () => _addToStudyPack(context),
                     ),
-                    const Divider(height: 1, indent: 56, endIndent: 16, color: AppColors.borderSubtle),
+                    Divider(height: 1, indent: 56, endIndent: 16, color: AppColors.adaptiveSeparator(context)),
 
                     // 3. Organization & Metadata
                     _buildTile(
+                      context: context,
                       icon: Icons.info_outline_rounded,
                       title: 'Material Details',
                       subtitle: 'View full file metadata, date, path, and stats',
-                      color: AppColors.textPrimary,
+                      color: AppColors.adaptiveTextPrimary(context),
                       onTap: () => _openDetails(context),
                     ),
                     if (onRename != null)
                       _buildTile(
+                        context: context,
                         icon: Icons.edit_outlined,
                         title: 'Rename Material',
                         subtitle: 'Change the display title of this material',
-                        color: AppColors.textPrimary,
+                        color: AppColors.adaptiveTextPrimary(context),
                         onTap: () {
                           Navigator.of(context).pop();
                           onRename?.call();
@@ -318,17 +333,31 @@ class MaterialActionSheet extends StatelessWidget {
                       ),
                     if (onMove != null)
                       _buildTile(
+                        context: context,
                         icon: Icons.drive_file_move_outlined,
                         title: 'Move Location',
                         subtitle: 'Organize into a different subject or folder',
-                        color: AppColors.textPrimary,
+                        color: AppColors.adaptiveTextPrimary(context),
                         onTap: () {
                           Navigator.of(context).pop();
                           onMove?.call();
                         },
                       ),
+                    if (onCopy != null)
+                      _buildTile(
+                        context: context,
+                        icon: Icons.copy_all_outlined,
+                        title: 'Make a Copy',
+                        subtitle: 'Duplicate this material in your vault',
+                        color: AppColors.adaptivePrimary(context),
+                        onTap: () {
+                          Navigator.of(context).pop();
+                          onCopy?.call();
+                        },
+                      ),
                     if (onEditLabels != null)
                       _buildTile(
+                        context: context,
                         icon: Icons.label_outline_rounded,
                         title: 'Manage Labels',
                         subtitle: 'Tag with Exam, Notes, Revision, or custom labels',
@@ -340,6 +369,7 @@ class MaterialActionSheet extends StatelessWidget {
                       ),
                     if (onToggleFavorite != null)
                       _buildTile(
+                        context: context,
                         icon: material.isFavorite ? Icons.star_rounded : Icons.star_outline_rounded,
                         title: material.isFavorite ? 'Remove from Favorites' : 'Add to Favorites',
                         subtitle: material.isFavorite ? 'Remove star from this item' : 'Pin to your Favorites list',
@@ -351,10 +381,11 @@ class MaterialActionSheet extends StatelessWidget {
                       ),
                     if (material.isArchived && onRestore != null)
                       _buildTile(
+                        context: context,
                         icon: Icons.unarchive_outlined,
                         title: 'Restore Material',
                         subtitle: 'Move back into your active vault library',
-                        color: AppColors.textPrimary,
+                        color: AppColors.adaptiveTextPrimary(context),
                         onTap: () {
                           Navigator.of(context).pop();
                           onRestore?.call();
@@ -362,20 +393,22 @@ class MaterialActionSheet extends StatelessWidget {
                       )
                     else if (onArchive != null)
                       _buildTile(
+                        context: context,
                         icon: Icons.archive_outlined,
                         title: 'Archive Material',
                         subtitle: 'Hide from active vault without deleting',
-                        color: AppColors.textMuted,
+                        color: AppColors.adaptiveTextMuted(context),
                         onTap: () {
                           Navigator.of(context).pop();
                           onArchive?.call();
                         },
                       ),
-                    const Divider(height: 1, indent: 56, endIndent: 16, color: AppColors.borderSubtle),
+                    Divider(height: 1, indent: 56, endIndent: 16, color: AppColors.adaptiveSeparator(context)),
 
                     // 4. Deletion Action
                     if (onDelete != null)
                       _buildTile(
+                        context: context,
                         icon: Icons.delete_outline_rounded,
                         title: 'Delete Material',
                         subtitle: 'Permanently remove from Study Vault',
@@ -398,6 +431,7 @@ class MaterialActionSheet extends StatelessWidget {
 }
 
   Widget _buildTile({
+    required BuildContext context,
     required IconData icon,
     required String title,
     required String subtitle,
@@ -420,19 +454,19 @@ class MaterialActionSheet extends StatelessWidget {
         style: TextStyle(
           fontSize: 14,
           fontWeight: FontWeight.w600,
-          color: isDestructive ? AppColors.error : AppColors.textPrimary,
+          color: isDestructive ? AppColors.error : AppColors.adaptiveTextPrimary(context),
         ),
       ),
       subtitle: Text(
         subtitle,
         style: TextStyle(
           fontSize: 12,
-          color: isDestructive ? AppColors.error.withValues(alpha: 0.7) : AppColors.textSecondary,
+          color: isDestructive ? AppColors.error.withValues(alpha: 0.7) : AppColors.adaptiveTextSecondary(context),
         ),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
-      trailing: const Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.textMuted),
+      trailing: Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.adaptiveTextMuted(context)),
       onTap: onTap,
     );
   }

@@ -36,6 +36,8 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     final canPop = Navigator.of(context).canPop();
     final effectiveCenterTitle = centerTitle ?? canPop;
+    final textPrimary = AppColors.adaptiveTextPrimary(context);
+    final isDark = AppColors.isDark(context);
 
     final barContent = AppBar(
       backgroundColor: Colors.transparent,
@@ -45,10 +47,10 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
       leading: leading ??
           (canPop
               ? IconButton(
-                  icon: const Icon(
+                  icon: Icon(
                     AppIcons.back,
                     size: 20,
-                    color: AppColors.textPrimary,
+                    color: textPrimary,
                   ),
                   tooltip: 'Back',
                   splashRadius: 20,
@@ -62,9 +64,12 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
           (title != null
               ? Text(
                   title!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: AppTypography.title.copyWith(
                     letterSpacing: -0.3,
                     fontWeight: FontWeight.w600,
+                    color: textPrimary,
                   ),
                 )
               : null),
@@ -78,9 +83,9 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
     );
 
     final border = showBottomBorder
-        ? const Border(
+        ? Border(
             bottom: BorderSide(
-              color: Color(0x1AFFFFFF),
+              color: AppColors.adaptiveSeparator(context).withValues(alpha: isDark ? 0.7 : 0.65),
               width: 0.5,
             ),
           )
@@ -89,7 +94,7 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
     if (!enableBlur) {
       return Container(
         decoration: BoxDecoration(
-          color: AppColors.background,
+          color: AppColors.adaptiveBackground(context),
           border: border,
         ),
         child: barContent,
@@ -98,10 +103,11 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
 
     return ClipRect(
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+        filter: ImageFilter.blur(sigmaX: 25, sigmaY: 25),
         child: Container(
           decoration: BoxDecoration(
-            color: AppColors.background.withValues(alpha: 0.85),
+            color: (isDark ? const Color(0xFF1C1C1E) : const Color(0xFFF9F9F9))
+                .withValues(alpha: 0.82),
             border: border,
           ),
           child: barContent,

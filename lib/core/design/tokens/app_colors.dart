@@ -6,30 +6,30 @@ class AppColors {
   // Prevent instantiation
   AppColors._();
 
-  // Dark Theme Base Surfaces (Obsidian / Zinc)
-  static const Color background = Color(0xFF09090B);
-  static const Color surface = Color(0xFF18181B);
-  static const Color surfaceSecondary = Color(0xFF202023);
-  static const Color surfaceElevated = Color(0xFF27272A);
-  static const Color surfaceVariant = Color(0xFF2E2E33);
+  // Dark Theme Base Surfaces (Layered Charcoal — never flat OLED pitch black)
+  static const Color background = Color(0xFF0E1015);
+  static const Color surface = Color(0xFF161922);
+  static const Color surfaceSecondary = Color(0xFF1C202B);
+  static const Color surfaceElevated = Color(0xFF212633);
+  static const Color surfaceVariant = Color(0xFF292F3E);
 
-  // Dark Theme Borders (Crisp & High-Contrast)
-  static const Color border = Color(0xFF27272A);
-  static const Color borderSubtle = Color(0xFF1E1E22);
-  static const Color borderHover = Color(0xFF3F3F46);
+  // Dark Theme Borders (Low-contrast structural hairline separators)
+  static const Color border = Color(0xFF2A303F);
+  static const Color borderSubtle = Color(0xFF202533);
+  static const Color borderHover = Color(0xFF3A4154);
   static const Color borderFocus = Color(0xFF6366F1);
-  static const Color cardOutline = Color(0xFF32323A);
+  static const Color cardOutline = Color(0xFF2A303F);
 
   // Dark Theme Typography Colors
-  static const Color textPrimary = Color(0xFFFAFAFA);
-  static const Color textSecondary = Color(0xFFA1A1AA);
-  static const Color textMuted = Color(0xFF8E8EA0);
+  static const Color textPrimary = Color(0xFFF4F6FB);
+  static const Color textSecondary = Color(0xFFB0B7C8);
+  static const Color textMuted = Color(0xFF7B8396);
 
-  // Restrained Primary Accent (Indigo)
-  static const Color primary = Color(0xFF6366F1);
+  // Primary Indigo / Violet Accent System
+  static const Color primary = Color(0xFF5B5BD6);
   static const Color primaryLight = Color(0xFF818CF8);
-  static const Color primaryDark = Color(0xFF4F46E5);
-  static const Color primarySubtle = Color(0x1F6366F1); // 12% opacity
+  static const Color primaryDark = Color(0xFF4338CA);
+  static const Color primarySubtle = Color(0x265B5BD6);
 
   // Semantic Status Colors
   static const Color destructive = Color(0xFFEF4444);
@@ -56,15 +56,15 @@ class AppColors {
   static const Color fileAudio = Color(0xFFA78BFA);
   static const Color fileGeneric = Color(0xFFA1A1AA);
 
-  // Light Theme Preparation
-  static const Color lightBackground = Color(0xFFF8FAFC);
-  static const Color lightSurface = Color(0xFFFFFFFF);
-  static const Color lightSurfaceSecondary = Color(0xFFF1F5F9);
-  static const Color lightSurfaceElevated = Color(0xFFE2E8F0);
-  static const Color lightBorder = Color(0xFFE2E8F0);
-  static const Color lightTextPrimary = Color(0xFF0F172A);
-  static const Color lightTextSecondary = Color(0xFF475569);
-  static const Color lightTextMuted = Color(0xFF94A3B8);
+  // Light Theme (Soft Off-White & Subtle Neutral Surfaces — avoid harsh pure white)
+  static const Color lightBackground = Color(0xFFF5F6FA);
+  static const Color lightSurface = Color(0xFFFBFBFD);
+  static const Color lightSurfaceSecondary = Color(0xFFECEEF5);
+  static const Color lightSurfaceElevated = Color(0xFFFDFDFE);
+  static const Color lightBorder = Color(0xFFE0E3EE);
+  static const Color lightTextPrimary = Color(0xFF141721);
+  static const Color lightTextSecondary = Color(0xFF4D5566);
+  static const Color lightTextMuted = Color(0xFF767E92);
 
   // Aliases for legacy backwards compatibility
   static const Color accent = primary;
@@ -103,4 +103,97 @@ class AppColors {
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
+
+  // ChatGPT-Inspired Study Workspace Semantic Tokens
+  static const Color studyModeAccent = Color(0xFF22C55E);
+  static const Color studyModeSubtle = Color(0x1F22C55E);
+  static const Color chatComposerDark = Color(0xFF181C26);
+  static const Color chatComposerLight = Color(0xFFF0F2F8);
+  static const Color chatUserBubbleDark = Color(0xFF232838);
+  static const Color chatUserBubbleLight = Color(0xFFECEDF9);
+  static const Color codeBlockDark = Color(0xFF12151D);
+  static const Color codeBlockLight = Color(0xFFEFF1F7);
+
+  // Theme-Aware Surface Helpers
+  static bool isDark(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark;
+
+  static Color adaptivePrimary(BuildContext context) =>
+      isDark(context) ? primaryLight : primary;
+
+  static Color adaptiveBackground(BuildContext context) =>
+      isDark(context) ? background : lightBackground;
+
+  static Color adaptiveSurface(BuildContext context) =>
+      isDark(context) ? surface : lightSurface;
+
+  static Color adaptiveSurfaceSecondary(BuildContext context) =>
+      isDark(context) ? surfaceSecondary : lightSurfaceSecondary;
+
+  static Color adaptiveSurfaceElevated(BuildContext context) =>
+      isDark(context) ? surfaceElevated : lightSurfaceElevated;
+
+  static Color adaptiveBorder(BuildContext context) =>
+      isDark(context) ? border : lightBorder;
+
+  static Color adaptiveSeparator(BuildContext context) =>
+      isDark(context) ? const Color(0xFF2A303F) : const Color(0xFFE0E3EE);
+
+  static Color adaptiveTextPrimary(BuildContext context) =>
+      isDark(context) ? textPrimary : lightTextPrimary;
+
+  static Color adaptiveTextSecondary(BuildContext context) =>
+      isDark(context) ? textSecondary : lightTextSecondary;
+
+  static Color adaptiveTextMuted(BuildContext context) =>
+      isDark(context) ? textMuted : lightTextMuted;
+
+  /// Apple HIG subject accent palette for timetables, tasks, notes, and attendance cards.
+  static const List<Color> subjectPalette = [
+    Color(0xFF0A84FF), // Blue
+    Color(0xFF30D158), // Green
+    Color(0xFFFF9F0A), // Orange
+    Color(0xFFBF5AF2), // Purple
+    Color(0xFFFF375F), // Pink
+    Color(0xFF64D2FF), // Cyan
+    Color(0xFF5E5CE6), // Indigo
+    Color(0xFFFFD60A), // Yellow
+  ];
+
+  static const List<String> subjectPaletteHex = [
+    '#0A84FF',
+    '#30D158',
+    '#FF9F0A',
+    '#BF5AF2',
+    '#FF375F',
+    '#64D2FF',
+    '#5E5CE6',
+    '#FFD60A',
+  ];
+
+  /// Deterministically resolves a subject color from optional hex or fallback name hash.
+  static Color colorForSubject({
+    String? hex,
+    String? name,
+    int? fallbackIndex,
+  }) {
+    if (hex != null && hex.trim().isNotEmpty) {
+      final clean = hex.trim().replaceFirst('#', '');
+      if (clean.length == 6) {
+        final v = int.tryParse('FF$clean', radix: 16);
+        if (v != null) return Color(v);
+      } else if (clean.length == 8) {
+        final v = int.tryParse(clean, radix: 16);
+        if (v != null) return Color(v);
+      }
+    }
+    if (fallbackIndex != null) {
+      return subjectPalette[fallbackIndex.abs() % subjectPalette.length];
+    }
+    if (name != null && name.isNotEmpty) {
+      final idx = name.codeUnits.fold<int>(0, (a, b) => a + b) % subjectPalette.length;
+      return subjectPalette[idx];
+    }
+    return primary;
+  }
 }

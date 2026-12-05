@@ -35,11 +35,15 @@ class SubjectsSection extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              title,
-              style: AppTypography.title.copyWith(
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
+            Expanded(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.title.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.adaptiveTextPrimary(context),
+                ),
               ),
             ),
             if (!isEmpty)
@@ -130,9 +134,9 @@ class SubjectsSection extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.all(AppSpacing.md),
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: AppColors.adaptiveSurface(context),
                 borderRadius: AppRadius.card,
-                border: AppBorders.allStandard,
+                border: Border.all(color: AppColors.adaptiveBorder(context)),
               ),
               child: Row(
                 children: [
@@ -140,9 +144,9 @@ class SubjectsSection extends StatelessWidget {
                     width: 36,
                     height: 36,
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceSecondary,
+                      color: AppColors.adaptiveSurfaceSecondary(context),
                       borderRadius: AppRadius.button,
-                      border: AppBorders.allStandard,
+                      border: Border.all(color: AppColors.adaptiveBorder(context)),
                     ),
                     child: const Icon(
                       Icons.lightbulb_outline_rounded,
@@ -159,28 +163,28 @@ class SubjectsSection extends StatelessWidget {
                           topic.name,
                           style: AppTypography.subtitle.copyWith(
                             fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary,
+                            color: AppColors.adaptiveTextPrimary(context),
                           ),
                         ),
                         if (topic.description != null && topic.description!.isNotEmpty)
                           Text(
                             topic.description!,
-                            style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+                            style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextSecondary(context)),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           )
                         else
                           Text(
                             'Personal Learning Topic',
-                            style: AppTypography.caption.copyWith(color: AppColors.textMuted),
+                            style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(context)),
                           ),
                       ],
                     ),
                   ),
-                  const Icon(
+                  Icon(
                     Icons.chevron_right_rounded,
                     size: 18,
-                    color: AppColors.textMuted,
+                    color: AppColors.adaptiveTextMuted(context),
                   ),
                 ],
               ),

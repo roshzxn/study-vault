@@ -19,10 +19,10 @@ class AppChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final backgroundColor =
-        isSelected ? AppColors.primarySubtle : AppColors.surface;
-    final borderColor = isSelected ? AppColors.primary : AppColors.border;
+        isSelected ? AppColors.primarySubtle : AppColors.adaptiveSurface(context);
+    final borderColor = isSelected ? AppColors.primary : AppColors.adaptiveBorder(context);
     final textColor =
-        isSelected ? AppColors.primaryLight : AppColors.textSecondary;
+        isSelected ? AppColors.primaryLight : AppColors.adaptiveTextSecondary(context);
 
     return Material(
       color: Colors.transparent,

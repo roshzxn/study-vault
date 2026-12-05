@@ -84,7 +84,7 @@ class DocumentProcessor {
         // Attempt cloud download from Supabase Storage if local file path missing
         try {
           final bytes = await Supabase.instance.client.storage
-              .from('study-files')
+              .from('study_materials')
               .download(storagePath);
           if (isPdf) {
             final extracted = await _extractPdfText(bytes);

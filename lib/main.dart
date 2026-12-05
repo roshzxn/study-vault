@@ -6,7 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'core/theme/app_theme.dart';
+import 'core/design/theme/app_theme.dart';
+import 'core/design/theme/theme_provider.dart';
 import 'core/router/app_router.dart';
 import 'core/config/supabase_config.dart';
 import 'core/services/monitoring_service.dart';
@@ -34,7 +35,7 @@ void main() async {
     await Supabase.initialize(
       url: supabaseUrl,
       anonKey: supabaseAnonKey, // ignore: deprecated_member_use
-    );
+    ).timeout(const Duration(seconds: 3));
   } catch (e) {
     debugPrint('[Main] Supabase init warning (offline/local fallback): $e');
   }
@@ -118,13 +119,14 @@ class _StudyVaultAppState extends ConsumerState<StudyVaultApp> {
   @override
   Widget build(BuildContext context) {
     final router = ref.watch(appRouterProvider);
+    final themeMode = ref.watch(themeModeProvider);
 
     return MaterialApp.router(
       title: 'Study Vault',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
-      themeMode: ThemeMode.dark,
+      themeMode: themeMode,
       scrollBehavior: const AppScrollBehavior(),
       routerConfig: router,
     );

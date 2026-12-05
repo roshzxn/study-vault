@@ -21,9 +21,9 @@ class RecentMaterialsSection extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.adaptiveSurface(context),
         borderRadius: AppRadius.card,
-        border: AppBorders.allStandard,
+        border: Border.all(color: AppColors.adaptiveBorder(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -41,7 +41,7 @@ class RecentMaterialsSection extends StatelessWidget {
                 'Recent',
                 style: AppTypography.subtitle.copyWith(
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
+                  color: AppColors.adaptiveTextPrimary(context),
                 ),
               ),
             ],
@@ -56,7 +56,7 @@ class RecentMaterialsSection extends StatelessWidget {
               child: Text(
                 'No recent materials yet.',
                 style: AppTypography.caption.copyWith(
-                  color: AppColors.textSecondary,
+                  color: AppColors.adaptiveTextSecondary(context),
                   fontSize: 13,
                 ),
               ),
@@ -66,9 +66,9 @@ class RecentMaterialsSection extends StatelessWidget {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: materials.length,
-              separatorBuilder: (_, _) => const Divider(
+              separatorBuilder: (_, _) => Divider(
                 height: 14,
-                color: AppColors.cardBorder,
+                color: AppColors.adaptiveBorder(context),
               ),
               itemBuilder: (context, index) {
                 final item = materials[index];
@@ -128,7 +128,7 @@ class RecentMaterialsSection extends StatelessWidget {
                               style: AppTypography.body.copyWith(
                                 fontWeight: FontWeight.w600,
                                 fontSize: 13,
-                                color: AppColors.textPrimary,
+                                color: AppColors.adaptiveTextPrimary(context),
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -137,7 +137,7 @@ class RecentMaterialsSection extends StatelessWidget {
                             Text(
                               item.formattedSubtitle,
                               style: AppTypography.caption.tabular.copyWith(
-                                color: AppColors.textMuted,
+                                color: AppColors.adaptiveTextMuted(context),
                                 fontSize: 11,
                               ),
                               maxLines: 1,

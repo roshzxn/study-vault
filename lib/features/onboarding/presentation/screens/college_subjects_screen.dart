@@ -9,11 +9,13 @@ import 'package:study_vault/features/onboarding/presentation/widgets/onboarding_
 class CollegeSubjectsScreen extends ConsumerStatefulWidget {
   final VoidCallback onContinue;
   final VoidCallback onBack;
+  final OnboardingPurpose purpose;
 
   const CollegeSubjectsScreen({
     super.key,
     required this.onContinue,
     required this.onBack,
+    this.purpose = OnboardingPurpose.college,
   });
 
   @override
@@ -42,7 +44,7 @@ class _CollegeSubjectsScreenState extends ConsumerState<CollegeSubjectsScreen> {
     if (text.isEmpty) return;
 
     final success = ref.read(onboardingProvider.notifier).addSubject(
-          purpose: OnboardingPurpose.college,
+          purpose: widget.purpose,
           subjectName: text,
         );
 
@@ -62,7 +64,7 @@ class _CollegeSubjectsScreenState extends ConsumerState<CollegeSubjectsScreen> {
           confirmText: 'Save',
           onConfirm: () {
             ref.read(onboardingProvider.notifier).renameSubject(
-                  purpose: OnboardingPurpose.college,
+                  purpose: widget.purpose,
                   index: index,
                   newName: controller.text,
                 );
@@ -82,7 +84,9 @@ class _CollegeSubjectsScreenState extends ConsumerState<CollegeSubjectsScreen> {
   Widget build(BuildContext context) {
     final onboarding = ref.watch(onboardingProvider);
     final notifier = ref.read(onboardingProvider.notifier);
-    final collegeData = onboarding.collegeData;
+    final collegeData = widget.purpose == OnboardingPurpose.university
+        ? onboarding.universityData
+        : onboarding.collegeData;
     final semesterTitle = collegeData?.semester ?? 'Current Semester';
     final subjects = collegeData?.subjects ?? [];
 
@@ -110,7 +114,7 @@ class _CollegeSubjectsScreenState extends ConsumerState<CollegeSubjectsScreen> {
             'Organizing for $semesterTitle. You can rename, reorder, or add more.',
             textAlign: TextAlign.center,
             style: AppTypography.bodySmall.copyWith(
-              color: AppColors.textSecondary,
+              color: AppColors.adaptiveTextSecondary(context),
             ),
           ),
 
@@ -120,9 +124,9 @@ class _CollegeSubjectsScreenState extends ConsumerState<CollegeSubjectsScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: AppColors.adaptiveSurface(context),
               borderRadius: AppRadius.brMd,
-              border: AppBorders.allStandard,
+              border: Border.all(color: AppColors.adaptiveBorder(context), width: AppBorders.subtleWidth),
             ),
             child: Row(
               children: [
@@ -140,7 +144,7 @@ class _CollegeSubjectsScreenState extends ConsumerState<CollegeSubjectsScreen> {
                 Text(
                   '${subjects.length} ${subjects.length == 1 ? 'subject' : 'subjects'}',
                   style: AppTypography.caption.copyWith(
-                    color: AppColors.textMuted,
+                    color: AppColors.adaptiveTextMuted(context),
                   ),
                 ),
               ],
@@ -172,7 +176,7 @@ class _CollegeSubjectsScreenState extends ConsumerState<CollegeSubjectsScreen> {
               itemCount: subjects.length,
               onReorderItem: (oldIndex, newIndex) {
                 notifier.reorderSubjects(
-                  purpose: OnboardingPurpose.college,
+                  purpose: widget.purpose,
                   oldIndex: oldIndex,
                   newIndex: newIndex,
                 );
@@ -184,10 +188,10 @@ class _CollegeSubjectsScreenState extends ConsumerState<CollegeSubjectsScreen> {
                   margin: const EdgeInsets.only(bottom: AppSpacing.xs),
                   decoration: BoxDecoration(
                     borderRadius: AppRadius.brMd,
-                    border: AppBorders.allStandard,
+                    border: Border.all(color: AppColors.adaptiveBorder(context), width: AppBorders.subtleWidth),
                   ),
                   child: Material(
-                    color: AppColors.surface,
+                    color: AppColors.adaptiveSurface(context),
                     borderRadius: AppRadius.brMd,
                     clipBehavior: Clip.antiAlias,
                     child: ListTile(
@@ -217,18 +221,18 @@ class _CollegeSubjectsScreenState extends ConsumerState<CollegeSubjectsScreen> {
                             color: AppColors.destructive,
                             tooltip: 'Remove',
                             onPressed: () => notifier.removeSubject(
-                              purpose: OnboardingPurpose.college,
+                              purpose: widget.purpose,
                               index: index,
                             ),
                           ),
                           ReorderableDragStartListener(
                             index: index,
-                            child: const Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 4),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 4),
                               child: Icon(
                                 Icons.drag_indicator_rounded,
                                 size: 20,
-                                color: AppColors.textMuted,
+                                color: AppColors.adaptiveTextMuted(context),
                               ),
                             ),
                           ),
@@ -247,9 +251,9 @@ class _CollegeSubjectsScreenState extends ConsumerState<CollegeSubjectsScreen> {
             Container(
               padding: AppSpacing.p16,
               decoration: BoxDecoration(
-                color: AppColors.surfaceSecondary,
+                color: AppColors.adaptiveSurfaceSecondary(context),
                 borderRadius: AppRadius.brMd,
-                border: AppBorders.allStandard,
+                border: Border.all(color: AppColors.adaptiveBorder(context), width: AppBorders.subtleWidth),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,

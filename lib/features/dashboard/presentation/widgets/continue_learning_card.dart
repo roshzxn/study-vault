@@ -26,7 +26,7 @@ class ContinueLearningCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.adaptiveSurface(context),
         borderRadius: AppRadius.card,
         border: Border.all(
           color: AppColors.primary.withValues(alpha: 0.35),
@@ -76,7 +76,7 @@ class ContinueLearningCard extends StatelessWidget {
               Text(
                 item.relativeTime,
                 style: AppTypography.caption.tabular.copyWith(
-                  color: AppColors.textMuted,
+                  color: AppColors.adaptiveTextMuted(context),
                   fontSize: 11,
                 ),
               ),
@@ -89,9 +89,9 @@ class ContinueLearningCard extends StatelessWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceSecondary,
+                  color: AppColors.adaptiveSurfaceSecondary(context),
                   borderRadius: AppRadius.button,
-                  border: AppBorders.allStandard,
+                  border: Border.all(color: AppColors.adaptiveBorder(context)),
                 ),
                 child: Icon(
                   isNote ? Icons.edit_note_rounded : Icons.picture_as_pdf_outlined,
@@ -108,10 +108,10 @@ class ContinueLearningCard extends StatelessWidget {
                       item.title,
                       style: AppTypography.body.copyWith(
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
-                        fontSize: 15,
+                        color: AppColors.adaptiveTextPrimary(context),
+                        fontSize: 14.5,
                       ),
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 2),
@@ -120,7 +120,7 @@ class ContinueLearningCard extends StatelessWidget {
                           ? item.subjectName!
                           : 'General Material',
                       style: AppTypography.caption.copyWith(
-                        color: AppColors.textSecondary,
+                        color: AppColors.adaptiveTextSecondary(context),
                         fontSize: 12,
                       ),
                       maxLines: 1,
@@ -129,17 +129,19 @@ class ContinueLearningCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: AppSpacing.sm),
+              const SizedBox(width: AppSpacing.xs),
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   shape: const RoundedRectangleBorder(borderRadius: AppRadius.button),
                   visualDensity: VisualDensity.compact,
                 ),
-                icon: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
-                label: const Text('Resume', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                icon: const Icon(Icons.play_arrow_rounded, size: 16),
+                label: const Text('Resume', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5)),
                 onPressed: () {
                   HapticFeedback.lightImpact();
                   context.push('/material/${item.id}');

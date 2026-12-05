@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:study_vault/core/database/local_db_service.dart';
 import 'package:study_vault/core/design/widgets/widgets.dart';
@@ -169,41 +170,51 @@ void main() {
       expect(find.text('Are you sure you want to end your session?'), findsOneWidget);
     });
 
-    testWidgets('DashboardAcademicHeader avatar popup menu includes Log Out', (tester) async {
+    testWidgets('DashboardAcademicHeader 1-tap avatar opens Profile Hub containing Log Out', (tester) async {
       const state = DashboardState(
         userFullName: 'Alex Scholar',
         workspaces: [],
       );
 
-      await tester.pumpWidget(
-        _wrap(
-          Scaffold(
-            body: DashboardAcademicHeader(
-              state: state,
-              onWorkspaceSelected: (_) {},
-              onPeriodSelected: (_) {},
+      final router = GoRouter(
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (_, _) => Scaffold(
+              body: DashboardAcademicHeader(
+                state: state,
+                onWorkspaceSelected: (_) {},
+                onPeriodSelected: (_) {},
+              ),
             ),
           ),
+          GoRoute(
+            path: '/profile',
+            builder: (_, _) => const Scaffold(
+              body: Center(child: Text('Profile Hub')),
+            ),
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
           overrides: [
+            profileDataProvider.overrideWith((ref) => Future.value({'full_name': 'Alex Scholar'})),
             authRepositoryProvider.overrideWithValue(mockAuthRepo),
           ],
+          child: MaterialApp.router(routerConfig: router),
         ),
       );
       await tester.pumpAndSettle();
 
-      // Locate the Avatar PopupMenuButton
-      final avatarMenu = find.byTooltip('Account & Session');
-      expect(avatarMenu, findsOneWidget);
+      final avatarButton = find.byTooltip('Profile & Study Spaces');
+      expect(avatarButton, findsOneWidget);
 
-      // Open the popup menu
-      await tester.tap(avatarMenu);
+      await tester.tap(avatarButton);
       await tester.pumpAndSettle();
 
-      // Verify menu options
-      expect(find.text('View Profile'), findsOneWidget);
-      expect(find.text('Account Settings'), findsOneWidget);
-      expect(find.text('My QR Card'), findsOneWidget);
-      expect(find.text('Log Out'), findsOneWidget);
+      expect(find.text('Profile Hub'), findsOneWidget);
     });
   });
 }

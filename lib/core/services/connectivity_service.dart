@@ -49,14 +49,38 @@ class ConnectivityService {
 
   /// Stream of network status changes.
   Stream<NetworkStatus> get onStatusChanged {
-    return _connectivity.onConnectivityChanged.asyncMap((result) async {
-      if (_testOverrideStatus != null) return _testOverrideStatus!;
-      if (result.contains(ConnectivityResult.none)) {
-        return NetworkStatus.offline;
-      }
-      final reachable = await _checkReachability();
-      return reachable ? NetworkStatus.online : NetworkStatus.offline;
-    });
+    late final StreamController<NetworkStatus> controller;
+    StreamSubscription<List<ConnectivityResult>>? sub;
+    controller = StreamController<NetworkStatus>.broadcast(
+      onListen: () {
+        try {
+          sub = _connectivity.onConnectivityChanged.listen(
+            (result) async {
+              if (controller.isClosed) return;
+              if (_testOverrideStatus != null) {
+                controller.add(_testOverrideStatus!);
+                return;
+              }
+              if (result.contains(ConnectivityResult.none)) {
+                controller.add(NetworkStatus.offline);
+                return;
+              }
+              final reachable = await _checkReachability();
+              if (!controller.isClosed) {
+                controller.add(
+                  reachable ? NetworkStatus.online : NetworkStatus.offline,
+                );
+              }
+            },
+            onError: (_) {},
+          );
+        } catch (_) {}
+      },
+      onCancel: () {
+        sub?.cancel().catchError((_) {});
+      },
+    );
+    return controller.stream;
   }
 }
 

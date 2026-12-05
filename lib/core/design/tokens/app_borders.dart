@@ -7,11 +7,17 @@ class AppBorders {
   AppBorders._();
 
   // Border Widths
-  static const double subtleWidth = 1.0;
+  static const double hairlineWidth = 0.5;
+  static const double subtleWidth = 0.75;
   static const double activeWidth = 1.5;
 
   // BorderSide Tokens
   static const BorderSide none = BorderSide.none;
+
+  static const BorderSide hairline = BorderSide(
+    color: AppColors.border,
+    width: hairlineWidth,
+  );
 
   static const BorderSide standard = BorderSide(
     color: AppColors.border,

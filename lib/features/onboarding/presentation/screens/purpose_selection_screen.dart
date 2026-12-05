@@ -42,44 +42,55 @@ class PurposeSelectionScreen extends ConsumerWidget {
             'Choose the learning space that fits you.\nYou can add another space later.',
             textAlign: TextAlign.center,
             style: AppTypography.bodySmall.copyWith(
-              color: AppColors.textSecondary,
+              color: AppColors.adaptiveTextSecondary(context),
               height: 1.45,
             ),
           ),
 
           AppSpacing.v32,
 
-          // Purpose Cards
+          // Purpose Cards (School, College, University, Other)
           _buildPurposeCard(
-            purpose: OnboardingPurpose.college,
-            title: 'College',
-            description:
-                'University subjects, notes, assignments, lab work and study materials.',
-            icon: Icons.school_outlined,
-            isSelected: onboarding.isCollegeSelected,
-            onTap: () => notifier.togglePurpose(OnboardingPurpose.college),
-          ),
-          AppSpacing.v16,
-
-          _buildPurposeCard(
+            context: context,
             purpose: OnboardingPurpose.school,
-            title: 'School',
-            description:
-                'Classes, subjects, homework, notes and study materials.',
-            icon: Icons.auto_stories_outlined,
+            title: OnboardingPurpose.school.title,
+            description: OnboardingPurpose.school.description,
+            icon: OnboardingPurpose.school.icon,
             isSelected: onboarding.isSchoolSelected,
             onTap: () => notifier.togglePurpose(OnboardingPurpose.school),
           ),
-          AppSpacing.v16,
+          AppSpacing.v12,
 
           _buildPurposeCard(
-            purpose: OnboardingPurpose.personalLearning,
-            title: 'Personal Learning',
-            description:
-                'Courses, programming, skills, projects and independent learning.',
-            icon: Icons.lightbulb_outline_rounded,
-            isSelected: onboarding.isPersonalLearningSelected,
-            onTap: () => notifier.togglePurpose(OnboardingPurpose.personalLearning),
+            context: context,
+            purpose: OnboardingPurpose.college,
+            title: OnboardingPurpose.college.title,
+            description: OnboardingPurpose.college.description,
+            icon: OnboardingPurpose.college.icon,
+            isSelected: onboarding.isCollegeSelected,
+            onTap: () => notifier.togglePurpose(OnboardingPurpose.college),
+          ),
+          AppSpacing.v12,
+
+          _buildPurposeCard(
+            context: context,
+            purpose: OnboardingPurpose.university,
+            title: OnboardingPurpose.university.title,
+            description: OnboardingPurpose.university.description,
+            icon: OnboardingPurpose.university.icon,
+            isSelected: onboarding.isUniversitySelected,
+            onTap: () => notifier.togglePurpose(OnboardingPurpose.university),
+          ),
+          AppSpacing.v12,
+
+          _buildPurposeCard(
+            context: context,
+            purpose: OnboardingPurpose.other,
+            title: OnboardingPurpose.other.title,
+            description: OnboardingPurpose.other.description,
+            icon: OnboardingPurpose.other.icon,
+            isSelected: onboarding.isOtherSelected,
+            onTap: () => notifier.togglePurpose(OnboardingPurpose.other),
           ),
 
           AppSpacing.v32,
@@ -96,6 +107,7 @@ class PurposeSelectionScreen extends ConsumerWidget {
   }
 
   Widget _buildPurposeCard({
+    required BuildContext context,
     required OnboardingPurpose purpose,
     required String title,
     required String description,
@@ -117,18 +129,20 @@ class PurposeSelectionScreen extends ConsumerWidget {
             decoration: BoxDecoration(
               color: isSelected
                   ? AppColors.primary.withValues(alpha: 0.18)
-                  : AppColors.surfaceSecondary,
+                  : AppColors.adaptiveSurfaceSecondary(context),
               borderRadius: AppRadius.brMd,
               border: Border.all(
                 color: isSelected
                     ? AppColors.primaryLight.withValues(alpha: 0.4)
-                    : AppColors.border,
+                    : AppColors.adaptiveBorder(context),
               ),
             ),
             child: Icon(
               icon,
               size: AppIcons.lg,
-              color: isSelected ? AppColors.primaryLight : AppColors.textSecondary,
+              color: isSelected
+                  ? AppColors.primaryLight
+                  : AppColors.adaptiveTextSecondary(context),
             ),
           ),
           AppSpacing.h16,
@@ -141,16 +155,19 @@ class PurposeSelectionScreen extends ConsumerWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      title,
-                      style: AppTypography.title.copyWith(
-                        color: isSelected
-                            ? AppColors.textPrimary
-                            : AppColors.textPrimary,
-                        fontWeight: FontWeight.w600,
+                    Expanded(
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.title.copyWith(
+                          color: AppColors.adaptiveTextPrimary(context),
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
-                    if (isSelected)
+                    if (isSelected) ...[
+                      const SizedBox(width: 8),
                       Container(
                         padding: const EdgeInsets.all(2),
                         decoration: const BoxDecoration(
@@ -163,6 +180,7 @@ class PurposeSelectionScreen extends ConsumerWidget {
                           color: Colors.white,
                         ),
                       ),
+                    ],
                   ],
                 ),
                 AppSpacing.v4,
@@ -170,8 +188,8 @@ class PurposeSelectionScreen extends ConsumerWidget {
                   description,
                   style: AppTypography.bodySmall.copyWith(
                     color: isSelected
-                        ? AppColors.textSecondary
-                        : AppColors.textMuted,
+                        ? AppColors.adaptiveTextSecondary(context)
+                        : AppColors.adaptiveTextMuted(context),
                     height: 1.4,
                   ),
                 ),

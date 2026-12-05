@@ -186,7 +186,7 @@ class _ShareMaterialDialogState extends ConsumerState<ShareMaterialDialog> {
         : 'Share "${widget.resourceTitle ?? 'Material'}"';
 
     return AlertDialog(
-      backgroundColor: AppColors.surface,
+      backgroundColor: AppColors.adaptiveSurface(context),
       shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
       title: Row(
         children: [
@@ -195,7 +195,10 @@ class _ShareMaterialDialogState extends ConsumerState<ShareMaterialDialog> {
           Expanded(
             child: Text(
               titleText,
-              style: AppTypography.title.copyWith(fontSize: 18),
+              style: AppTypography.title.copyWith(
+                fontSize: 18,
+                color: AppColors.adaptiveTextPrimary(context),
+              ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -210,13 +213,22 @@ class _ShareMaterialDialogState extends ConsumerState<ShareMaterialDialog> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Recipient selection
-              Text('Student Recipient', style: AppTypography.caption.copyWith(fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
+              Text(
+                'Student Recipient',
+                style: AppTypography.caption.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.adaptiveTextSecondary(context),
+                ),
+              ),
               const SizedBox(height: AppSpacing.xs),
               if (_selectedStudent == null)
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                    side: AppBorders.standard,
+                    side: BorderSide(
+                      color: AppColors.adaptiveBorder(context),
+                      width: AppBorders.subtleWidth,
+                    ),
                     shape: const RoundedRectangleBorder(borderRadius: AppRadius.button),
                   ),
                   icon: const Icon(Icons.person_search_rounded, size: 18),
@@ -236,9 +248,12 @@ class _ShareMaterialDialogState extends ConsumerState<ShareMaterialDialog> {
                 Container(
                   padding: const EdgeInsets.all(AppSpacing.sm),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceSecondary,
+                    color: AppColors.adaptiveSurfaceSecondary(context),
                     borderRadius: AppRadius.card,
-                    border: AppBorders.allStandard,
+                    border: Border.all(
+                      color: AppColors.adaptiveBorder(context),
+                      width: AppBorders.subtleWidth,
+                    ),
                   ),
                   child: Row(
                     children: [
@@ -255,7 +270,13 @@ class _ShareMaterialDialogState extends ConsumerState<ShareMaterialDialog> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(_selectedStudent!.fullName, style: AppTypography.body.copyWith(fontWeight: FontWeight.bold)),
+                            Text(
+                              _selectedStudent!.fullName,
+                              style: AppTypography.body.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.adaptiveTextPrimary(context),
+                              ),
+                            ),
                             Text(_selectedStudent!.displayUsername, style: AppTypography.caption.copyWith(color: AppColors.primaryLight)),
                           ],
                         ),
@@ -292,7 +313,7 @@ class _ShareMaterialDialogState extends ConsumerState<ShareMaterialDialog> {
                       const SizedBox(height: 4),
                       Text(
                         'This resource is already actively shared with ${_selectedStudent!.displayUsername}.',
-                        style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+                        style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextSecondary(context)),
                       ),
                     ],
                   ),
@@ -302,7 +323,13 @@ class _ShareMaterialDialogState extends ConsumerState<ShareMaterialDialog> {
               const SizedBox(height: AppSpacing.md),
 
               // Permissions section
-              Text('Permissions', style: AppTypography.caption.copyWith(fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
+              Text(
+                'Permissions',
+                style: AppTypography.caption.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.adaptiveTextSecondary(context),
+                ),
+              ),
               const SizedBox(height: AppSpacing.xs),
               CheckboxListTile(
                 value: true,
@@ -335,7 +362,13 @@ class _ShareMaterialDialogState extends ConsumerState<ShareMaterialDialog> {
               const SizedBox(height: AppSpacing.sm),
 
               // Expiry Dropdown
-              Text('Expiry', style: AppTypography.caption.copyWith(fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
+              Text(
+                'Expiry',
+                style: AppTypography.caption.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.adaptiveTextSecondary(context),
+                ),
+              ),
               const SizedBox(height: AppSpacing.xs),
               DropdownButtonFormField<String>(
                 initialValue: _expiryOption,
@@ -376,7 +409,13 @@ class _ShareMaterialDialogState extends ConsumerState<ShareMaterialDialog> {
               const SizedBox(height: AppSpacing.md),
 
               // Optional message
-              Text('Message (optional)', style: AppTypography.caption.copyWith(fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
+              Text(
+                'Message (optional)',
+                style: AppTypography.caption.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.adaptiveTextSecondary(context),
+                ),
+              ),
               const SizedBox(height: AppSpacing.xs),
               AppTextField(
                 controller: _messageController,
@@ -395,7 +434,7 @@ class _ShareMaterialDialogState extends ConsumerState<ShareMaterialDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, false),
-          child: Text('Cancel', style: AppTypography.button.copyWith(color: AppColors.textSecondary)),
+          child: Text('Cancel', style: AppTypography.button.copyWith(color: AppColors.adaptiveTextSecondary(context))),
         ),
         AppButton(
           text: 'Share',

@@ -15,13 +15,14 @@ class AppDimensions {
 
   // Component Heights
   static const double topBarHeight = 56.0;
-  static const double bottomNavHeight = 68.0;
+  static const double bottomNavHeight = 64.0;
   static const double sidebarWidth = 240.0;
   static const double navRailWidth = 72.0;
 
-  // Dynamic Clearance Helper for bottom scroll content
+  // Dynamic Clearance Helper for bottom scroll content behind frosted iOS bar
   static double bottomNavClearance(BuildContext context) {
-    return 24.0;
+    final safeBottom = MediaQuery.maybePaddingOf(context)?.bottom ?? 0.0;
+    return bottomNavHeight + safeBottom + 24.0;
   }
 
   // Max Readable Widths

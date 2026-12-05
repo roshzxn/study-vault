@@ -118,13 +118,19 @@ class _ShareToGroupDialogState extends ConsumerState<ShareToGroupDialog> {
     final vaultState = ref.watch(vaultProvider);
 
     return AlertDialog(
-      backgroundColor: AppColors.surface,
+      backgroundColor: AppColors.adaptiveSurface(context),
       shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
       title: Row(
         children: [
           const Icon(Icons.group_outlined, color: AppColors.primaryLight, size: 22),
           const SizedBox(width: AppSpacing.sm),
-          Text('Share to Study Group', style: AppTypography.title.copyWith(fontSize: 18)),
+          Text(
+            'Share to Study Group',
+            style: AppTypography.title.copyWith(
+              fontSize: 18,
+              color: AppColors.adaptiveTextPrimary(context),
+            ),
+          ),
         ],
       ),
       content: SizedBox(
@@ -135,10 +141,19 @@ class _ShareToGroupDialogState extends ConsumerState<ShareToGroupDialog> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Study Group selection
-              Text('Destination Group', style: AppTypography.caption.copyWith(fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
+              Text(
+                'Destination Group',
+                style: AppTypography.caption.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.adaptiveTextSecondary(context),
+                ),
+              ),
               const SizedBox(height: AppSpacing.xs),
               if (groupsState.groups.isEmpty)
-                Text('You are not a member of any study groups yet.', style: AppTypography.caption.copyWith(color: AppColors.textMuted))
+                Text(
+                  'You are not a member of any study groups yet.',
+                  style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(context)),
+                )
               else
                 DropdownButtonFormField<String>(
                   initialValue: _selectedGroupId ?? (groupsState.groups.isNotEmpty ? groupsState.groups.first.id : null),
@@ -158,9 +173,12 @@ class _ShareToGroupDialogState extends ConsumerState<ShareToGroupDialog> {
                 Container(
                   padding: const EdgeInsets.all(AppSpacing.sm),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceSecondary,
+                    color: AppColors.adaptiveSurfaceSecondary(context),
                     borderRadius: AppRadius.card,
-                    border: AppBorders.allStandard,
+                    border: Border.all(
+                      color: AppColors.adaptiveBorder(context),
+                      width: AppBorders.subtleWidth,
+                    ),
                   ),
                   child: Row(
                     children: [
@@ -169,14 +187,23 @@ class _ShareToGroupDialogState extends ConsumerState<ShareToGroupDialog> {
                       Expanded(
                         child: Text(
                           widget.preselectedResourceTitle ?? 'Material',
-                          style: AppTypography.body.copyWith(fontWeight: FontWeight.bold),
+                          style: AppTypography.body.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.adaptiveTextPrimary(context),
+                          ),
                         ),
                       ),
                     ],
                   ),
                 )
               else ...[
-                Text('Select Material from Vault', style: AppTypography.caption.copyWith(fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
+                Text(
+                  'Select Material from Vault',
+                  style: AppTypography.caption.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.adaptiveTextSecondary(context),
+                  ),
+                ),
                 const SizedBox(height: AppSpacing.xs),
                 DropdownButtonFormField<String>(
                   initialValue: _selectedMaterialId,
@@ -201,7 +228,13 @@ class _ShareToGroupDialogState extends ConsumerState<ShareToGroupDialog> {
               const SizedBox(height: AppSpacing.md),
 
               // Permissions
-              Text('Group Permissions', style: AppTypography.caption.copyWith(fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
+              Text(
+                'Group Permissions',
+                style: AppTypography.caption.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.adaptiveTextSecondary(context),
+                ),
+              ),
               CheckboxListTile(
                 value: true,
                 onChanged: null,

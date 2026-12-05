@@ -58,18 +58,24 @@ class SupabaseAuthRepository implements AuthRepository {
 
   @override
   entity.AuthUser? getCurrentUser() {
-    final user = _supabase.auth.currentUser;
-    if (user == null) return null;
-    return entity.AuthUser(
-      id: user.id,
-      email: user.email ?? '',
-      fullName: user.userMetadata?['full_name'] as String?,
-    );
+    try {
+      final user = _supabase.auth.currentUser;
+      if (user == null) return null;
+      return entity.AuthUser(
+        id: user.id,
+        email: user.email ?? '',
+        fullName: user.userMetadata?['full_name'] as String?,
+      );
+    } catch (_) {
+      return null;
+    }
   }
 
   @override
   Future<void> signOut() async {
-    await _supabase.auth.signOut();
+    try {
+      await _supabase.auth.signOut();
+    } catch (_) {}
   }
 
   @override

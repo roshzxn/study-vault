@@ -11,12 +11,16 @@ class DashboardClassroomsCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final classroomsAsync = ref.watch(classroomListProvider);
+    final textPrimary = AppColors.adaptiveTextPrimary(context);
+    final textMuted = AppColors.adaptiveTextMuted(context);
+    final borderColor = AppColors.adaptiveBorder(context);
+    final badgeBg = AppColors.adaptiveSurfaceSecondary(context);
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.adaptiveSurface(context),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.cardOutline),
+        border: Border.all(color: borderColor),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
@@ -45,7 +49,7 @@ class DashboardClassroomsCard extends ConsumerWidget {
                           child: Text(
                             'Classrooms',
                             style: AppTypography.titleSmall.copyWith(
-                              color: AppColors.textPrimary,
+                              color: textPrimary,
                               fontWeight: FontWeight.bold,
                             ),
                             overflow: TextOverflow.ellipsis,
@@ -75,17 +79,17 @@ class DashboardClassroomsCard extends ConsumerWidget {
               classroomsAsync.when(
                 loading: () => Text(
                   'Loading active courses...',
-                  style: AppTypography.labelSmall.copyWith(color: AppColors.textMuted),
+                  style: AppTypography.labelSmall.copyWith(color: textMuted),
                 ),
                 error: (_, _) => Text(
                   'Tap to explore course classrooms',
-                  style: AppTypography.bodySmall.copyWith(color: AppColors.textMuted),
+                  style: AppTypography.bodySmall.copyWith(color: textMuted),
                 ),
                 data: (classes) {
                   if (classes.isEmpty) {
                     return Text(
                       'No classes enrolled. Tap to create or join a classroom with a class code.',
-                      style: AppTypography.bodySmall.copyWith(color: AppColors.textMuted),
+                      style: AppTypography.bodySmall.copyWith(color: textMuted),
                     );
                   }
 
@@ -99,7 +103,7 @@ class DashboardClassroomsCard extends ConsumerWidget {
                             Text(
                               firstClass.name,
                               style: AppTypography.bodyMedium.copyWith(
-                                color: AppColors.textPrimary,
+                                color: textPrimary,
                                 fontWeight: FontWeight.bold,
                               ),
                               maxLines: 1,
@@ -108,7 +112,7 @@ class DashboardClassroomsCard extends ConsumerWidget {
                             const SizedBox(height: 2),
                             Text(
                               '${classes.length} active courses • ${firstClass.studentCount} students',
-                              style: AppTypography.labelSmall.copyWith(color: AppColors.textMuted),
+                              style: AppTypography.labelSmall.copyWith(color: textMuted),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -119,9 +123,9 @@ class DashboardClassroomsCard extends ConsumerWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                         decoration: BoxDecoration(
-                          color: AppColors.surfaceElevated,
+                          color: badgeBg,
                           borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: AppColors.border),
+                          border: Border.all(color: AppColors.adaptiveBorder(context)),
                         ),
                         child: Text(
                           firstClass.code,

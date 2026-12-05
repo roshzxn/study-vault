@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:study_vault/core/theme/app_colors.dart';
+import 'package:study_vault/core/design/tokens/app_colors.dart';
 import 'package:study_vault/features/profile/data/services/account_management_service.dart';
 
 class PrivacyCenterScreen extends ConsumerWidget {
@@ -138,9 +138,9 @@ class PrivacyCenterScreen extends ConsumerWidget {
             style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'We use local SQLite storage, on-device indexing, and RLS to ensure your study materials remain private.',
-            style: TextStyle(color: AppColors.textSecondary),
+            style: TextStyle(color: AppColors.adaptiveTextSecondary(context)),
           ),
           const SizedBox(height: 32),
           _buildPrivacyOption(
@@ -159,7 +159,7 @@ class PrivacyCenterScreen extends ConsumerWidget {
             description: 'Permanently remove all your data from our database and local device.',
             onTap: () => _handleDeleteAccount(context, ref),
           ),
-          const Divider(height: 40, color: AppColors.border),
+          Divider(height: 40, color: AppColors.adaptiveBorder(context)),
           const Text(
             'Data Portability',
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),

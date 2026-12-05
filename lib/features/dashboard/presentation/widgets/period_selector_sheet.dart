@@ -24,7 +24,9 @@ class PeriodSelectorSheet extends StatelessWidget {
   }) {
     return showModalBottomSheet<void>(
       context: context,
-      backgroundColor: AppColors.surface,
+      useRootNavigator: true,
+      backgroundColor: AppColors.adaptiveSurface(context),
+      barrierColor: Colors.black.withValues(alpha: 0.48),
       shape: const RoundedRectangleBorder(
         borderRadius: AppRadius.bottomSheet,
       ),
@@ -38,6 +40,15 @@ class PeriodSelectorSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
+    final surfaceColor = AppColors.adaptiveSurface(context);
+    final surfaceSecondary = AppColors.adaptiveSurfaceSecondary(context);
+    final borderColor = AppColors.adaptiveBorder(context);
+    final textPrimary = AppColors.adaptiveTextPrimary(context);
+    final textSecondary = AppColors.adaptiveTextSecondary(context);
+    final textMuted = AppColors.adaptiveTextMuted(context);
+    final accentColor = isDark ? AppColors.primaryLight : AppColors.primary;
+
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.lg),
@@ -51,7 +62,7 @@ class PeriodSelectorSheet extends StatelessWidget {
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.cardBorder,
+                  color: borderColor,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -64,7 +75,7 @@ class PeriodSelectorSheet extends StatelessWidget {
               children: [
                 Text(
                   'Select Academic Period',
-                  style: AppTypography.title,
+                  style: AppTypography.title.copyWith(color: textPrimary),
                 ),
                 TextButton(
                   onPressed: () {
@@ -74,7 +85,7 @@ class PeriodSelectorSheet extends StatelessWidget {
                   child: Text(
                     'Full History',
                     style: AppTypography.caption.copyWith(
-                      color: AppColors.primaryLight,
+                      color: accentColor,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -83,7 +94,7 @@ class PeriodSelectorSheet extends StatelessWidget {
             ),
             Text(
               'Switch between current and previous academic terms to browse materials.',
-              style: AppTypography.caption.copyWith(color: AppColors.textMuted),
+              style: AppTypography.caption.copyWith(color: textMuted),
             ),
             const SizedBox(height: AppSpacing.md),
 
@@ -106,7 +117,7 @@ class PeriodSelectorSheet extends StatelessWidget {
                         child: Text(
                           group.year.yearName,
                           style: AppTypography.caption.copyWith(
-                            color: AppColors.textSecondary,
+                            color: textSecondary,
                             fontWeight: FontWeight.bold,
                             letterSpacing: 0.5,
                           ),
@@ -122,16 +133,12 @@ class PeriodSelectorSheet extends StatelessWidget {
                           decoration: BoxDecoration(
                             borderRadius: AppRadius.button,
                             border: Border.all(
-                              color: isSelected
-                                  ? AppColors.primary
-                                  : AppColors.cardBorder,
+                              color: isSelected ? AppColors.primary : borderColor,
                               width: isSelected ? 1.5 : 1,
                             ),
                           ),
                           child: Material(
-                            color: isSelected
-                                ? AppColors.surfaceSecondary
-                                : AppColors.surface,
+                            color: isSelected ? surfaceSecondary : surfaceColor,
                             borderRadius: AppRadius.button,
                             clipBehavior: Clip.antiAlias,
                             child: ListTile(
@@ -145,12 +152,8 @@ class PeriodSelectorSheet extends StatelessWidget {
                                   Text(
                                     period.name,
                                     style: AppTypography.body.copyWith(
-                                      fontWeight: isSelected
-                                          ? FontWeight.w700
-                                          : FontWeight.w500,
-                                      color: isSelected
-                                          ? AppColors.textPrimary
-                                          : AppColors.textSecondary,
+                                      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                                      color: isSelected ? textPrimary : textSecondary,
                                     ),
                                   ),
                                   const SizedBox(width: AppSpacing.sm),
@@ -162,15 +165,13 @@ class PeriodSelectorSheet extends StatelessWidget {
                                     decoration: BoxDecoration(
                                       color: isCurrent
                                           ? AppColors.emerald.withValues(alpha: 0.15)
-                                          : AppColors.surfaceSecondary,
+                                          : surfaceSecondary,
                                       borderRadius: AppRadius.chip,
                                     ),
                                     child: Text(
                                       isCurrent ? 'CURRENT' : 'PREVIOUS',
                                       style: AppTypography.caption.copyWith(
-                                        color: isCurrent
-                                            ? AppColors.emerald
-                                            : AppColors.textMuted,
+                                        color: isCurrent ? AppColors.emerald : textMuted,
                                         fontWeight: FontWeight.bold,
                                         fontSize: 10,
                                       ),
@@ -179,9 +180,9 @@ class PeriodSelectorSheet extends StatelessWidget {
                                 ],
                               ),
                               trailing: isSelected
-                                  ? const Icon(
+                                  ? Icon(
                                       Icons.check_circle_rounded,
-                                      color: AppColors.primaryLight,
+                                      color: accentColor,
                                       size: 20,
                                     )
                                   : null,

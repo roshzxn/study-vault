@@ -96,10 +96,13 @@ class _SemesterTransitionDialogState
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      backgroundColor: AppColors.surface,
+      backgroundColor: AppColors.adaptiveSurface(context),
       shape: RoundedRectangleBorder(
         borderRadius: AppRadius.modal,
-        side: AppBorders.standard,
+        side: BorderSide(
+          color: AppColors.adaptiveBorder(context),
+          width: AppBorders.subtleWidth,
+        ),
       ),
       insetPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
       child: ConstrainedBox(
@@ -120,7 +123,10 @@ class _SemesterTransitionDialogState
                     decoration: BoxDecoration(
                       color: AppColors.primarySubtle,
                       borderRadius: AppRadius.brMd,
-                      border: AppBorders.allStandard,
+                      border: Border.all(
+                        color: AppColors.adaptiveBorder(context),
+                        width: AppBorders.subtleWidth,
+                      ),
                     ),
                     child: const Icon(
                       Icons.school_outlined,
@@ -140,7 +146,7 @@ class _SemesterTransitionDialogState
                         Text(
                           'Current: ${widget.currentPeriodName}',
                           style: AppTypography.caption.copyWith(
-                            color: AppColors.textMuted,
+                            color: AppColors.adaptiveTextMuted(context),
                           ),
                         ),
                       ],
@@ -155,9 +161,12 @@ class _SemesterTransitionDialogState
               Container(
                 padding: const EdgeInsets.all(AppSpacing.md),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceSecondary,
+                  color: AppColors.adaptiveSurfaceSecondary(context),
                   borderRadius: AppRadius.brMd,
-                  border: AppBorders.allStandard,
+                  border: Border.all(
+                    color: AppColors.adaptiveBorder(context),
+                    width: AppBorders.subtleWidth,
+                  ),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -172,7 +181,7 @@ class _SemesterTransitionDialogState
                       child: Text(
                         'Your ${widget.currentPeriodName} workspace will remain fully available in your academic history. Nothing from ${widget.currentPeriodName} will be deleted.',
                         style: AppTypography.caption.copyWith(
-                          color: AppColors.textSecondary,
+                          color: AppColors.adaptiveTextSecondary(context),
                           height: 1.4,
                         ),
                       ),
@@ -215,7 +224,7 @@ class _SemesterTransitionDialogState
                   Text(
                     'Select subjects to clone into your new semester. Creates separate new records; does not move previous subjects.',
                     style: AppTypography.caption.copyWith(
-                      color: AppColors.textMuted,
+                      color: AppColors.adaptiveTextMuted(context),
                     ),
                   ),
                   AppSpacing.v8,
@@ -223,10 +232,13 @@ class _SemesterTransitionDialogState
                     constraints: const BoxConstraints(maxHeight: 160),
                     decoration: BoxDecoration(
                       borderRadius: AppRadius.brMd,
-                      border: AppBorders.allStandard,
+                      border: Border.all(
+                        color: AppColors.adaptiveBorder(context),
+                        width: AppBorders.subtleWidth,
+                      ),
                     ),
                     child: Material(
-                      color: AppColors.surfaceSecondary,
+                      color: AppColors.adaptiveSurfaceSecondary(context),
                       borderRadius: AppRadius.brMd,
                       clipBehavior: Clip.antiAlias,
                       child: ListView(

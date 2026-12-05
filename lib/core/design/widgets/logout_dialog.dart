@@ -58,13 +58,14 @@ class _LogoutConfirmationDialogState extends ConsumerState<LogoutConfirmationDia
       ref.invalidate(allNotesProvider);
 
       if (mounted) {
+        final snackBarBg = AppColors.adaptiveSurfaceSecondary(context);
         Navigator.of(context, rootNavigator: true).pop(true);
         context.go('/login');
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Logged out of Study Vault successfully.'),
-            backgroundColor: AppColors.surfaceSecondary,
-            duration: Duration(seconds: 3),
+          SnackBar(
+            content: const Text('Logged out of Study Vault successfully.'),
+            backgroundColor: snackBarBg,
+            duration: const Duration(seconds: 3),
           ),
         );
       }
@@ -83,6 +84,7 @@ class _LogoutConfirmationDialogState extends ConsumerState<LogoutConfirmationDia
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
     final user = ref.watch(authRepositoryProvider).getCurrentUser();
     final isGuest = user == null;
     final profile = ref.watch(profileDataProvider).valueOrNull;
@@ -104,10 +106,12 @@ class _LogoutConfirmationDialogState extends ConsumerState<LogoutConfirmationDia
           filter: ImageFilter.blur(sigmaX: 25, sigmaY: 25),
           child: Container(
             decoration: BoxDecoration(
-              color: const Color(0xF21C1C1E),
+              color: isDark ? const Color(0xF21C1C1E) : const Color(0xFAFFFFFF),
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
-                color: Colors.white.withValues(alpha: 0.12),
+                color: isDark
+                    ? Colors.white.withValues(alpha: 0.12)
+                    : AppColors.lightBorder,
                 width: 0.5,
               ),
               boxShadow: const [
@@ -152,13 +156,14 @@ class _LogoutConfirmationDialogState extends ConsumerState<LogoutConfirmationDia
                           style: AppTypography.subtitle.copyWith(
                             fontWeight: FontWeight.bold,
                             fontSize: 17,
+                            color: AppColors.adaptiveTextPrimary(context),
                           ),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           'Are you sure you want to end your session?',
                           style: AppTypography.caption.copyWith(
-                            color: AppColors.textSecondary,
+                            color: AppColors.adaptiveTextSecondary(context),
                             fontSize: 12,
                           ),
                         ),
@@ -175,9 +180,9 @@ class _LogoutConfirmationDialogState extends ConsumerState<LogoutConfirmationDia
                 width: double.infinity,
                 padding: const EdgeInsets.all(AppSpacing.md),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceSecondary,
+                  color: AppColors.adaptiveSurfaceSecondary(context),
                   borderRadius: AppRadius.card,
-                  border: Border.all(color: AppColors.borderSubtle),
+                  border: Border.all(color: AppColors.adaptiveBorder(context)),
                 ),
                 child: Row(
                   children: [
@@ -203,10 +208,10 @@ class _LogoutConfirmationDialogState extends ConsumerState<LogoutConfirmationDia
                               Flexible(
                                 child: Text(
                                   name,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontWeight: FontWeight.bold,
                                     fontSize: 14,
-                                    color: AppColors.textPrimary,
+                                    color: AppColors.adaptiveTextPrimary(context),
                                   ),
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -233,9 +238,9 @@ class _LogoutConfirmationDialogState extends ConsumerState<LogoutConfirmationDia
                           const SizedBox(height: 2),
                           Text(
                             studentProfile?.displayUsername ?? email,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
-                              color: AppColors.textSecondary,
+                              color: AppColors.adaptiveTextSecondary(context),
                             ),
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -271,7 +276,7 @@ class _LogoutConfirmationDialogState extends ConsumerState<LogoutConfirmationDia
                       child: Text(
                         'Your study vault materials, notes, and academic structure remain safely preserved on this device.',
                         style: AppTypography.caption.copyWith(
-                          color: AppColors.textPrimary,
+                          color: AppColors.adaptiveTextPrimary(context),
                           fontSize: 11.5,
                           height: 1.35,
                         ),
@@ -305,10 +310,10 @@ class _LogoutConfirmationDialogState extends ConsumerState<LogoutConfirmationDia
                           ),
                         ),
                         const SizedBox(width: 8),
-                        const Expanded(
+                        Expanded(
                           child: Text(
                             'Wipe local copy on this device (public computer)',
-                            style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
+                            style: TextStyle(fontSize: 11.5, color: AppColors.adaptiveTextSecondary(context)),
                           ),
                         ),
                       ],
@@ -328,7 +333,7 @@ class _LogoutConfirmationDialogState extends ConsumerState<LogoutConfirmationDia
                     style: TextButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                     ),
-                    child: const Text('Cancel', style: TextStyle(color: AppColors.textSecondary)),
+                    child: Text('Cancel', style: TextStyle(color: AppColors.adaptiveTextSecondary(context))),
                   ),
                   const SizedBox(width: 8),
                   FilledButton.icon(

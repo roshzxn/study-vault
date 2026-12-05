@@ -82,7 +82,7 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.adaptiveSurface(ctx),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Row(
           children: [
@@ -90,20 +90,20 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
             const SizedBox(width: AppSpacing.xs),
             Text(
               'Clear Local Cache?',
-              style: AppTypography.title.copyWith(color: AppColors.textPrimary),
+              style: AppTypography.title.copyWith(color: AppColors.adaptiveTextPrimary(ctx)),
             ),
           ],
         ),
         content: Text(
           'This will remove locally cached file copies to free up device space.\n\nYour materials and cloud files remain completely safe in your Supabase account and will download automatically when accessed.',
-          style: AppTypography.bodySmall.copyWith(color: AppColors.textSecondary, height: 1.4),
+          style: AppTypography.bodySmall.copyWith(color: AppColors.adaptiveTextSecondary(ctx), height: 1.4),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
             child: Text(
               'Cancel',
-              style: AppTypography.button.copyWith(color: AppColors.textSecondary),
+              style: AppTypography.button.copyWith(color: AppColors.adaptiveTextSecondary(ctx)),
             ),
           ),
           ElevatedButton(
@@ -159,7 +159,7 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.surface,
+      backgroundColor: AppColors.adaptiveSurface(context),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -176,10 +176,10 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
                   children: [
                     Text(
                       'Sync Issues (${failedOps.length})',
-                      style: AppTypography.title.copyWith(color: AppColors.textPrimary),
+                      style: AppTypography.title.copyWith(color: AppColors.adaptiveTextPrimary(ctx)),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close_rounded, color: AppColors.textSecondary),
+                      icon: Icon(Icons.close_rounded, color: AppColors.adaptiveTextSecondary(ctx)),
                       onPressed: () => Navigator.of(ctx).pop(),
                     ),
                   ],
@@ -191,7 +191,7 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
                     child: Center(
                       child: Text(
                         'No sync errors found. All changes are synchronized!',
-                        style: AppTypography.bodySmall.copyWith(color: AppColors.textSecondary),
+                        style: AppTypography.bodySmall.copyWith(color: AppColors.adaptiveTextSecondary(ctx)),
                       ),
                     ),
                   )
@@ -200,7 +200,7 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
                     child: ListView.separated(
                       shrinkWrap: true,
                       itemCount: failedOps.length,
-                      separatorBuilder: (context, index) => const Divider(color: AppColors.border),
+                      separatorBuilder: (context, index) => Divider(color: AppColors.adaptiveBorder(context)),
                       itemBuilder: (context, index) {
                         final op = failedOps[index];
                         return ListTile(
@@ -216,19 +216,19 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
                           title: Text(
                             '${op.entityType.toUpperCase()} (${op.operation.name})',
                             style: AppTypography.bodySmall.copyWith(
-                              color: AppColors.textPrimary,
+                              color: AppColors.adaptiveTextPrimary(context),
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                           subtitle: Text(
                             op.lastError ?? 'Unknown synchronization error',
-                            style: AppTypography.caption.copyWith(color: AppColors.textMuted),
+                            style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(context)),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
                           trailing: Text(
                             'Try #${op.attemptCount}',
-                            style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+                            style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextSecondary(context)),
                           ),
                         );
                       },
@@ -266,9 +266,9 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
     final syncingCount = countsAsync.value?.syncing ?? 0;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.adaptiveBackground(context),
       appBar: AppBar(
-        backgroundColor: AppColors.background,
+        backgroundColor: AppColors.adaptiveBackground(context),
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded),
@@ -285,9 +285,9 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
         ),
         title: Text(
           'Storage & Sync',
-          style: AppTypography.title.copyWith(color: AppColors.textPrimary),
+          style: AppTypography.title.copyWith(color: AppColors.adaptiveTextPrimary(context)),
         ),
-        iconTheme: const IconThemeData(color: AppColors.textPrimary),
+        iconTheme: IconThemeData(color: AppColors.adaptiveTextPrimary(context)),
       ),
       body: Column(
         children: [
@@ -322,7 +322,7 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
     IconData statusIcon;
 
     if (syncState.isOffline) {
-      statusColor = AppColors.textSecondary;
+      statusColor = AppColors.adaptiveTextSecondary(context);
       statusLabel = 'Offline Mode';
       statusIcon = Icons.cloud_off_rounded;
     } else if (syncState.isDownloading) {
@@ -350,9 +350,9 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.adaptiveSurface(context),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.adaptiveBorder(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -363,7 +363,7 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
               Text(
                 'Cloud Synchronization',
                 style: AppTypography.body.copyWith(
-                  color: AppColors.textPrimary,
+                  color: AppColors.adaptiveTextPrimary(context),
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -400,7 +400,7 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
               Icon(
                 userEmail != null ? Icons.account_circle_outlined : Icons.person_outline_rounded,
                 size: 16,
-                color: AppColors.textSecondary,
+                color: AppColors.adaptiveTextSecondary(context),
               ),
               const SizedBox(width: AppSpacing.xs),
               Expanded(
@@ -409,7 +409,7 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
                       ? 'Connected: $userEmail'
                       : 'Local Guest Account (Login to sync across devices)',
                   style: AppTypography.bodySmall.copyWith(
-                    color: userEmail != null ? AppColors.textPrimary : AppColors.amber,
+                    color: userEmail != null ? AppColors.adaptiveTextPrimary(context) : AppColors.amber,
                   ),
                 ),
               ),
@@ -418,7 +418,7 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
           const SizedBox(height: AppSpacing.xxs),
           Text(
             'Last Synced: ${_formatSyncTime(syncState.lastSyncTime)}',
-            style: AppTypography.caption.copyWith(color: AppColors.textMuted),
+            style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(context)),
           ),
           if (syncState.syncedFilesCount > 0) ...[
             const SizedBox(height: AppSpacing.xxs),
@@ -464,9 +464,9 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.adaptiveSurface(context),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.adaptiveBorder(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -474,7 +474,7 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
           Text(
             'Storage Breakdown',
             style: AppTypography.body.copyWith(
-              color: AppColors.textPrimary,
+              color: AppColors.adaptiveTextPrimary(context),
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -502,12 +502,12 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
                     children: [
                       Text(
                         'Cloud Storage Usage',
-                        style: AppTypography.bodySmall.copyWith(color: AppColors.textSecondary),
+                        style: AppTypography.bodySmall.copyWith(color: AppColors.adaptiveTextSecondary(context)),
                       ),
                       Text(
                         '${_formatBytes(usedBytes)} of 5.0 GB',
                         style: AppTypography.bodySmall.copyWith(
-                          color: AppColors.textPrimary,
+                          color: AppColors.adaptiveTextPrimary(context),
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -519,7 +519,7 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
                     child: LinearProgressIndicator(
                       value: fraction,
                       minHeight: 8,
-                      backgroundColor: AppColors.surfaceSecondary,
+                      backgroundColor: AppColors.adaptiveSurfaceSecondary(context),
                       valueColor: AlwaysStoppedAnimation<Color>(
                         fraction > 0.9 ? AppColors.destructive : AppColors.primary,
                       ),
@@ -532,14 +532,14 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
                     subtitle: 'Workspaces, periods, subjects, outbox metadata',
                     size: _formatBytes(usage.localDbBytes),
                   ),
-                  const Divider(color: AppColors.border, height: AppSpacing.md),
+                  Divider(color: AppColors.adaptiveBorder(context), height: AppSpacing.md),
                   _buildStorageRow(
                     icon: Icons.folder_copy_outlined,
                     title: 'Local Cached Documents',
                     subtitle: 'Locally cached materials and PDF previews',
                     size: _formatBytes(usage.localMaterialFilesBytes),
                   ),
-                  const Divider(color: AppColors.border, height: AppSpacing.md),
+                  Divider(color: AppColors.adaptiveBorder(context), height: AppSpacing.md),
                   _buildStorageRow(
                     icon: Icons.cloud_outlined,
                     title: 'Cloud Storage (Supabase)',
@@ -553,14 +553,14 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
                       Text(
                         'Total On-Device Usage',
                         style: AppTypography.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
+                          color: AppColors.adaptiveTextSecondary(context),
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                       Text(
                         _formatBytes(usage.totalLocalBytes),
                         style: AppTypography.body.copyWith(
-                          color: AppColors.textPrimary,
+                          color: AppColors.adaptiveTextPrimary(context),
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -579,9 +579,9 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.adaptiveSurface(context),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.adaptiveBorder(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -589,7 +589,7 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
           Text(
             'Sync Preferences',
             style: AppTypography.body.copyWith(
-              color: AppColors.textPrimary,
+              color: AppColors.adaptiveTextPrimary(context),
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -600,29 +600,29 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
               contentPadding: EdgeInsets.zero,
               title: Text(
                 'Automatic Background Sync',
-                style: AppTypography.bodySmall.copyWith(color: AppColors.textPrimary),
+                style: AppTypography.bodySmall.copyWith(color: AppColors.adaptiveTextPrimary(context)),
               ),
               subtitle: Text(
                 'Continuously synchronize edits and files when connected',
-                style: AppTypography.caption.copyWith(color: AppColors.textMuted),
+                style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(context)),
               ),
               value: _autoSyncEnabled,
               activeThumbColor: AppColors.primary,
               onChanged: _updateAutoSync,
             ),
           ),
-          const Divider(color: AppColors.border, height: 1),
+          Divider(color: AppColors.adaptiveBorder(context), height: 1),
           Material(
             color: Colors.transparent,
             child: SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(
                 'Sync on Wi-Fi Only',
-                style: AppTypography.bodySmall.copyWith(color: AppColors.textPrimary),
+                style: AppTypography.bodySmall.copyWith(color: AppColors.adaptiveTextPrimary(context)),
               ),
               subtitle: Text(
                 'Conserve cellular data by pausing file uploads on mobile networks',
-                style: AppTypography.caption.copyWith(color: AppColors.textMuted),
+                style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(context)),
               ),
               value: _wifiOnly,
               activeThumbColor: AppColors.primary,
@@ -638,9 +638,9 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.adaptiveSurface(context),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.adaptiveBorder(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -651,7 +651,7 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
               Text(
                 'Outbox Queue',
                 style: AppTypography.body.copyWith(
-                  color: AppColors.textPrimary,
+                  color: AppColors.adaptiveTextPrimary(context),
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -662,12 +662,12 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
                     vertical: 2,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceSecondary,
+                    color: AppColors.adaptiveSurfaceSecondary(context),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
                     '${pending + failed + syncing} pending',
-                    style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+                    style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextSecondary(context)),
                   ),
                 ),
             ],
@@ -698,7 +698,7 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
                   label: 'Failed',
                   value: failed.toString(),
                   icon: Icons.warning_amber_rounded,
-                  color: failed > 0 ? AppColors.destructive : AppColors.textMuted,
+                  color: failed > 0 ? AppColors.destructive : AppColors.adaptiveTextMuted(context),
                 ),
               ),
             ],
@@ -759,8 +759,8 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
           const SizedBox(height: AppSpacing.sm),
           OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.textSecondary,
-              side: const BorderSide(color: AppColors.border),
+              foregroundColor: AppColors.adaptiveTextSecondary(context),
+              side: BorderSide(color: AppColors.adaptiveBorder(context)),
               minimumSize: const Size.fromHeight(38),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
@@ -783,8 +783,11 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
                       if (mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text('Cleaned $count synced outbox records.'),
-                            backgroundColor: AppColors.surfaceSecondary,
+                            content: Text(
+                              'Cleaned $count synced outbox records.',
+                              style: TextStyle(color: AppColors.adaptiveTextPrimary(context)),
+                            ),
+                            backgroundColor: AppColors.adaptiveSurfaceSecondary(context),
                           ),
                         );
                       }
@@ -804,7 +807,7 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.adaptiveSurface(context),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.destructive.withValues(alpha: 0.3)),
       ),
@@ -827,7 +830,7 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
           const SizedBox(height: AppSpacing.xs),
           Text(
             'Running out of space on this device? Clear offline cached files. Your files remain securely backed up in the cloud and will re-download on demand.',
-            style: AppTypography.caption.copyWith(color: AppColors.textMuted, height: 1.4),
+            style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(context), height: 1.4),
           ),
           const SizedBox(height: AppSpacing.sm),
           OutlinedButton.icon(
@@ -864,9 +867,9 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
         vertical: AppSpacing.xs,
       ),
       decoration: BoxDecoration(
-        color: AppColors.surfaceSecondary,
+        color: AppColors.adaptiveSurfaceSecondary(context),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.adaptiveBorder(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -878,7 +881,7 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
               Flexible(
                 child: Text(
                   label,
-                  style: AppTypography.caption.copyWith(color: AppColors.textMuted),
+                  style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(context)),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -889,7 +892,7 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
           Text(
             value,
             style: AppTypography.headline.copyWith(
-              color: AppColors.textPrimary,
+              color: AppColors.adaptiveTextPrimary(context),
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -906,7 +909,7 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
   }) {
     return Row(
       children: [
-        Icon(icon, size: 20, color: AppColors.textSecondary),
+        Icon(icon, size: 20, color: AppColors.adaptiveTextSecondary(context)),
         const SizedBox(width: AppSpacing.sm),
         Expanded(
           child: Column(
@@ -915,13 +918,13 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
               Text(
                 title,
                 style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textPrimary,
+                  color: AppColors.adaptiveTextPrimary(context),
                   fontWeight: FontWeight.w500,
                 ),
               ),
               Text(
                 subtitle,
-                style: AppTypography.caption.copyWith(color: AppColors.textMuted),
+                style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(context)),
               ),
             ],
           ),
@@ -929,7 +932,7 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
         Text(
           size,
           style: AppTypography.bodySmall.copyWith(
-            color: AppColors.textSecondary,
+            color: AppColors.adaptiveTextSecondary(context),
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -941,9 +944,9 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.adaptiveSurface(context),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.adaptiveBorder(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -965,7 +968,7 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
           Text(
             'Study Vault is offline-first. All workspaces, subjects, materials, and edits are written directly to your on-device SQLite database. When internet connectivity is available, an Outbox worker replicates changes to Supabase and downloads missing files automatically in the background.',
             style: AppTypography.caption.copyWith(
-              color: AppColors.textMuted,
+              color: AppColors.adaptiveTextMuted(context),
               height: 1.5,
             ),
           ),

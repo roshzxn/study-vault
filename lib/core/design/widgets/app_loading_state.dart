@@ -89,9 +89,12 @@ class _AppSkeletonBoxState extends State<AppSkeletonBox>
           width: widget.width,
           height: widget.height,
           decoration: BoxDecoration(
-            color: AppColors.surfaceElevated.withValues(alpha: _animation.value),
+            color: AppColors.adaptiveSurfaceElevated(context).withValues(alpha: _animation.value),
             borderRadius: widget.borderRadius ?? AppRadius.brMd,
-            border: AppBorders.allSubtle,
+            border: Border.all(
+              color: AppColors.adaptiveSeparator(context),
+              width: AppBorders.subtleWidth,
+            ),
           ),
         );
       },
@@ -116,13 +119,16 @@ class AppListSkeleton extends StatelessWidget {
       padding: EdgeInsets.zero,
       itemCount: count,
       separatorBuilder: (_, _) => AppSpacing.v12,
-      itemBuilder: (_, _) {
+      itemBuilder: (context, _) {
         return Container(
           padding: AppSpacing.p16,
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: AppColors.adaptiveSurface(context),
             borderRadius: AppRadius.card,
-            border: AppBorders.allStandard,
+            border: Border.all(
+              color: AppColors.adaptiveBorder(context),
+              width: AppBorders.subtleWidth,
+            ),
           ),
           child: const Row(
             children: [
@@ -213,12 +219,15 @@ class AppDashboardSkeleton extends StatelessWidget {
             childAspectRatio: 1.35,
           ),
           itemCount: 4,
-          itemBuilder: (_, _) => Container(
+          itemBuilder: (context, _) => Container(
             padding: const EdgeInsets.all(AppSpacing.md),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: AppColors.adaptiveSurface(context),
               borderRadius: AppRadius.card,
-              border: AppBorders.allStandard,
+              border: Border.all(
+                color: AppColors.adaptiveBorder(context),
+                width: AppBorders.subtleWidth,
+              ),
             ),
             child: const Column(
               crossAxisAlignment: CrossAxisAlignment.start,

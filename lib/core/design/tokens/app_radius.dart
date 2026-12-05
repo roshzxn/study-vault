@@ -38,4 +38,12 @@ class AppRadius {
   static const BorderRadius chip = brSm;
   static const BorderRadius modal = brLg;
   static const BorderRadius bottomSheet = BorderRadius.vertical(top: rXl);
+
+  /// Apple iOS squircle corner smoothing shape.
+  static ShapeBorder squircle([double radius = lg, BorderSide side = BorderSide.none]) {
+    return ContinuousRectangleBorder(
+      borderRadius: BorderRadius.circular(radius * 1.45),
+      side: side,
+    );
+  }
 }

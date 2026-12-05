@@ -1,9 +1,10 @@
 import 'dart:ui';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../tokens/tokens.dart';
 import 'app_button.dart';
 
-/// Clean academic dialog modal for confirmations and contextual actions.
+/// Clean iOS-inspired modal dialog + native [CupertinoAlertDialog] confirmation helper.
 class AppModal extends StatelessWidget {
   final String title;
   final String? message;
@@ -29,6 +30,43 @@ class AppModal extends StatelessWidget {
     this.isConfirmLoading = false,
     this.icon,
   });
+
+  /// Native iOS [CupertinoAlertDialog] confirmation prompt.
+  static Future<bool> confirmCupertino({
+    required BuildContext context,
+    required String title,
+    String? message,
+    String confirmText = 'Confirm',
+    String cancelText = 'Cancel',
+    bool isDestructive = false,
+  }) async {
+    final result = await showCupertinoDialog<bool>(
+      context: context,
+      barrierDismissible: true,
+      builder: (ctx) => CupertinoAlertDialog(
+        title: Text(title),
+        content: message != null
+            ? Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(message),
+              )
+            : null,
+        actions: [
+          CupertinoDialogAction(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(cancelText),
+          ),
+          CupertinoDialogAction(
+            isDestructiveAction: isDestructive,
+            isDefaultAction: !isDestructive,
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(confirmText),
+          ),
+        ],
+      ),
+    );
+    return result == true;
+  }
 
   static Future<T?> show<T>({
     required BuildContext context,
@@ -61,6 +99,8 @@ class AppModal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
+
     return Dialog(
       backgroundColor: Colors.transparent,
       elevation: 0,
@@ -71,10 +111,12 @@ class AppModal extends StatelessWidget {
           filter: ImageFilter.blur(sigmaX: 25, sigmaY: 25),
           child: Container(
             decoration: BoxDecoration(
-              color: const Color(0xF21C1C1E),
+              color: isDark ? const Color(0xF21C1C1E) : const Color(0xFAFFFFFF),
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
-                color: Colors.white.withValues(alpha: 0.12),
+                color: isDark
+                    ? Colors.white.withValues(alpha: 0.12)
+                    : AppColors.lightBorder,
                 width: 0.5,
               ),
               boxShadow: const [
@@ -100,13 +142,13 @@ class AppModal extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: isDestructive
                         ? AppColors.destructiveSubtle
-                        : AppColors.surfaceSecondary,
+                        : AppColors.adaptiveSurfaceSecondary(context),
                     borderRadius: AppRadius.brMd,
                     border: Border.all(
                       color: isDestructive
                           ? AppColors.destructive.withValues(alpha: 0.3)
-                          : AppColors.border,
-                      width: AppBorders.subtleWidth,
+                          : AppColors.adaptiveBorder(context),
+                      width: AppBorders.hairlineWidth,
                     ),
                   ),
                   child: Icon(
@@ -121,13 +163,17 @@ class AppModal extends StatelessWidget {
               ],
               Text(
                 title,
-                style: AppTypography.title,
+                style: AppTypography.title.copyWith(
+                  color: AppColors.adaptiveTextPrimary(context),
+                ),
               ),
               if (message != null) ...[
                 AppSpacing.v8,
                 Text(
                   message!,
-                  style: AppTypography.bodySmall,
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColors.adaptiveTextSecondary(context),
+                  ),
                 ),
               ],
               if (content != null) ...[

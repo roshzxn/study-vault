@@ -4,16 +4,21 @@ import 'package:flutter/services.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:study_vault/core/ai/ai_models.dart';
-import 'package:study_vault/core/ai/citation_builder.dart';
 import 'package:study_vault/core/database/local_db_service.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
+import 'package:study_vault/core/design/widgets/widgets.dart';
 import 'package:study_vault/core/providers/ai_providers.dart';
 import 'package:study_vault/features/ai/presentation/providers/chat_provider.dart';
+import 'package:study_vault/features/ai/presentation/widgets/ai_quick_setup_sheet.dart';
+import 'package:study_vault/features/ai/presentation/widgets/material_attachment_dialog.dart';
+import 'package:study_vault/features/auth/presentation/providers/auth_provider.dart';
 
-/// Clean academic message bubble supporting live streaming tokens,
-/// Markdown rendering, source citation navigation, and generation control.
-class StreamingMessageWidget extends ConsumerWidget {
+/// Clean ChatGPT-style message bubble supporting live streaming tokens,
+/// Markdown + syntax code blocks + mathematical equation formatting,
+/// inline expandable source citations, edit-and-resend, regenerate, and feedback.
+class StreamingMessageWidget extends ConsumerStatefulWidget {
   final ChatMessage message;
   final VoidCallback? onListen;
   final VoidCallback? onStop;
@@ -29,22 +34,44 @@ class StreamingMessageWidget extends ConsumerWidget {
     this.onOpenSource,
   });
 
+  @override
+  ConsumerState<StreamingMessageWidget> createState() =>
+      _StreamingMessageWidgetState();
+}
+
+class _StreamingMessageWidgetState extends ConsumerState<StreamingMessageWidget> {
+  AiSource? _expandedSource;
+
+  String _resolveUserId() {
+    try {
+      final authUser = ref.read(authRepositoryProvider).getCurrentUser();
+      if (authUser != null && authUser.id.isNotEmpty) return authUser.id;
+    } catch (_) {}
+    try {
+      final user = Supabase.instance.client.auth.currentUser;
+      if (user != null) return user.id;
+    } catch (_) {}
+    return 'guest';
+  }
+
   Future<void> _saveAsNote(BuildContext context) async {
-    final titleMatch = RegExp(r'^#+\s+(.+)$', multiLine: true).firstMatch(message.content);
+    final titleMatch =
+        RegExp(r'^#+\s+(.+)$', multiLine: true).firstMatch(widget.message.content);
     final title = titleMatch?.group(1)?.trim() ??
         'AI Study Insight (${DateTime.now().month}/${DateTime.now().day})';
+    final userId = _resolveUserId();
 
     try {
       final db = await LocalDbService.instance.database;
       final now = DateTime.now().toIso8601String();
       await db.insert('notes', {
         'id': 'note_ai_${DateTime.now().millisecondsSinceEpoch}',
-        'user_id': 'guest',
+        'user_id': userId,
         'title': title,
-        'content': message.content,
+        'content': widget.message.content,
         'created_at': now,
         'updated_at': now,
-        'sync_status': 'synced'
+        'sync_status': userId == 'guest' ? 'pending' : 'synced',
       });
 
       if (context.mounted) {
@@ -65,10 +92,13 @@ class StreamingMessageWidget extends ConsumerWidget {
     }
   }
 
-  Future<void> _createFlashcards(BuildContext context, WidgetRef ref) async {
-    final titleMatch = RegExp(r'^#+\s+(.+)$', multiLine: true).firstMatch(message.content);
+  Future<void> _createFlashcards(BuildContext context) async {
+    final titleMatch =
+        RegExp(r'^#+\s+(.+)$', multiLine: true).firstMatch(widget.message.content);
     final topic = titleMatch?.group(1)?.trim() ??
-        (message.sources?.isNotEmpty == true ? message.sources!.first.fileName : 'AI Study Topic');
+        (widget.message.sources?.isNotEmpty == true
+            ? widget.message.sources!.first.fileName
+            : 'AI Study Topic');
 
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
@@ -81,15 +111,16 @@ class StreamingMessageWidget extends ConsumerWidget {
       final llm = ref.read(llmServiceProvider);
       final cards = await llm.generateFlashcardDeck(
         topic: topic,
-        context: message.content,
+        context: widget.message.content,
       );
 
       if (cards.isNotEmpty) {
         final now = DateTime.now().toIso8601String();
+        final userId = _resolveUserId();
         final dbCards = cards.asMap().entries.map((entry) {
           return {
             'id': 'card_${DateTime.now().millisecondsSinceEpoch}_${entry.key}',
-            'user_id': 'guest',
+            'user_id': userId,
             'topic': topic,
             'front': entry.value['front'] ?? '',
             'back': entry.value['back'] ?? '',
@@ -117,12 +148,12 @@ class StreamingMessageWidget extends ConsumerWidget {
             ),
           );
         }
-      } else {
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Could not generate flashcards from this response')),
-          );
-        }
+      } else if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not generate flashcards from this response'),
+          ),
+        );
       }
     } catch (e) {
       if (context.mounted) {
@@ -131,6 +162,43 @@ class StreamingMessageWidget extends ConsumerWidget {
         );
       }
     }
+  }
+
+  void _showEditMessageDialog(BuildContext context) {
+    final editCtrl = TextEditingController(text: widget.message.content);
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Edit Prompt'),
+        content: TextField(
+          controller: editCtrl,
+          minLines: 2,
+          maxLines: 6,
+          autofocus: true,
+          decoration: const InputDecoration(
+            hintText: 'Update your question...',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final next = editCtrl.text.trim();
+              Navigator.of(ctx).pop();
+              if (next.isNotEmpty) {
+                ref
+                    .read(chatProvider.notifier)
+                    .editAndResendMessage(widget.message.id, next);
+              }
+            },
+            child: const Text('Save & Send'),
+          ),
+        ],
+      ),
+    );
   }
 
   void _openImageLightbox(BuildContext context, String path) {
@@ -154,17 +222,9 @@ class StreamingMessageWidget extends ConsumerWidget {
                     : Container(
                         padding: const EdgeInsets.all(32),
                         color: Colors.black54,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.image_outlined, color: Colors.white70, size: 48),
-                            const SizedBox(height: 12),
-                            Text(
-                              path.split(Platform.pathSeparator).last,
-                              style: const TextStyle(color: Colors.white70, fontSize: 13),
-                              textAlign: TextAlign.center,
-                            ),
-                          ],
+                        child: Text(
+                          path.split(Platform.pathSeparator).last,
+                          style: const TextStyle(color: Colors.white70),
                         ),
                       ),
               ),
@@ -173,11 +233,9 @@ class StreamingMessageWidget extends ConsumerWidget {
               top: 8,
               right: 8,
               child: IconButton(
-                icon: const Icon(Icons.close, color: Colors.white, size: 24),
+                icon: const Icon(Icons.close, color: Colors.white),
                 tooltip: 'Close preview',
-                style: IconButton.styleFrom(
-                  backgroundColor: Colors.black54,
-                ),
+                style: IconButton.styleFrom(backgroundColor: Colors.black54),
                 onPressed: () => Navigator.of(ctx).pop(),
               ),
             ),
@@ -188,254 +246,223 @@ class StreamingMessageWidget extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final isUser = message.isUser;
-    final isPartial = message.isPartial;
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+  Widget build(BuildContext context) {
+    final msg = widget.message;
+    final isDark = AppColors.isDark(context);
 
-    if (isUser) {
-      final hasImage = message.imagePath != null && message.imagePath!.isNotEmpty;
-      return Align(
-        alignment: Alignment.centerRight,
-        child: Container(
-          constraints: BoxConstraints(
-            maxWidth: MediaQuery.of(context).size.width * 0.82,
-          ),
-          margin: const EdgeInsets.only(bottom: AppSpacing.md),
-          padding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 11,
-          ),
-          decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF27272A) : const Color(0xFFF4F4F5),
-            borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(18),
-              topRight: Radius.circular(18),
-              bottomLeft: Radius.circular(18),
-              bottomRight: Radius.circular(4),
-            ),
-            border: Border.all(
-              color: isDark ? const Color(0xFF3F3F46) : const Color(0xFFE4E4E7),
-              width: 1.0,
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (hasImage) ...[
-                GestureDetector(
-                  key: const ValueKey('chat_image_thumbnail'),
-                  onTap: () => _openImageLightbox(context, message.imagePath!),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: Container(
-                      constraints: const BoxConstraints(
-                        maxHeight: 180,
-                        maxWidth: 240,
-                      ),
-                      color: isDark ? Colors.black26 : Colors.black12,
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          if (File(message.imagePath!).existsSync())
-                            Image.file(
-                              File(message.imagePath!),
-                              fit: BoxFit.cover,
-                              width: double.infinity,
-                            )
-                          else
-                            Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(Icons.image, size: 20, color: AppColors.primaryLight),
-                                  const SizedBox(width: 8),
-                                  Flexible(
-                                    child: Text(
-                                      message.imagePath!.split(Platform.pathSeparator).last,
-                                      style: const TextStyle(fontSize: 12),
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          Positioned(
-                            bottom: 6,
-                            right: 6,
-                            child: Container(
-                              padding: const EdgeInsets.all(4),
-                              decoration: BoxDecoration(
-                                color: Colors.black54,
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: const Icon(Icons.zoom_in, color: Colors.white, size: 16),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                if (message.content.isNotEmpty) const SizedBox(height: 8),
-              ],
-              if (message.content.isNotEmpty)
-                Text(
-                  message.content,
-                  style: TextStyle(
-                    color: isDark ? Colors.white : Colors.black87,
-                    fontSize: 15,
-                    height: 1.45,
-                    fontWeight: FontWeight.w400,
-                  ),
-                ),
-            ],
-          ),
-        ),
-      );
+    if (msg.isUser) {
+      return _buildUserBubble(context, msg, isDark);
     }
 
-    // Assistant Message Layout (ChatGPT style with sparkle avatar)
+    return _buildAssistantMessage(context, msg, isDark);
+  }
+
+  Widget _buildUserBubble(BuildContext context, ChatMessage msg, bool isDark) {
+    final hasImage = msg.imagePath != null && msg.imagePath!.isNotEmpty;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          IconButton(
+            icon: const Icon(Icons.edit_outlined, size: 15),
+            color: AppColors.adaptiveTextMuted(context),
+            tooltip: 'Edit message',
+            constraints: const BoxConstraints(),
+            padding: const EdgeInsets.only(right: 6, bottom: 6),
+            onPressed: () => _showEditMessageDialog(context),
+          ),
+          Flexible(
+            child: Container(
+              constraints: BoxConstraints(
+                maxWidth: MediaQuery.of(context).size.width * 0.78,
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
+              decoration: BoxDecoration(
+                color: isDark
+                    ? AppColors.chatUserBubbleDark
+                    : AppColors.chatUserBubbleLight,
+                borderRadius: const BorderRadius.only(
+                  topLeft: Radius.circular(18),
+                  topRight: Radius.circular(18),
+                  bottomLeft: Radius.circular(18),
+                  bottomRight: Radius.circular(4),
+                ),
+                border: Border.all(color: AppColors.adaptiveBorder(context)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (hasImage) ...[
+                    GestureDetector(
+                      key: const ValueKey('chat_image_thumbnail'),
+                      onTap: () => _openImageLightbox(context, msg.imagePath!),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: Container(
+                          constraints: const BoxConstraints(
+                            maxHeight: 160,
+                            maxWidth: 220,
+                          ),
+                          child: File(msg.imagePath!).existsSync()
+                              ? Image.file(
+                                  File(msg.imagePath!),
+                                  fit: BoxFit.cover,
+                                )
+                              : Padding(
+                                  padding: const EdgeInsets.all(12),
+                                  child: Text(
+                                    msg.imagePath!
+                                        .split(Platform.pathSeparator)
+                                        .last,
+                                    style: const TextStyle(fontSize: 12),
+                                  ),
+                                ),
+                        ),
+                      ),
+                    ),
+                    if (msg.content.isNotEmpty) const SizedBox(height: 8),
+                  ],
+                  if (msg.content.isNotEmpty)
+                    SelectableText(
+                      msg.content,
+                      style: TextStyle(
+                        color: AppColors.adaptiveTextPrimary(context),
+                        fontSize: 14.5,
+                        height: 1.45,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAssistantMessage(
+    BuildContext context,
+    ChatMessage msg,
+    bool isDark,
+  ) {
+    final isPartial = msg.isPartial;
+    final isAbstained = msg.isAbstention;
+
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.lg),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            width: 30,
-            height: 30,
+            width: 28,
+            height: 28,
             margin: const EdgeInsets.only(top: 2, right: 12),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF18181B) : const Color(0xFFF4F4F5),
+              color: isAbstained
+                  ? AppColors.warningSubtle
+                  : AppColors.studyModeSubtle,
               shape: BoxShape.circle,
               border: Border.all(
-                color: isDark ? const Color(0xFF27272A) : const Color(0xFFE4E4E7),
-                width: 1.0,
+                color: isAbstained
+                    ? AppColors.warning.withValues(alpha: 0.4)
+                    : AppColors.studyModeAccent.withValues(alpha: 0.4),
               ),
             ),
             child: Icon(
-              Icons.auto_awesome_rounded,
-              size: 15,
-              color: theme.colorScheme.primary,
+              isAbstained
+                  ? Icons.search_off_rounded
+                  : Icons.auto_awesome_rounded,
+              size: 14,
+              color: isAbstained
+                  ? AppColors.warning
+                  : AppColors.studyModeAccent,
             ),
           ),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (message.content.isEmpty && isPartial)
-                  _buildGeneratingPlaceholder(theme, isDark)
+                if (msg.content.isEmpty && isPartial)
+                  _buildGeneratingPlaceholder()
+                else if (isAbstained && !isPartial)
+                  _buildAbstentionCard(context, msg.content)
                 else
-                  _buildMarkdownContent(context, message.content, isStreaming: isPartial),
+                  _buildMarkdownContent(
+                    context,
+                    msg.content,
+                    isStreaming: isPartial,
+                  ),
 
-                // Stop Generating button (discreet, during streaming)
-                if (isPartial && onStop != null) ...[
-                  const SizedBox(height: 8),
-                  TextButton.icon(
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      minimumSize: Size.zero,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      backgroundColor: AppColors.rose.withValues(alpha: 0.1),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                if (!isPartial &&
+                    (msg.content.contains('Configure AI Provider') ||
+                        msg.content.contains('NO_PROVIDER_CONFIGURED'))) ...[
+                  const SizedBox(height: 10),
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      shape: const RoundedRectangleBorder(borderRadius: AppRadius.button),
+                      visualDensity: VisualDensity.compact,
                     ),
-                    icon: const Icon(Icons.stop_circle_outlined, size: 14, color: AppColors.rose),
+                    onPressed: () => AiQuickSetupSheet.show(context),
+                    icon: const Icon(Icons.auto_awesome_rounded, size: 15, color: Colors.white),
                     label: const Text(
-                      'Stop generating',
-                      style: TextStyle(fontSize: 12, color: AppColors.rose, fontWeight: FontWeight.bold),
+                      'Configure AI Provider',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
                     ),
-                    onPressed: onStop,
                   ),
                 ],
 
-                // Source Citations
-                if (message.sources != null && message.sources!.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  const Divider(height: 1, color: AppColors.border),
+                if (isPartial && widget.onStop != null) ...[
                   const SizedBox(height: 8),
-                  _buildSourcesSection(context, message.sources!),
+                  TextButton.icon(
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      backgroundColor: AppColors.destructiveSubtle,
+                    ),
+                    icon: const Icon(
+                      Icons.stop_circle_outlined,
+                      size: 14,
+                      color: AppColors.destructive,
+                    ),
+                    label: const Text(
+                      'Stop generating',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.destructive,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    onPressed: widget.onStop,
+                  ),
+                ],
+
+                // Expandable Verifiable Source Citations
+                if (msg.sources != null && msg.sources!.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  _buildCitationsBlock(context, msg.sources!),
                 ],
 
                 // Action Bar
                 if (!isPartial) ...[
                   const SizedBox(height: 8),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
-                            children: [
-                              if (onListen != null)
-                                IconButton(
-                                  icon: const Icon(Icons.volume_up_outlined, size: 16),
-                                  color: AppColors.textSecondary,
-                                  tooltip: 'Read aloud',
-                                  onPressed: onListen,
-                                  constraints: const BoxConstraints(),
-                                  padding: const EdgeInsets.only(right: 12),
-                                ),
-                              IconButton(
-                                icon: const Icon(Icons.copy_outlined, size: 16),
-                                color: AppColors.textSecondary,
-                                tooltip: 'Copy response',
-                                onPressed: () {
-                                  Clipboard.setData(ClipboardData(text: message.content));
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('Copied response to clipboard'),
-                                      duration: Duration(seconds: 1),
-                                    ),
-                                  );
-                                },
-                                constraints: const BoxConstraints(),
-                                padding: const EdgeInsets.only(right: 12),
-                              ),
-                              IconButton(
-                                icon: const Icon(Icons.bookmark_add_outlined, size: 16),
-                                color: AppColors.emerald,
-                                tooltip: 'Save as Note',
-                                onPressed: () => _saveAsNote(context),
-                                constraints: const BoxConstraints(),
-                                padding: const EdgeInsets.only(right: 8),
-                              ),
-                              IconButton(
-                                icon: const Icon(Icons.style_outlined, size: 16),
-                                color: AppColors.amber,
-                                tooltip: 'Create Flashcards',
-                                onPressed: () => _createFlashcards(context, ref),
-                                constraints: const BoxConstraints(),
-                                padding: const EdgeInsets.only(right: 8),
-                              ),
-                              IconButton(
-                                icon: const Icon(Icons.quiz_outlined, size: 16),
-                                color: AppColors.cyan,
-                                tooltip: 'Practice Quiz',
-                                onPressed: () {
-                                  final titleMatch = RegExp(r'^#+\s+(.+)$', multiLine: true).firstMatch(message.content);
-                                  final topic = titleMatch?.group(1)?.trim() ??
-                                      (message.sources?.isNotEmpty == true ? message.sources!.first.fileName : 'AI Study Topic');
-                                  context.push('/study/quiz/${Uri.encodeComponent(topic)}');
-                                },
-                                constraints: const BoxConstraints(),
-                                padding: const EdgeInsets.only(right: 8),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      if (message.content.contains('⚠️') && onRetry != null)
-                        TextButton.icon(
-                          icon: const Icon(Icons.refresh, size: 14),
-                          label: const Text('Retry', style: TextStyle(fontSize: 12)),
-                          onPressed: onRetry,
-                        ),
-                    ],
-                  ),
+                  _buildActionBar(context, msg),
                 ],
               ],
             ),
@@ -445,36 +472,88 @@ class StreamingMessageWidget extends ConsumerWidget {
     );
   }
 
-  Widget _buildGeneratingPlaceholder(ThemeData theme, bool isDark) {
+  Widget _buildAbstentionCard(BuildContext context, String text) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.warningSubtle,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: AppColors.warning.withValues(alpha: 0.35),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.info_outline_rounded,
+                size: 16,
+                color: AppColors.warning,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                'Not Found in Selected Study Materials',
+                style: AppTypography.bodySmall.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.warning,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            text,
+            style: AppTypography.body.copyWith(
+              color: AppColors.adaptiveTextPrimary(context),
+              height: 1.45,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              OutlinedButton.icon(
+                onPressed: () => MaterialAttachmentDialog.show(context),
+                icon: const Icon(Icons.attach_file_rounded, size: 15),
+                label: const Text('Select Other Material',
+                    style: TextStyle(fontSize: 12)),
+              ),
+              TextButton.icon(
+                onPressed: () => context.push('/library'),
+                icon: const Icon(Icons.upload_file_rounded, size: 15),
+                label: const Text('Upload Material',
+                    style: TextStyle(fontSize: 12)),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGeneratingPlaceholder() {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8.0),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 7,
-            height: 7,
-            decoration: BoxDecoration(
-              color: theme.colorScheme.primary,
+            width: 6,
+            height: 6,
+            decoration: const BoxDecoration(
+              color: AppColors.studyModeAccent,
               shape: BoxShape.circle,
             ),
           ),
-          const SizedBox(width: 5),
-          Container(
-            width: 7,
-            height: 7,
-            decoration: BoxDecoration(
-              color: theme.colorScheme.primary.withValues(alpha: 0.6),
-              shape: BoxShape.circle,
-            ),
-          ),
-          const SizedBox(width: 5),
-          Container(
-            width: 7,
-            height: 7,
-            decoration: BoxDecoration(
-              color: theme.colorScheme.primary.withValues(alpha: 0.3),
-              shape: BoxShape.circle,
+          const SizedBox(width: 6),
+          Text(
+            'Searching your study materials...',
+            style: AppTypography.caption.copyWith(
+              color: AppColors.adaptiveTextSecondary(context),
             ),
           ),
         ],
@@ -482,221 +561,268 @@ class StreamingMessageWidget extends ConsumerWidget {
     );
   }
 
-  Widget _buildMarkdownContent(BuildContext context, String content, {bool isStreaming = false}) {
-    final displayContent = isStreaming ? '$content ▎' : content;
+  Widget _buildMarkdownContent(
+    BuildContext context,
+    String content, {
+    bool isStreaming = false,
+  }) {
+    final formatted = MathMarkdownPreprocessor.format(content);
+    final displayContent = isStreaming ? '$formatted ▎' : formatted;
+    final textColor = AppColors.adaptiveTextPrimary(context);
+    final secondaryColor = AppColors.adaptiveTextSecondary(context);
+
     return MarkdownBody(
       data: displayContent,
       selectable: true,
+      syntaxHighlighter: StudyVaultSyntaxHighlighter(context),
       styleSheet: MarkdownStyleSheet(
-        p: const TextStyle(
-          color: AppColors.textPrimary,
-          fontSize: 14.5,
-          height: 1.55,
-        ),
-        h1: const TextStyle(
-          color: AppColors.textPrimary,
+        p: TextStyle(color: textColor, fontSize: 14.5, height: 1.55),
+        h1: TextStyle(
+          color: textColor,
           fontSize: 18,
-          fontWeight: FontWeight.bold,
-          height: 1.3,
+          fontWeight: FontWeight.w700,
+          height: 1.35,
         ),
-        h2: const TextStyle(
-          color: AppColors.textPrimary,
+        h2: TextStyle(
+          color: textColor,
           fontSize: 16,
-          fontWeight: FontWeight.bold,
-          height: 1.3,
+          fontWeight: FontWeight.w700,
+          height: 1.35,
         ),
-        h3: const TextStyle(
+        h3: TextStyle(
           color: AppColors.primaryLight,
           fontSize: 14.5,
-          fontWeight: FontWeight.bold,
-        ),
-        strong: const TextStyle(
-          color: AppColors.textPrimary,
           fontWeight: FontWeight.w700,
         ),
-        em: const TextStyle(
-          color: AppColors.textSecondary,
-          fontStyle: FontStyle.italic,
-        ),
+        strong: TextStyle(color: textColor, fontWeight: FontWeight.w700),
+        em: TextStyle(color: secondaryColor, fontStyle: FontStyle.italic),
         tableBorder: TableBorder.all(
-          color: AppColors.cardBorder,
+          color: AppColors.adaptiveBorder(context),
           width: 1,
         ),
         tableHead: const TextStyle(
-          fontWeight: FontWeight.bold,
+          fontWeight: FontWeight.w700,
           color: AppColors.primaryLight,
         ),
-        code: const TextStyle(
-          backgroundColor: AppColors.surfaceVariant,
-          color: AppColors.cyan,
+        code: TextStyle(
+          backgroundColor: AppColors.adaptiveSurfaceElevated(context),
+          color: AppColors.studyModeAccent,
           fontFamily: 'monospace',
           fontSize: 13,
         ),
+        codeblockPadding: const EdgeInsets.all(12),
         codeblockDecoration: BoxDecoration(
-          color: AppColors.surfaceVariant,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: AppColors.cardBorder),
+          color: AppColors.isDark(context)
+              ? AppColors.codeBlockDark
+              : AppColors.codeBlockLight,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: AppColors.adaptiveBorder(context)),
         ),
-        blockquote: const TextStyle(
-          color: AppColors.textSecondary,
+        blockquote: TextStyle(
+          color: secondaryColor,
           fontStyle: FontStyle.italic,
         ),
         blockquoteDecoration: const BoxDecoration(
-          border: Border(left: BorderSide(color: AppColors.primary, width: 3)),
+          border: Border(
+            left: BorderSide(color: AppColors.studyModeAccent, width: 3),
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildSourcesSection(BuildContext context, List<AiSource> sources) {
+  Widget _buildCitationsBlock(BuildContext context, List<AiSource> sources) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            const Icon(Icons.source_outlined, size: 14, color: AppColors.primaryLight),
-            const SizedBox(width: 6),
-            Text(
-              'Grounded Sources (${sources.length})',
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textSecondary,
-              ),
-            ),
-          ],
+        Text(
+          'Grounded Sources (${sources.length})',
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w600,
+            color: AppColors.adaptiveTextMuted(context),
+          ),
         ),
         const SizedBox(height: 6),
         Wrap(
           spacing: 6,
           runSpacing: 6,
           children: sources.map((source) {
-            final label = CitationBuilder.formatCitationChip(source);
-            return ActionChip(
-              avatar: const Icon(Icons.description_outlined, size: 12, color: AppColors.primaryLight),
-              label: Text(
-                label,
-                style: const TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.primaryLight,
-                ),
-              ),
-              backgroundColor: AppColors.primary.withValues(alpha: 0.08),
-              side: BorderSide(color: AppColors.primary.withValues(alpha: 0.25)),
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              onPressed: () {
-                if (onOpenSource != null) {
-                  onOpenSource!(source);
+            final isSelected = _expandedSource?.chunkId == source.chunkId &&
+                _expandedSource?.pageNumber == source.pageNumber;
+            return CitationChip(
+              source: source,
+              isSelected: isSelected,
+              onTap: () {
+                if (widget.onOpenSource != null) {
+                  widget.onOpenSource!(source);
                 } else {
-                  _showSourceDetail(context, source);
+                  setState(() {
+                    _expandedSource = isSelected ? null : source;
+                  });
                 }
               },
             );
           }).toList(),
         ),
+        if (_expandedSource != null) ...[
+          const SizedBox(height: 8),
+          CitationEvidenceCard(
+            source: _expandedSource!,
+            onClose: () => setState(() => _expandedSource = null),
+            onQuizMaterial: () {
+              final s = _expandedSource!;
+              context.push(
+                '/study/quiz/${Uri.encodeComponent(s.fileName)}',
+                extra: {
+                  if (s.fileId.isNotEmpty) 'materialId': s.fileId,
+                },
+              );
+            },
+            onOpenViewer: () {
+              final s = _expandedSource!;
+              final targetId =
+                  s.fileId.isNotEmpty && s.fileId != 'local_id' ? s.fileId : '';
+              if (targetId.isEmpty) return;
+              final firstWords = (s.snippet ?? '')
+                  .trim()
+                  .split(RegExp(r'\s+'))
+                  .take(4)
+                  .join(' ');
+              final queryPart = firstWords.isNotEmpty
+                  ? '&query=${Uri.encodeComponent(firstWords)}'
+                  : '';
+              context.push('/files/$targetId?page=${s.pageNumber}$queryPart');
+            },
+          ),
+        ],
       ],
     );
   }
 
-  void _showSourceDetail(BuildContext context, AiSource source) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  const Icon(Icons.menu_book_rounded, color: AppColors.primary),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      source.fileName,
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                ],
+  Widget _buildActionBar(BuildContext context, ChatMessage msg) {
+    final muted = AppColors.adaptiveTextMuted(context);
+    final isErrorOrMissingConfig = msg.content.contains('⚠️') ||
+        msg.content.contains('Configure AI Provider') ||
+        msg.content.contains('NO_PROVIDER_CONFIGURED');
+    final suppressStudyActions = msg.isAbstention || isErrorOrMissingConfig;
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 2,
+      runSpacing: 2,
+      children: [
+        IconButton(
+          icon: const Icon(Icons.copy_outlined, size: 15),
+          color: muted,
+          tooltip: 'Copy response',
+          constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+          padding: EdgeInsets.zero,
+          onPressed: () {
+            Clipboard.setData(ClipboardData(text: msg.content));
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Copied response to clipboard'),
+                duration: Duration(seconds: 1),
               ),
-              const SizedBox(height: 6),
-              Text(
-                'Page ${source.pageNumber} • Grounding Confidence: ${(source.similarity * 100).toStringAsFixed(0)}%',
-                style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
-              ),
-              if (source.snippet != null && source.snippet!.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceVariant,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: AppColors.cardBorder),
-                  ),
-                  child: Text(
-                    source.snippet!,
-                    style: const TextStyle(fontSize: 13, height: 1.4),
-                  ),
-                ),
-              ],
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                  icon: const Icon(Icons.menu_book_rounded, size: 18),
-                  label: Text('Open Page ${source.pageNumber} in PDF Reader'),
-                  onPressed: () {
-                    Navigator.pop(ctx);
-                    final targetId = source.fileId.isNotEmpty && source.fileId != 'local_id'
-                        ? source.fileId
-                        : 'sample';
-                    final firstWords = (source.snippet ?? '')
-                        .trim()
-                        .split(RegExp(r'\s+'))
-                        .take(4)
-                        .join(' ');
-                    final queryPart = firstWords.isNotEmpty
-                        ? '&query=${Uri.encodeComponent(firstWords)}'
-                        : '';
-                    context.push('/files/$targetId?page=${source.pageNumber}$queryPart');
-                  },
-                ),
-              ),
-              const SizedBox(height: 8),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.cyan,
-                    side: const BorderSide(color: AppColors.cyan),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                  icon: const Icon(Icons.quiz_outlined, size: 18),
-                  label: const Text('Quiz Me on this Document'),
-                  onPressed: () {
-                    Navigator.pop(ctx);
-                    context.push('/study/quiz/${Uri.encodeComponent(source.fileName)}');
-                  },
-                ),
-              ),
-            ],
-          ),
+            );
+          },
         ),
-      ),
+        IconButton(
+          icon: const Icon(Icons.refresh_rounded, size: 16),
+          color: muted,
+          tooltip: 'Regenerate response',
+          constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+          padding: EdgeInsets.zero,
+          onPressed: () {
+            ref.read(chatProvider.notifier).regenerateResponse(msg.id);
+          },
+        ),
+        if (!suppressStudyActions && widget.onListen != null)
+          IconButton(
+            icon: const Icon(Icons.volume_up_outlined, size: 16),
+            color: muted,
+            tooltip: 'Read aloud',
+            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+            padding: EdgeInsets.zero,
+            onPressed: widget.onListen,
+          ),
+        if (!suppressStudyActions) ...[
+          IconButton(
+            icon: Icon(
+              msg.feedback == 1
+                  ? Icons.thumb_up_rounded
+                  : Icons.thumb_up_outlined,
+              size: 15,
+            ),
+            color: msg.feedback == 1 ? AppColors.studyModeAccent : muted,
+            tooltip: 'Helpful',
+            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+            padding: EdgeInsets.zero,
+            onPressed: () =>
+                ref.read(chatProvider.notifier).setMessageFeedback(msg.id, 1),
+          ),
+          IconButton(
+            icon: Icon(
+              msg.feedback == -1
+                  ? Icons.thumb_down_rounded
+                  : Icons.thumb_down_outlined,
+              size: 15,
+            ),
+            color: msg.feedback == -1 ? AppColors.destructive : muted,
+            tooltip: 'Not helpful',
+            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+            padding: EdgeInsets.zero,
+            onPressed: () =>
+                ref.read(chatProvider.notifier).setMessageFeedback(msg.id, -1),
+          ),
+          IconButton(
+            icon: const Icon(Icons.bookmark_add_outlined, size: 15),
+            color: muted,
+            tooltip: 'Save as Note',
+            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+            padding: EdgeInsets.zero,
+            onPressed: () => _saveAsNote(context),
+          ),
+          IconButton(
+            icon: const Icon(Icons.style_outlined, size: 15),
+            color: muted,
+            tooltip: 'Create Flashcards',
+            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+            padding: EdgeInsets.zero,
+            onPressed: () => _createFlashcards(context),
+          ),
+          IconButton(
+            icon: const Icon(Icons.quiz_outlined, size: 15),
+            color: muted,
+            tooltip: 'Practice Quiz',
+            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+            padding: EdgeInsets.zero,
+            onPressed: () {
+              final titleMatch =
+                  RegExp(r'^#+\s+(.+)$', multiLine: true).firstMatch(msg.content);
+              final topic = titleMatch?.group(1)?.trim() ??
+                  (msg.sources?.isNotEmpty == true
+                      ? msg.sources!.first.fileName
+                      : 'AI Study Topic');
+              context.push(
+                '/study/quiz/${Uri.encodeComponent(topic)}',
+                extra: {
+                  if (msg.sources?.isNotEmpty == true)
+                    'materialIds': msg.sources!
+                        .map((s) => s.fileId)
+                        .where((id) => id.isNotEmpty)
+                        .toList(),
+                },
+              );
+            },
+          ),
+        ],
+        if (isErrorOrMissingConfig && widget.onRetry != null)
+          TextButton(
+            onPressed: widget.onRetry,
+            child: const Text('Retry', style: TextStyle(fontSize: 12)),
+          ),
+      ],
     );
   }
 }

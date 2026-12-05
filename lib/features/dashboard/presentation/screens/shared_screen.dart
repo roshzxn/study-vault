@@ -42,13 +42,16 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.adaptiveSurface(ctx),
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-        title: const Text('Stop Sharing?'),
+        title: Text(
+          'Stop Sharing?',
+          style: AppTypography.title.copyWith(color: AppColors.adaptiveTextPrimary(ctx)),
+        ),
         content: Text(
           'Stop sharing "${item.resourceTitle}" with @${item.recipientUsername ?? "student"}? '
           'They will lose access to this shared resource. Note: Any independent copy they already saved into their personal Vault will remain in their Vault.',
-          style: AppTypography.body.copyWith(color: AppColors.textSecondary),
+          style: AppTypography.body.copyWith(color: AppColors.adaptiveTextSecondary(ctx)),
         ),
         actions: [
           TextButton(
@@ -77,7 +80,7 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
   void _showNotificationsSheet(BuildContext context) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.surface,
+      backgroundColor: AppColors.adaptiveSurface(context),
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -87,7 +90,7 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
         maxChildSize: 0.9,
         minChildSize: 0.4,
         expand: false,
-        builder: (_, scrollCtrl) => _buildNotificationsSheetContent(scrollCtrl),
+        builder: (sheetCtx, scrollCtrl) => _buildNotificationsSheetContent(sheetCtx, scrollCtrl),
       ),
     );
   }
@@ -97,13 +100,13 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
     final unreadNotifs = ref.watch(shareNotificationsProvider).unreadCount;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.adaptiveBackground(context),
       appBar: AppBar(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.adaptiveSurface(context),
         elevation: 0,
         leading: (GoRouter.maybeOf(context)?.canPop() ?? (Navigator.maybeOf(context)?.canPop() ?? false))
             ? IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.textPrimary),
+                icon: Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.adaptiveTextPrimary(context)),
                 onPressed: () {
                   if (GoRouter.maybeOf(context)?.canPop() ?? false) {
                     context.pop();
@@ -115,7 +118,10 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
             : null,
         title: Text(
           'Shared & Collaboration',
-          style: AppTypography.subtitle.copyWith(fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+          style: AppTypography.subtitle.copyWith(
+            fontWeight: FontWeight.bold,
+            color: AppColors.adaptiveTextPrimary(context),
+          ),
         ),
         actions: [
           IconButton(
@@ -124,12 +130,12 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
             onPressed: () => context.push('/classrooms'),
           ),
           IconButton(
-            icon: const Icon(Icons.person_search_rounded, color: AppColors.textPrimary),
+            icon: Icon(Icons.person_search_rounded, color: AppColors.adaptiveTextPrimary(context)),
             tooltip: 'Search Students',
             onPressed: () => StudentSearchSheet.show(context),
           ),
           IconButton(
-            icon: const Icon(Icons.qr_code_rounded, color: AppColors.textPrimary),
+            icon: Icon(Icons.qr_code_rounded, color: AppColors.adaptiveTextPrimary(context)),
             tooltip: 'My Study Vault QR',
             onPressed: () => QrDiscoveryModal.show(context),
           ),
@@ -138,7 +144,7 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
             alignment: Alignment.center,
             children: [
               IconButton(
-                icon: const Icon(Icons.notifications_outlined, color: AppColors.textPrimary),
+                icon: Icon(Icons.notifications_outlined, color: AppColors.adaptiveTextPrimary(context)),
                 tooltip: 'Sharing Notifications',
                 onPressed: () => _showNotificationsSheet(context),
               ),
@@ -163,7 +169,7 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
             ],
           ),
           IconButton(
-            icon: const Icon(Icons.shield_outlined, color: AppColors.textPrimary),
+            icon: Icon(Icons.shield_outlined, color: AppColors.adaptiveTextPrimary(context)),
             tooltip: 'Privacy & Sharing Settings',
             onPressed: () {
               Navigator.of(context).push(
@@ -176,7 +182,7 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
           controller: _tabController,
           indicatorColor: AppColors.primaryLight,
           labelColor: AppColors.primaryLight,
-          unselectedLabelColor: AppColors.textMuted,
+          unselectedLabelColor: AppColors.adaptiveTextMuted(context),
           labelStyle: AppTypography.subtitle.copyWith(fontWeight: FontWeight.w600, fontSize: 13),
           tabs: const [
             Tab(text: 'Shared With Me'),
@@ -189,9 +195,9 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
         child: TabBarView(
           controller: _tabController,
           children: [
-            _buildSharedWithMeTab(),
-            _buildSharedByMeTab(),
-            _buildUnifiedGroupsTab(),
+            _buildSharedWithMeTab(context),
+            _buildSharedByMeTab(context),
+            _buildUnifiedGroupsTab(context),
           ],
         ),
       ),
@@ -201,7 +207,7 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
   // ===========================================================================
   // TAB 1: SHARED WITH ME
   // ===========================================================================
-  Widget _buildSharedWithMeTab() {
+  Widget _buildSharedWithMeTab(BuildContext context) {
     final state = ref.watch(sharedWithMeProvider);
 
     if (state.isLoading) {
@@ -234,7 +240,7 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
           final isExpired = item.isExpired;
 
           return Card(
-            color: AppColors.surface,
+            color: AppColors.adaptiveSurface(ctx),
             shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.md),
@@ -245,11 +251,13 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
                     children: [
                       CircleAvatar(
                         radius: 18,
-                        backgroundColor: isExpired ? AppColors.textMuted.withValues(alpha: 0.15) : AppColors.primaryLight.withValues(alpha: 0.15),
+                        backgroundColor: isExpired
+                            ? AppColors.adaptiveTextMuted(ctx).withValues(alpha: 0.15)
+                            : AppColors.primaryLight.withValues(alpha: 0.15),
                         child: Icon(
                           Icons.description_outlined,
                           size: 18,
-                          color: isExpired ? AppColors.textMuted : AppColors.primaryLight,
+                          color: isExpired ? AppColors.adaptiveTextMuted(ctx) : AppColors.primaryLight,
                         ),
                       ),
                       const SizedBox(width: AppSpacing.sm),
@@ -261,12 +269,13 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
                               item.resourceTitle,
                               style: AppTypography.body.copyWith(
                                 fontWeight: FontWeight.bold,
+                                color: AppColors.adaptiveTextPrimary(ctx),
                                 decoration: isExpired ? TextDecoration.lineThrough : null,
                               ),
                             ),
                             Text(
                               'Shared by @${item.ownerUsername?.replaceAll('@', '') ?? "scholar"} • ${item.relativeCreatedTime}',
-                              style: AppTypography.caption.copyWith(color: AppColors.textMuted),
+                              style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(ctx)),
                             ),
                           ],
                         ),
@@ -291,12 +300,15 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
                       width: double.infinity,
                       padding: const EdgeInsets.all(AppSpacing.sm),
                       decoration: BoxDecoration(
-                        color: AppColors.surfaceSecondary,
+                        color: AppColors.adaptiveSurfaceSecondary(ctx),
                         borderRadius: AppRadius.chip,
                       ),
                       child: Text(
                         '"${item.message!}"',
-                        style: AppTypography.caption.copyWith(fontStyle: FontStyle.italic, color: AppColors.textSecondary),
+                        style: AppTypography.caption.copyWith(
+                          fontStyle: FontStyle.italic,
+                          color: AppColors.adaptiveTextSecondary(ctx),
+                        ),
                       ),
                     ),
                   ],
@@ -327,7 +339,7 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
                         ),
                       ],
                       IconButton(
-                        icon: const Icon(Icons.close_rounded, size: 18, color: AppColors.textMuted),
+                        icon: Icon(Icons.close_rounded, size: 18, color: AppColors.adaptiveTextMuted(ctx)),
                         tooltip: 'Remove from Shared',
                         onPressed: () => ref.read(sharedWithMeProvider.notifier).removeItem(item.id),
                       ),
@@ -345,7 +357,7 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
   // ===========================================================================
   // TAB 2: SHARED BY ME
   // ===========================================================================
-  Widget _buildSharedByMeTab() {
+  Widget _buildSharedByMeTab(BuildContext context) {
     final state = ref.watch(sharedByMeProvider);
 
     if (state.isLoading) {
@@ -377,7 +389,7 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
           final item = state.items[index];
 
           return Card(
-            color: AppColors.surface,
+            color: AppColors.adaptiveSurface(ctx),
             shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.md),
@@ -396,10 +408,16 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(item.resourceTitle, style: AppTypography.body.copyWith(fontWeight: FontWeight.bold)),
+                            Text(
+                              item.resourceTitle,
+                              style: AppTypography.body.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.adaptiveTextPrimary(ctx),
+                              ),
+                            ),
                             Text(
                               'Shared with @${item.recipientUsername?.replaceAll('@', '') ?? "student"} • ${item.expiryDescription}',
-                              style: AppTypography.caption.copyWith(color: AppColors.textMuted),
+                              style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(ctx)),
                             ),
                           ],
                         ),
@@ -423,7 +441,7 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
                     children: [
                       Text(
                         'Permissions: ${item.permissions.map((p) => p.label).join(', ')}',
-                        style: AppTypography.caption.copyWith(color: AppColors.textSecondary, fontSize: 12),
+                        style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextSecondary(ctx), fontSize: 12),
                       ),
                       if (item.isActive)
                         OutlinedButton(
@@ -450,18 +468,18 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
   // ===========================================================================
   // TAB 3: UNIFIED GROUPS & PACKS
   // ===========================================================================
-  Widget _buildUnifiedGroupsTab() {
+  Widget _buildUnifiedGroupsTab(BuildContext context) {
     return Column(
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
           child: Material(
-            color: AppColors.surfaceSecondary,
+            color: AppColors.adaptiveSurfaceSecondary(context),
             borderRadius: BorderRadius.circular(12),
             child: Container(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.cardBorder),
+                border: Border.all(color: AppColors.adaptiveBorder(context)),
               ),
               padding: const EdgeInsets.all(4),
               child: Row(
@@ -473,7 +491,7 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
                       child: Ink(
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         decoration: BoxDecoration(
-                          color: _groupsSubTab == 0 ? AppColors.surface : Colors.transparent,
+                          color: _groupsSubTab == 0 ? AppColors.adaptiveSurface(context) : Colors.transparent,
                           borderRadius: BorderRadius.circular(10),
                           boxShadow: _groupsSubTab == 0
                               ? [
@@ -491,14 +509,14 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
                             Icon(
                               Icons.groups_rounded,
                               size: 16,
-                              color: _groupsSubTab == 0 ? AppColors.primaryLight : AppColors.textSecondary,
+                              color: _groupsSubTab == 0 ? AppColors.primaryLight : AppColors.adaptiveTextSecondary(context),
                             ),
                             const SizedBox(width: 6),
                             Text(
                               'Study Groups',
                               style: AppTypography.caption.copyWith(
                                 fontWeight: _groupsSubTab == 0 ? FontWeight.bold : FontWeight.normal,
-                                color: _groupsSubTab == 0 ? AppColors.textPrimary : AppColors.textSecondary,
+                                color: _groupsSubTab == 0 ? AppColors.adaptiveTextPrimary(context) : AppColors.adaptiveTextSecondary(context),
                               ),
                             ),
                           ],
@@ -513,7 +531,7 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
                       child: Ink(
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         decoration: BoxDecoration(
-                          color: _groupsSubTab == 1 ? AppColors.surface : Colors.transparent,
+                          color: _groupsSubTab == 1 ? AppColors.adaptiveSurface(context) : Colors.transparent,
                           borderRadius: BorderRadius.circular(10),
                           boxShadow: _groupsSubTab == 1
                               ? [
@@ -531,14 +549,14 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
                             Icon(
                               Icons.folder_zip_outlined,
                               size: 16,
-                              color: _groupsSubTab == 1 ? AppColors.primaryLight : AppColors.textSecondary,
+                              color: _groupsSubTab == 1 ? AppColors.primaryLight : AppColors.adaptiveTextSecondary(context),
                             ),
                             const SizedBox(width: 6),
                             Text(
                               'Study Packs',
                               style: AppTypography.caption.copyWith(
                                 fontWeight: _groupsSubTab == 1 ? FontWeight.bold : FontWeight.normal,
-                                color: _groupsSubTab == 1 ? AppColors.textPrimary : AppColors.textSecondary,
+                                color: _groupsSubTab == 1 ? AppColors.adaptiveTextPrimary(context) : AppColors.adaptiveTextSecondary(context),
                               ),
                             ),
                           ],
@@ -552,7 +570,7 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
           ),
         ),
         Expanded(
-          child: _groupsSubTab == 0 ? _buildGroupsTab() : _buildStudyPacksTab(),
+          child: _groupsSubTab == 0 ? _buildGroupsTab(context) : _buildStudyPacksTab(context),
         ),
       ],
     );
@@ -561,7 +579,7 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
   // ===========================================================================
   // SUB-VIEW: STUDY GROUPS
   // ===========================================================================
-  Widget _buildGroupsTab() {
+  Widget _buildGroupsTab(BuildContext context) {
     final groupsState = ref.watch(studyGroupsProvider);
 
     return Scaffold(
@@ -598,7 +616,7 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
                     itemBuilder: (ctx, index) {
                       final group = groupsState.groups[index];
                       return Card(
-                        color: AppColors.surface,
+                        color: AppColors.adaptiveSurface(ctx),
                         shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
                         child: InkWell(
                           borderRadius: AppRadius.card,
@@ -621,12 +639,19 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Text(group.name, style: AppTypography.body.copyWith(fontWeight: FontWeight.bold, fontSize: 16)),
+                                      Text(
+                                        group.name,
+                                        style: AppTypography.body.copyWith(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 16,
+                                          color: AppColors.adaptiveTextPrimary(ctx),
+                                        ),
+                                      ),
                                       if (group.description?.isNotEmpty == true) ...[
                                         const SizedBox(height: 2),
                                         Text(
                                           group.description!,
-                                          style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+                                          style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextSecondary(ctx)),
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                         ),
@@ -634,12 +659,12 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
                                       const SizedBox(height: 4),
                                       Text(
                                         'Owner: ${group.displayOwner} • ${group.memberCount} members',
-                                        style: AppTypography.caption.copyWith(color: AppColors.textMuted, fontSize: 11),
+                                        style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(ctx), fontSize: 11),
                                       ),
                                     ],
                                   ),
                                 ),
-                                const Icon(Icons.chevron_right, color: AppColors.textMuted),
+                                Icon(Icons.chevron_right, color: AppColors.adaptiveTextMuted(ctx)),
                               ],
                             ),
                           ),
@@ -654,7 +679,7 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
   // ===========================================================================
   // TAB 4: STUDY PACKS
   // ===========================================================================
-  Widget _buildStudyPacksTab() {
+  Widget _buildStudyPacksTab(BuildContext context) {
     final packsState = ref.watch(studyPacksProvider);
 
     return Scaffold(
@@ -699,8 +724,8 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
                     itemBuilder: (ctx, index) {
                       final pack = packsState.packs[index];
                       return AppPressable(
-                        backgroundColor: AppColors.surface,
-                        border: Border.all(color: AppColors.border),
+                        backgroundColor: AppColors.adaptiveSurface(ctx),
+                        border: Border.all(color: AppColors.adaptiveBorder(ctx)),
                         borderRadius: AppRadius.card,
                         padding: const EdgeInsets.all(AppSpacing.md),
                         onTap: () {
@@ -720,12 +745,19 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(pack.name, style: AppTypography.body.copyWith(fontWeight: FontWeight.bold, fontSize: 16)),
+                                  Text(
+                                    pack.name,
+                                    style: AppTypography.body.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 16,
+                                      color: AppColors.adaptiveTextPrimary(ctx),
+                                    ),
+                                  ),
                                   if (pack.description?.isNotEmpty == true) ...[
                                     const SizedBox(height: 2),
                                     Text(
                                       pack.description!,
-                                      style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+                                      style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextSecondary(ctx)),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                     ),
@@ -733,12 +765,12 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
                                   const SizedBox(height: 4),
                                   Text(
                                     'Created by ${pack.displayOwner} • ${pack.itemCount} materials',
-                                    style: AppTypography.caption.copyWith(color: AppColors.textMuted, fontSize: 11),
+                                    style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(ctx), fontSize: 11),
                                   ),
                                 ],
                               ),
                             ),
-                            const Icon(Icons.chevron_right, color: AppColors.textMuted),
+                            Icon(Icons.chevron_right, color: AppColors.adaptiveTextMuted(ctx)),
                           ],
                         ),
                       );
@@ -748,7 +780,7 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
     );
   }
 
-  Widget _buildNotificationsSheetContent(ScrollController scrollCtrl) {
+  Widget _buildNotificationsSheetContent(BuildContext context, ScrollController scrollCtrl) {
     final notifsState = ref.watch(shareNotificationsProvider);
     final notifsNotifier = ref.read(shareNotificationsProvider.notifier);
 
@@ -761,7 +793,10 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
             children: [
               Text(
                 'Sharing Notifications',
-                style: AppTypography.subtitle.copyWith(fontWeight: FontWeight.bold),
+                style: AppTypography.subtitle.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.adaptiveTextPrimary(context),
+                ),
               ),
               if (notifsState.notifications.isNotEmpty)
                 TextButton(
@@ -797,14 +832,15 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
                         notif.title,
                         style: AppTypography.body.copyWith(
                           fontWeight: notif.isRead ? FontWeight.normal : FontWeight.bold,
+                          color: AppColors.adaptiveTextPrimary(ctx),
                         ),
                       ),
                       subtitle: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(notif.message, style: AppTypography.caption.copyWith(color: AppColors.textSecondary)),
+                          Text(notif.message, style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextSecondary(ctx))),
                           const SizedBox(height: 2),
-                          Text(notif.relativeTime, style: AppTypography.caption.copyWith(color: AppColors.textMuted, fontSize: 11)),
+                          Text(notif.relativeTime, style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(ctx), fontSize: 11)),
                         ],
                       ),
                       onTap: () {

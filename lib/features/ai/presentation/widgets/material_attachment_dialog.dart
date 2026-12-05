@@ -1,28 +1,49 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:study_vault/core/design/tokens/tokens.dart';
 import 'package:study_vault/features/ai/presentation/providers/chat_provider.dart';
 import 'package:study_vault/features/vault/presentation/providers/vault_provider.dart';
 
+/// Multi-select study material picker allowing the student to scope AI
+/// to one or multiple uploaded documents, or search across their entire Vault.
 class MaterialAttachmentDialog extends ConsumerStatefulWidget {
   const MaterialAttachmentDialog({super.key});
 
   static Future<void> show(BuildContext context) {
     return showModalBottomSheet(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: 0.48),
       builder: (context) => const MaterialAttachmentDialog(),
     );
   }
 
   @override
-  ConsumerState<MaterialAttachmentDialog> createState() => _MaterialAttachmentDialogState();
+  ConsumerState<MaterialAttachmentDialog> createState() =>
+      _MaterialAttachmentDialogState();
 }
 
-class _MaterialAttachmentDialogState extends ConsumerState<MaterialAttachmentDialog> {
+class _MaterialAttachmentDialogState
+    extends ConsumerState<MaterialAttachmentDialog> {
   final TextEditingController _searchController = TextEditingController();
   String _filterQuery = '';
+  late Map<String, String> _pendingSelection;
+
+  @override
+  void initState() {
+    super.initState();
+    final chatState = ref.read(chatProvider);
+    _pendingSelection = Map<String, String>.from(chatState.activeMaterialTitles);
+    if (_pendingSelection.isEmpty &&
+        chatState.activeMaterialId != null &&
+        chatState.activeMaterialId!.isNotEmpty) {
+      _pendingSelection[chatState.activeMaterialId!] =
+          chatState.activeMaterialTitle ?? 'Selected Material';
+    }
+  }
 
   @override
   void dispose() {
@@ -34,8 +55,6 @@ class _MaterialAttachmentDialogState extends ConsumerState<MaterialAttachmentDia
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final vaultState = ref.watch(vaultProvider);
-    final chatState = ref.watch(chatProvider);
-    final isDark = theme.brightness == Brightness.dark;
 
     final allMaterials = vaultState.materials;
     final filtered = _filterQuery.isEmpty
@@ -43,265 +62,314 @@ class _MaterialAttachmentDialogState extends ConsumerState<MaterialAttachmentDia
         : allMaterials.where((m) {
             final t = m.title.toLowerCase();
             final s = (m.subjectName ?? '').toLowerCase();
-            return t.contains(_filterQuery.toLowerCase()) || s.contains(_filterQuery.toLowerCase());
+            return t.contains(_filterQuery.toLowerCase()) ||
+                s.contains(_filterQuery.toLowerCase());
           }).toList();
 
+    final isAllSelected = _pendingSelection.isEmpty;
+
     return Container(
-      height: MediaQuery.of(context).size.height * 0.72,
+      height: MediaQuery.of(context).size.height * 0.76,
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E1E24) : Colors.white,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.18),
-            blurRadius: 20,
-            offset: const Offset(0, -4),
-          ),
-        ],
+        color: AppColors.adaptiveSurface(context),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        border: Border.all(color: AppColors.adaptiveBorder(context)),
       ),
-      child: Column(
-        children: [
-          // Drag handle
-          Center(
-            child: Container(
-              margin: const EdgeInsets.only(top: 12, bottom: 8),
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: isDark ? Colors.white24 : Colors.black12,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ),
-
-          // Header
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.auto_stories_rounded,
-                  color: theme.colorScheme.primary,
-                  size: 22,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Select Material to Ask',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      Text(
-                        'AI will focus answers on the selected document',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: isDark ? Colors.white60 : Colors.black54,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.close_rounded),
-                  onPressed: () => Navigator.of(context).pop(),
-                  tooltip: 'Close',
-                ),
-              ],
-            ),
-          ),
-
-          // Search Field
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-            child: TextField(
-              controller: _searchController,
-              onChanged: (val) => setState(() => _filterQuery = val.trim()),
-              decoration: InputDecoration(
-                hintText: 'Search study materials...',
-                prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                suffixIcon: _filterQuery.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear_rounded, size: 18),
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() => _filterQuery = '');
-                        },
-                      )
-                    : null,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                filled: true,
-                fillColor: isDark ? const Color(0xFF282830) : const Color(0xFFF3F4F6),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  borderSide: BorderSide.none,
+      child: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            Center(
+              child: Container(
+                margin: const EdgeInsets.only(top: 12, bottom: 8),
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.adaptiveBorder(context),
+                  borderRadius: BorderRadius.circular(2),
                 ),
               ),
             ),
-          ),
-
-          const SizedBox(height: 6),
-
-          // Option: All Materials Scope
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Material(
-              color: Colors.transparent,
-              child: ListTile(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  side: BorderSide(
-                    color: chatState.activeMaterialId == null
-                        ? theme.colorScheme.primary
-                        : Colors.transparent,
-                    width: 1.5,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.auto_stories_rounded,
+                    color: AppColors.studyModeAccent,
+                    size: 20,
                   ),
-                ),
-                tileColor: chatState.activeMaterialId == null
-                    ? theme.colorScheme.primary.withValues(alpha: 0.1)
-                    : (isDark ? const Color(0xFF282830) : const Color(0xFFF9FAFB)),
-                leading: CircleAvatar(
-                  backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.15),
-                  child: Icon(
-                    Icons.all_inclusive_rounded,
-                    color: theme.colorScheme.primary,
-                  ),
-                ),
-                title: Text(
-                  'Search All Materials',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: chatState.activeMaterialId == null
-                        ? theme.colorScheme.primary
-                        : null,
-                  ),
-                ),
-                subtitle: const Text('AI retrieves across your entire Study Vault library'),
-                trailing: chatState.activeMaterialId == null
-                    ? Icon(Icons.check_circle_rounded, color: theme.colorScheme.primary)
-                    : null,
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  ref.read(chatProvider.notifier).clearMaterial();
-                  Navigator.of(context).pop();
-                },
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 8),
-
-          // Material list
-          Expanded(
-            child: filtered.isEmpty
-                ? Center(
+                  const SizedBox(width: 10),
+                  Expanded(
                     child: Column(
-                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(
-                          Icons.folder_open_rounded,
-                          size: 44,
-                          color: isDark ? Colors.white30 : Colors.black26,
-                        ),
-                        const SizedBox(height: 8),
                         Text(
-                          _filterQuery.isEmpty
-                              ? 'No study materials uploaded yet'
-                              : 'No materials match "$_filterQuery"',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: isDark ? Colors.white60 : Colors.black54,
+                          'Select Material to Ask',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          'Select one or more documents to ground answers strictly',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: AppColors.adaptiveTextSecondary(context),
                           ),
                         ),
                       ],
                     ),
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                    itemCount: filtered.length,
-                    itemBuilder: (context, index) {
-                      final item = filtered[index];
-                      final isSelected = chatState.activeMaterialId == item.id;
-                      final typeColor = item.type.color;
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: () => Navigator.of(context).pop(),
+                    tooltip: 'Close',
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              child: TextField(
+                controller: _searchController,
+                onChanged: (val) => setState(() => _filterQuery = val.trim()),
+                decoration: InputDecoration(
+                  hintText: 'Search study materials...',
+                  prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                  suffixIcon: _filterQuery.isNotEmpty
+                      ? IconButton(
+                          icon: const Icon(Icons.clear_rounded, size: 18),
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() => _filterQuery = '');
+                          },
+                        )
+                      : null,
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  filled: true,
+                  fillColor: AppColors.adaptiveSurfaceSecondary(context),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Material(
+                color: Colors.transparent,
+                child: ListTile(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: BorderSide(
+                      color: isAllSelected
+                          ? AppColors.studyModeAccent
+                          : AppColors.adaptiveBorder(context),
+                      width: isAllSelected ? 1.5 : 1,
+                    ),
+                  ),
+                  tileColor: isAllSelected
+                      ? AppColors.studyModeSubtle
+                      : AppColors.adaptiveSurfaceSecondary(context),
+                  leading: CircleAvatar(
+                    radius: 18,
+                    backgroundColor: AppColors.studyModeSubtle,
+                    child: const Icon(
+                      Icons.all_inclusive_rounded,
+                      size: 18,
+                      color: AppColors.studyModeAccent,
+                    ),
+                  ),
+                  title: Text(
+                    'Search All Materials',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: isAllSelected ? AppColors.studyModeAccent : null,
+                    ),
+                  ),
+                  subtitle: Text(
+                    'Retrieve across your entire Study Vault library',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AppColors.adaptiveTextSecondary(context),
+                    ),
+                  ),
+                  trailing: isAllSelected
+                      ? const Icon(
+                          Icons.check_circle_rounded,
+                          color: AppColors.studyModeAccent,
+                        )
+                      : null,
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    ref.read(chatProvider.notifier).clearMaterial();
+                    Navigator.of(context).pop();
+                  },
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Expanded(
+              child: filtered.isEmpty
+                  ? Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.folder_open_rounded,
+                            size: 40,
+                            color: AppColors.adaptiveTextMuted(context),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            _filterQuery.isEmpty
+                                ? 'No study materials uploaded yet'
+                                : 'No materials match "$_filterQuery"',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: AppColors.adaptiveTextSecondary(context),
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  : ListView.builder(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 4,
+                      ),
+                      itemCount: filtered.length,
+                      itemBuilder: (context, index) {
+                        final item = filtered[index];
+                        final isSelected =
+                            _pendingSelection.containsKey(item.id);
+                        final typeColor = item.type.color;
 
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Material(
-                          color: Colors.transparent,
-                          child: ListTile(
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                              side: BorderSide(
-                                color: isSelected
-                                    ? theme.colorScheme.primary
-                                    : (isDark ? Colors.white12 : Colors.black12),
-                                width: isSelected ? 1.5 : 1,
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Material(
+                            color: Colors.transparent,
+                            child: CheckboxListTile(
+                              value: isSelected,
+                              activeColor: AppColors.studyModeAccent,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                side: BorderSide(
+                                  color: isSelected
+                                      ? AppColors.studyModeAccent
+                                      : AppColors.adaptiveBorder(context),
+                                  width: isSelected ? 1.5 : 1,
+                                ),
                               ),
-                            ),
-                            tileColor: isSelected
-                                ? theme.colorScheme.primary.withValues(alpha: 0.08)
-                                : (isDark ? const Color(0xFF25252D) : Colors.white),
-                            leading: Container(
-                              width: 40,
-                              height: 40,
-                              decoration: BoxDecoration(
-                                color: typeColor.withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(10),
+                              tileColor: isSelected
+                                  ? AppColors.studyModeSubtle
+                                  : AppColors.adaptiveSurfaceElevated(context),
+                              secondary: Container(
+                                width: 38,
+                                height: 38,
+                                decoration: BoxDecoration(
+                                  color: typeColor.withValues(alpha: 0.14),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Icon(
+                                  item.type.icon,
+                                  color: typeColor,
+                                  size: 20,
+                                ),
                               ),
-                              child: Icon(
-                                item.type.icon,
-                                color: typeColor,
-                                size: 22,
+                              title: Text(
+                                item.title,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
-                            ),
-                            title: Text(
-                              item.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                fontWeight: FontWeight.w600,
-                                color: isSelected ? theme.colorScheme.primary : null,
-                              ),
-                            ),
-                            subtitle: Row(
-                              children: [
-                                if (item.subjectName != null) ...[
+                              subtitle: Row(
+                                children: [
+                                  if (item.subjectName != null &&
+                                      item.subjectName!.isNotEmpty) ...[
+                                    Flexible(
+                                      child: Text(
+                                        item.subjectName!,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          color: AppColors.adaptiveTextSecondary(
+                                              context),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                  ],
                                   Text(
-                                    item.subjectName!,
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: isDark ? Colors.white60 : Colors.black54,
+                                    item.type.label,
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: typeColor,
                                     ),
                                   ),
-                                  const SizedBox(width: 6),
-                                  Text('•', style: TextStyle(color: isDark ? Colors.white38 : Colors.black38)),
-                                  const SizedBox(width: 6),
                                 ],
-                                Text(
-                                  item.type.label,
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                    color: typeColor,
-                                    fontSize: 10,
-                                  ),
-                                ),
-                              ],
+                              ),
+                              onChanged: (checked) {
+                                HapticFeedback.selectionClick();
+                                setState(() {
+                                  if (checked == true) {
+                                    _pendingSelection[item.id] = item.title;
+                                  } else {
+                                    _pendingSelection.remove(item.id);
+                                  }
+                                });
+                              },
                             ),
-                            trailing: isSelected
-                                ? Icon(Icons.check_circle_rounded, color: theme.colorScheme.primary)
-                                : const Icon(Icons.chevron_right_rounded, size: 20),
-                            onTap: () {
-                              HapticFeedback.selectionClick();
-                              ref.read(chatProvider.notifier).setMaterial(item.id, item.title);
-                              Navigator.of(context).pop();
-                            },
                           ),
+                        );
+                      },
+                    ),
+            ),
+            if (filtered.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: Row(
+                  children: [
+                    if (_pendingSelection.isNotEmpty)
+                      TextButton(
+                        onPressed: () {
+                          setState(() => _pendingSelection.clear());
+                        },
+                        child: const Text('Clear'),
+                      ),
+                    const Spacer(),
+                    FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.studyModeAccent,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 12,
                         ),
-                      );
-                    },
-                  ),
-          ),
-        ],
+                      ),
+                      onPressed: () {
+                        ref
+                            .read(chatProvider.notifier)
+                            .setSelectedMaterials(_pendingSelection);
+                        Navigator.of(context).pop();
+                      },
+                      child: Text(
+                        _pendingSelection.isEmpty
+                            ? 'Use All Materials'
+                            : 'Apply (${_pendingSelection.length})',
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

@@ -45,16 +45,16 @@ class _AssignmentDetailScreenState extends ConsumerState<AssignmentDetailScreen>
     final detailAsync = ref.watch(classroomDetailProvider(widget.classroomId));
 
     return detailAsync.when(
-      loading: () => const Scaffold(
-        backgroundColor: AppColors.background,
-        body: Center(child: CircularProgressIndicator(color: AppColors.primary)),
+      loading: () => Scaffold(
+        backgroundColor: AppColors.adaptiveBackground(context),
+        body: const Center(child: CircularProgressIndicator(color: AppColors.primary)),
       ),
       error: (err, _) => Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: AppColors.adaptiveBackground(context),
         appBar: AppBar(
-          backgroundColor: AppColors.surface,
+          backgroundColor: AppColors.adaptiveSurface(context),
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.textPrimary),
+            icon: Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.adaptiveTextPrimary(context)),
             onPressed: () {
               if (context.canPop()) {
                 context.pop();
@@ -63,10 +63,10 @@ class _AssignmentDetailScreenState extends ConsumerState<AssignmentDetailScreen>
               }
             },
           ),
-          title: const Text('Assignment', style: TextStyle(color: AppColors.textPrimary)),
+          title: Text('Assignment', style: TextStyle(color: AppColors.adaptiveTextPrimary(context))),
         ),
-        body: const Center(
-          child: Text('Assignment could not be loaded', style: TextStyle(color: AppColors.textSecondary)),
+        body: Center(
+          child: Text('Assignment could not be loaded', style: TextStyle(color: AppColors.adaptiveTextSecondary(context))),
         ),
       ),
       data: (state) {
@@ -91,12 +91,12 @@ class _AssignmentDetailScreenState extends ConsumerState<AssignmentDetailScreen>
             );
 
         return Scaffold(
-          backgroundColor: AppColors.background,
+          backgroundColor: AppColors.adaptiveBackground(context),
           appBar: AppBar(
-            backgroundColor: AppColors.surface,
+            backgroundColor: AppColors.adaptiveSurface(context),
             elevation: 0,
             leading: IconButton(
-              icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.textPrimary),
+              icon: Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.adaptiveTextPrimary(context)),
               onPressed: () {
                 if (context.canPop()) {
                   context.pop();
@@ -108,7 +108,7 @@ class _AssignmentDetailScreenState extends ConsumerState<AssignmentDetailScreen>
             title: Text(
               item.isAssignment ? 'Assignment Details' : 'Classwork',
               style: AppTypography.titleMedium.copyWith(
-                color: AppColors.textPrimary,
+                color: AppColors.adaptiveTextPrimary(context),
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -120,9 +120,9 @@ class _AssignmentDetailScreenState extends ConsumerState<AssignmentDetailScreen>
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
+                  color: AppColors.adaptiveSurface(context),
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.cardOutline),
+                  border: Border.all(color: AppColors.adaptiveBorder(context)),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -146,7 +146,7 @@ class _AssignmentDetailScreenState extends ConsumerState<AssignmentDetailScreen>
                               Text(
                                 item.title,
                                 style: AppTypography.titleMedium.copyWith(
-                                  color: AppColors.textPrimary,
+                                  color: AppColors.adaptiveTextPrimary(context),
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
@@ -154,11 +154,15 @@ class _AssignmentDetailScreenState extends ConsumerState<AssignmentDetailScreen>
                               Row(
                                 children: [
                                   if (item.dueDate != null) ...[
-                                    const Icon(Icons.access_time, size: 14, color: AppColors.textMuted),
+                                    Icon(Icons.access_time, size: 14, color: AppColors.adaptiveTextMuted(context)),
                                     const SizedBox(width: 4),
-                                    Text(
-                                      'Due ${item.dueDate!.day}/${item.dueDate!.month}/${item.dueDate!.year}',
-                                      style: AppTypography.labelSmall.copyWith(color: AppColors.textMuted),
+                                    Flexible(
+                                      child: Text(
+                                        'Due ${item.dueDate!.day}/${item.dueDate!.month}/${item.dueDate!.year}',
+                                        style: AppTypography.labelSmall.copyWith(color: AppColors.adaptiveTextMuted(context)),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
                                     ),
                                     const SizedBox(width: 12),
                                   ],
@@ -176,18 +180,18 @@ class _AssignmentDetailScreenState extends ConsumerState<AssignmentDetailScreen>
                         ),
                       ],
                     ),
-                    const Divider(color: AppColors.border, height: 24),
+                    Divider(color: AppColors.adaptiveBorder(context), height: 24),
                     Text(
                       'Instructions',
                       style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
+                        color: AppColors.adaptiveTextSecondary(context),
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     const SizedBox(height: 6),
                     Text(
                       item.description,
-                      style: AppTypography.bodyMedium.copyWith(color: AppColors.textPrimary, height: 1.4),
+                      style: AppTypography.bodyMedium.copyWith(color: AppColors.adaptiveTextPrimary(context), height: 1.4),
                     ),
                   ],
                 ),
@@ -199,7 +203,7 @@ class _AssignmentDetailScreenState extends ConsumerState<AssignmentDetailScreen>
                 Text(
                   'Grading Rubric',
                   style: AppTypography.titleSmall.copyWith(
-                    color: AppColors.textPrimary,
+                    color: AppColors.adaptiveTextPrimary(context),
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -209,9 +213,9 @@ class _AssignmentDetailScreenState extends ConsumerState<AssignmentDetailScreen>
                     margin: const EdgeInsets.only(bottom: 8),
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
+                      color: AppColors.adaptiveSurface(context),
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppColors.border),
+                      border: Border.all(color: AppColors.adaptiveBorder(context)),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -219,9 +223,9 @@ class _AssignmentDetailScreenState extends ConsumerState<AssignmentDetailScreen>
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(
-                            color: AppColors.surfaceElevated,
+                            color: AppColors.adaptiveSurfaceElevated(context),
                             borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: AppColors.cardOutline),
+                            border: Border.all(color: AppColors.adaptiveBorder(context)),
                           ),
                           child: Text(
                             '${r.maxPoints} pts',
@@ -239,14 +243,14 @@ class _AssignmentDetailScreenState extends ConsumerState<AssignmentDetailScreen>
                               Text(
                                 r.title,
                                 style: AppTypography.bodyMedium.copyWith(
-                                  color: AppColors.textPrimary,
+                                  color: AppColors.adaptiveTextPrimary(context),
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
                               const SizedBox(height: 2),
                               Text(
                                 r.description,
-                                style: AppTypography.bodySmall.copyWith(color: AppColors.textMuted),
+                                style: AppTypography.bodySmall.copyWith(color: AppColors.adaptiveTextMuted(context)),
                               ),
                             ],
                           ),
@@ -264,7 +268,7 @@ class _AssignmentDetailScreenState extends ConsumerState<AssignmentDetailScreen>
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
+                  color: AppColors.adaptiveSurface(context),
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: const Color(0xFF6366F1).withValues(alpha: 0.5)),
                 ),
@@ -275,11 +279,13 @@ class _AssignmentDetailScreenState extends ConsumerState<AssignmentDetailScreen>
                       children: [
                         const Icon(Icons.auto_awesome, color: AppColors.primary, size: 20),
                         const SizedBox(width: 8),
-                        Text(
-                          'AI Socratic Tutor',
-                          style: AppTypography.titleSmall.copyWith(
-                            color: AppColors.textPrimary,
-                            fontWeight: FontWeight.bold,
+                        Expanded(
+                          child: Text(
+                            'AI Socratic Tutor',
+                            style: AppTypography.titleSmall.copyWith(
+                              color: AppColors.adaptiveTextPrimary(context),
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
                       ],
@@ -287,21 +293,21 @@ class _AssignmentDetailScreenState extends ConsumerState<AssignmentDetailScreen>
                     const SizedBox(height: 4),
                     Text(
                       'Stuck on this assignment? Ask for conceptual hints without spoiling the full solution.',
-                      style: AppTypography.bodySmall.copyWith(color: AppColors.textMuted),
+                      style: AppTypography.bodySmall.copyWith(color: AppColors.adaptiveTextMuted(context)),
                     ),
                     const SizedBox(height: 12),
                     TextField(
                       controller: _socraticQuestionCtrl,
-                      style: const TextStyle(color: AppColors.textPrimary, fontSize: 13),
+                      style: TextStyle(color: AppColors.adaptiveTextPrimary(context), fontSize: 13),
                       decoration: InputDecoration(
                         hintText: 'e.g. How does leader election resolve split votes?',
-                        hintStyle: TextStyle(color: AppColors.textMuted.withValues(alpha: 0.6), fontSize: 13),
+                        hintStyle: TextStyle(color: AppColors.adaptiveTextMuted(context).withValues(alpha: 0.6), fontSize: 13),
                         filled: true,
-                        fillColor: AppColors.surfaceElevated,
+                        fillColor: AppColors.adaptiveSurfaceElevated(context),
                         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
-                          borderSide: const BorderSide(color: AppColors.border),
+                          borderSide: BorderSide(color: AppColors.adaptiveBorder(context)),
                         ),
                       ),
                     ),
@@ -347,14 +353,14 @@ class _AssignmentDetailScreenState extends ConsumerState<AssignmentDetailScreen>
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: AppColors.surfaceElevated,
+                          color: AppColors.adaptiveSurfaceElevated(context),
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: AppColors.border),
+                          border: Border.all(color: AppColors.adaptiveBorder(context)),
                         ),
                         child: Text(
                           _socraticHint!,
                           style: AppTypography.bodySmall.copyWith(
-                            color: AppColors.textPrimary,
+                            color: AppColors.adaptiveTextPrimary(context),
                             height: 1.4,
                           ),
                         ),
@@ -371,9 +377,9 @@ class _AssignmentDetailScreenState extends ConsumerState<AssignmentDetailScreen>
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
+                  color: AppColors.adaptiveSurface(context),
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.cardOutline),
+                  border: Border.all(color: AppColors.adaptiveBorder(context)),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -381,17 +387,20 @@ class _AssignmentDetailScreenState extends ConsumerState<AssignmentDetailScreen>
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          'Your Submission',
-                          style: AppTypography.titleSmall.copyWith(
-                            color: AppColors.textPrimary,
-                            fontWeight: FontWeight.bold,
+                        Expanded(
+                          child: Text(
+                            'Your Submission',
+                            style: AppTypography.titleSmall.copyWith(
+                              color: AppColors.adaptiveTextPrimary(context),
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
+                        const SizedBox(width: 8),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(
-                            color: mySubmission != null ? Colors.green.withValues(alpha: 0.2) : AppColors.surfaceElevated,
+                            color: mySubmission != null ? Colors.green.withValues(alpha: 0.2) : AppColors.adaptiveSurfaceElevated(context),
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
@@ -410,15 +419,15 @@ class _AssignmentDetailScreenState extends ConsumerState<AssignmentDetailScreen>
                     TextField(
                       controller: _submissionCtrl,
                       maxLines: 5,
-                      style: const TextStyle(color: AppColors.textPrimary),
+                      style: TextStyle(color: AppColors.adaptiveTextPrimary(context)),
                       decoration: InputDecoration(
                         hintText: 'Enter your response, code outline, or summary of your solution...',
-                        hintStyle: TextStyle(color: AppColors.textMuted.withValues(alpha: 0.6)),
+                        hintStyle: TextStyle(color: AppColors.adaptiveTextMuted(context).withValues(alpha: 0.6)),
                         filled: true,
-                        fillColor: AppColors.surfaceElevated,
+                        fillColor: AppColors.adaptiveSurfaceElevated(context),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
-                          borderSide: const BorderSide(color: AppColors.border),
+                          borderSide: BorderSide(color: AppColors.adaptiveBorder(context)),
                         ),
                       ),
                     ),
@@ -441,7 +450,11 @@ class _AssignmentDetailScreenState extends ConsumerState<AssignmentDetailScreen>
                                     child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
                                   )
                                 : const Icon(Icons.rule_folder_outlined, size: 18),
-                            label: Text(_isLoadingReview ? 'Checking...' : 'Check My Work'),
+                            label: Text(
+                              _isLoadingReview ? 'Checking...' : 'Check My Work',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                             onPressed: _isLoadingReview
                                 ? null
                                 : () async {
@@ -528,14 +541,14 @@ class _AssignmentDetailScreenState extends ConsumerState<AssignmentDetailScreen>
                       Container(
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
-                          color: AppColors.surfaceElevated,
+                          color: AppColors.adaptiveSurfaceElevated(context),
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(color: Colors.tealAccent.withValues(alpha: 0.4)),
                         ),
                         child: Text(
                           _preSubmissionReview!,
                           style: AppTypography.bodySmall.copyWith(
-                            color: AppColors.textPrimary,
+                            color: AppColors.adaptiveTextPrimary(context),
                             height: 1.45,
                           ),
                         ),

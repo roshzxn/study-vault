@@ -7,7 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:study_vault/core/services/storage_manager_service.dart';
-import 'package:study_vault/core/theme/app_colors.dart';
+import 'package:study_vault/core/design/tokens/app_colors.dart';
 
 /// Service handling external Android system actions for study materials:
 /// - "Open With" intent to compatible third-party viewers/editors

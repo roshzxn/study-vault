@@ -3,10 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/providers/database_providers.dart';
-import '../../core/theme/app_colors.dart';
+import 'package:study_vault/core/design/tokens/app_colors.dart';
 import '../../features/dashboard/presentation/providers/dashboard_provider.dart';
 import '../../features/vault/presentation/providers/vault_provider.dart';
 import '../../features/vault/presentation/providers/subject_vault_provider.dart';
+import '../../features/academic/presentation/providers/academic_workspace_provider.dart';
 import '../folders/presentation/providers/folders_provider.dart';
 import 'presentation/providers/notes_provider.dart';
 
@@ -50,6 +51,40 @@ class _CreateNoteScreenState extends ConsumerState<CreateNoteScreen> with Single
     _contentController.dispose();
     _tabController.dispose();
     super.dispose();
+  }
+
+  Widget _buildSubjectPickerStrip(BuildContext context) {
+    final subjects = ref.watch(academicWorkspaceProvider.select((s) => s.subjects));
+    if (subjects.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: SizedBox(
+        height: 36,
+        child: ListView(
+          scrollDirection: Axis.horizontal,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: ChoiceChip(
+                label: const Text('Quick Note'),
+                selected: _selectedSubjectId == null,
+                onSelected: (_) => setState(() => _selectedSubjectId = null),
+              ),
+            ),
+            ...subjects.map(
+              (s) => Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: ChoiceChip(
+                  label: Text(s.name),
+                  selected: _selectedSubjectId == s.id,
+                  onSelected: (_) => setState(() => _selectedSubjectId = s.id),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _saveNote() async {
@@ -100,14 +135,24 @@ class _CreateNoteScreenState extends ConsumerState<CreateNoteScreen> with Single
   @override
   Widget build(BuildContext context) {
     final foldersAsync = ref.watch(foldersProvider);
-    final wordCount = _contentController.text.trim().isEmpty 
-        ? 0 
+    final isDark = AppColors.isDark(context);
+    final textPrimary = AppColors.adaptiveTextPrimary(context);
+    final textSecondary = AppColors.adaptiveTextSecondary(context);
+    final textMuted = AppColors.adaptiveTextMuted(context);
+    final surfaceSecondary = AppColors.adaptiveSurfaceSecondary(context);
+    final borderColor = AppColors.adaptiveBorder(context);
+    final accentColor = isDark ? AppColors.primaryLight : AppColors.primary;
+
+    final wordCount = _contentController.text.trim().isEmpty
+        ? 0
         : _contentController.text.trim().split(RegExp(r'\s+')).length;
 
     return Scaffold(
+      backgroundColor: AppColors.adaptiveBackground(context),
       appBar: AppBar(
+        backgroundColor: AppColors.adaptiveSurface(context),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, color: textPrimary),
           tooltip: 'Back',
           onPressed: () {
             if (Navigator.of(context).canPop()) {
@@ -119,12 +164,12 @@ class _CreateNoteScreenState extends ConsumerState<CreateNoteScreen> with Single
             }
           },
         ),
-        title: const Text("Create Note"),
+        title: Text("Create Note", style: TextStyle(color: textPrimary)),
         bottom: TabBar(
           controller: _tabController,
           indicatorColor: AppColors.primary,
-          labelColor: AppColors.primaryLight,
-          unselectedLabelColor: AppColors.textSecondary,
+          labelColor: accentColor,
+          unselectedLabelColor: textSecondary,
           tabs: const [
             Tab(text: "Edit Note"),
             Tab(text: "Live Preview"),
@@ -158,39 +203,43 @@ class _CreateNoteScreenState extends ConsumerState<CreateNoteScreen> with Single
               // Folder Selector & Stats
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                color: AppColors.surfaceElevated,
+                decoration: BoxDecoration(
+                  color: surfaceSecondary,
+                  border: Border(bottom: BorderSide(color: borderColor)),
+                ),
                 child: Row(
                   children: [
-                    const Icon(Icons.folder_outlined, size: 18, color: AppColors.primaryLight),
+                    Icon(Icons.folder_outlined, size: 18, color: accentColor),
                     const SizedBox(width: 8),
                     Expanded(
                       child: foldersAsync.when(
                         data: (folders) => DropdownButtonHideUnderline(
                           child: DropdownButton<String?>(
                             isExpanded: true,
+                            dropdownColor: AppColors.adaptiveSurface(context),
+                            style: TextStyle(fontSize: 13, color: textPrimary),
                             value: _selectedFolderId,
-                            hint: const Text("Select Subject Folder", style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+                            hint: Text("Select Subject Folder", style: TextStyle(fontSize: 13, color: textSecondary)),
                             items: [
-                              const DropdownMenuItem<String?>(
+                              DropdownMenuItem<String?>(
                                 value: null,
-                                child: Text("General / No Folder", style: TextStyle(fontSize: 13)),
+                                child: Text("General / No Folder", style: TextStyle(fontSize: 13, color: textPrimary)),
                               ),
                               ...folders.map((f) => DropdownMenuItem<String?>(
                                     value: f['id'] as String,
-                                    child: Text(f['name'] ?? 'Folder', style: const TextStyle(fontSize: 13)),
+                                    child: Text(f['name'] ?? 'Folder', style: TextStyle(fontSize: 13, color: textPrimary)),
                                   )),
                             ],
                             onChanged: (val) => setState(() => _selectedFolderId = val),
                           ),
                         ),
-                        loading: () => const Text("Loading folders...", style: TextStyle(fontSize: 12)),
-                        error: (e, _) => const Text("General", style: TextStyle(fontSize: 12)),
+                        loading: () => Text("Loading folders...", style: TextStyle(fontSize: 12, color: textSecondary)),
+                        error: (e, _) => Text("General", style: TextStyle(fontSize: 12, color: textSecondary)),
                       ),
-
                     ),
                     Text(
                       '$wordCount words',
-                      style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                      style: TextStyle(fontSize: 12, color: textMuted),
                     ),
                   ],
                 ),
@@ -202,34 +251,35 @@ class _CreateNoteScreenState extends ConsumerState<CreateNoteScreen> with Single
                   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                   child: Column(
                     children: [
+                      _buildSubjectPickerStrip(context),
                       TextField(
                         controller: _titleController,
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           hintText: "Note Title...",
-                          hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 20, fontWeight: FontWeight.bold),
+                          hintStyle: TextStyle(color: textMuted, fontSize: 20, fontWeight: FontWeight.bold),
                           border: InputBorder.none,
                           enabledBorder: InputBorder.none,
                           focusedBorder: InputBorder.none,
                           filled: false,
                         ),
-                        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                        style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: textPrimary),
                       ),
-                      const Divider(color: AppColors.border, height: 1),
+                      Divider(color: borderColor, height: 1),
                       Expanded(
                         child: TextField(
                           controller: _contentController,
                           maxLines: null,
                           expands: true,
                           textAlignVertical: TextAlignVertical.top,
-                          decoration: const InputDecoration(
+                          decoration: InputDecoration(
                             hintText: "Write your study notes here with markdown...\n\n# Heading 1\n## Heading 2\n* Bullet point\n1. Numbered item\n`code block`",
-                            hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 14, height: 1.6),
+                            hintStyle: TextStyle(color: textMuted, fontSize: 14, height: 1.6),
                             border: InputBorder.none,
                             enabledBorder: InputBorder.none,
                             focusedBorder: InputBorder.none,
                             filled: false,
                           ),
-                          style: const TextStyle(fontSize: 15, height: 1.6, color: AppColors.textPrimary),
+                          style: TextStyle(fontSize: 15, height: 1.6, color: textPrimary),
                           onChanged: (_) => setState(() {}),
                         ),
                       ),
@@ -243,23 +293,23 @@ class _CreateNoteScreenState extends ConsumerState<CreateNoteScreen> with Single
                 top: false,
                 child: Container(
                   padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
-                  decoration: const BoxDecoration(
-                    color: AppColors.surfaceElevated,
-                    border: Border(top: BorderSide(color: AppColors.cardBorder)),
+                  decoration: BoxDecoration(
+                    color: surfaceSecondary,
+                    border: Border(top: BorderSide(color: borderColor)),
                   ),
                   child: SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: Row(
                       children: [
-                        _toolbarItem(Icons.title, () => _insertText('# ', '')),
-                        _toolbarItem(Icons.text_fields, () => _insertText('## ', '')),
-                        _toolbarItem(Icons.format_bold, () => _insertText('**', '**')),
-                        _toolbarItem(Icons.format_italic, () => _insertText('*', '*')),
-                        _toolbarItem(Icons.format_list_bulleted, () => _insertText('\n* ', '')),
-                        _toolbarItem(Icons.format_list_numbered, () => _insertText('\n1. ', '')),
-                        _toolbarItem(Icons.check_box_outlined, () => _insertText('\n- [ ] ', '')),
-                        _toolbarItem(Icons.code, () => _insertText('`', '`')),
-                        _toolbarItem(Icons.format_quote, () => _insertText('\n> ', '')),
+                        _toolbarItem(Icons.title, () => _insertText('# ', ''), textPrimary),
+                        _toolbarItem(Icons.text_fields, () => _insertText('## ', ''), textPrimary),
+                        _toolbarItem(Icons.format_bold, () => _insertText('**', '**'), textPrimary),
+                        _toolbarItem(Icons.format_italic, () => _insertText('*', '*'), textPrimary),
+                        _toolbarItem(Icons.format_list_bulleted, () => _insertText('\n* ', ''), textPrimary),
+                        _toolbarItem(Icons.format_list_numbered, () => _insertText('\n1. ', ''), textPrimary),
+                        _toolbarItem(Icons.check_box_outlined, () => _insertText('\n- [ ] ', ''), textPrimary),
+                        _toolbarItem(Icons.code, () => _insertText('`', '`'), textPrimary),
+                        _toolbarItem(Icons.format_quote, () => _insertText('\n> ', ''), textPrimary),
                       ],
                     ),
                   ),
@@ -277,22 +327,25 @@ class _CreateNoteScreenState extends ConsumerState<CreateNoteScreen> with Single
                 children: [
                   Text(
                     _titleController.text.trim().isEmpty ? "Untitled Note" : _titleController.text.trim(),
-                    style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: textPrimary),
                   ),
                   const SizedBox(height: 12),
-                  const Divider(color: AppColors.border),
+                  Divider(color: borderColor),
                   const SizedBox(height: 12),
                   _contentController.text.trim().isEmpty
-                      ? const Text("Start typing content in the Edit tab to preview formatted markdown here.", style: TextStyle(color: AppColors.textMuted))
+                      ? Text("Start typing content in the Edit tab to preview formatted markdown here.", style: TextStyle(color: textMuted))
                       : MarkdownBody(
                           data: _contentController.text,
                           styleSheet: MarkdownStyleSheet(
-                            p: const TextStyle(color: AppColors.textPrimary, fontSize: 15, height: 1.6),
-                            h1: const TextStyle(color: AppColors.textPrimary, fontSize: 20, fontWeight: FontWeight.bold),
-                            h2: const TextStyle(color: AppColors.primaryLight, fontSize: 17, fontWeight: FontWeight.bold),
+                            p: TextStyle(color: textPrimary, fontSize: 15, height: 1.6),
+                            h1: TextStyle(color: textPrimary, fontSize: 20, fontWeight: FontWeight.bold),
+                            h2: TextStyle(color: accentColor, fontSize: 17, fontWeight: FontWeight.bold),
                             h3: const TextStyle(color: AppColors.cyan, fontSize: 15, fontWeight: FontWeight.bold),
-                            code: const TextStyle(backgroundColor: AppColors.surfaceVariant, color: AppColors.cyan),
-                            blockquote: const TextStyle(color: AppColors.textSecondary, fontStyle: FontStyle.italic),
+                            code: TextStyle(
+                              backgroundColor: AppColors.adaptiveSurfaceElevated(context),
+                              color: isDark ? AppColors.cyan : AppColors.primaryDark,
+                            ),
+                            blockquote: TextStyle(color: textSecondary, fontStyle: FontStyle.italic),
                           ),
                         ),
                 ],
@@ -319,9 +372,9 @@ class _CreateNoteScreenState extends ConsumerState<CreateNoteScreen> with Single
     setState(() {});
   }
 
-  Widget _toolbarItem(IconData icon, VoidCallback onTap) {
+  Widget _toolbarItem(IconData icon, VoidCallback onTap, Color iconColor) {
     return IconButton(
-      icon: Icon(icon, color: AppColors.textPrimary, size: 20),
+      icon: Icon(icon, color: iconColor, size: 20),
       onPressed: onTap,
     );
   }

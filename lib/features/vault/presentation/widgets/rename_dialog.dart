@@ -62,13 +62,13 @@ class _RenameDialogState extends State<RenameDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: AppColors.surface,
+      backgroundColor: AppColors.adaptiveSurface(context),
       shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-      title: Text(widget.title, style: AppTypography.title),
+      title: Text(widget.title, style: AppTypography.title.copyWith(color: AppColors.adaptiveTextPrimary(context))),
       content: TextField(
         controller: _controller,
         autofocus: true,
-        style: AppTypography.body.copyWith(color: AppColors.textPrimary),
+        style: AppTypography.body.copyWith(color: AppColors.adaptiveTextPrimary(context)),
         decoration: InputDecoration(
           labelText: widget.labelText,
           errorText: _errorText,
@@ -79,7 +79,7 @@ class _RenameDialogState extends State<RenameDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: Text('Cancel', style: AppTypography.button.copyWith(color: AppColors.textSecondary)),
+          child: Text('Cancel', style: AppTypography.button.copyWith(color: AppColors.adaptiveTextSecondary(context))),
         ),
         ElevatedButton(
           onPressed: _submit,

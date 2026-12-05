@@ -52,9 +52,9 @@ class _StudentSearchSheetState extends ConsumerState<StudentSearchSheet> {
 
     return Container(
       height: MediaQuery.of(context).size.height * 0.75,
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      decoration: BoxDecoration(
+        color: AppColors.adaptiveSurface(context),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       padding: EdgeInsets.only(
         top: AppSpacing.md,
@@ -70,17 +70,23 @@ class _StudentSearchSheetState extends ConsumerState<StudentSearchSheet> {
               width: 36,
               height: 4,
               decoration: BoxDecoration(
-                color: AppColors.textMuted.withValues(alpha: 0.3),
+                color: AppColors.adaptiveTextMuted(context).withValues(alpha: 0.3),
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
           ),
           const SizedBox(height: AppSpacing.md),
-          Text(widget.title, style: AppTypography.subtitle.copyWith(fontWeight: FontWeight.bold)),
+          Text(
+            widget.title,
+            style: AppTypography.subtitle.copyWith(
+              fontWeight: FontWeight.bold,
+              color: AppColors.adaptiveTextPrimary(context),
+            ),
+          ),
           const SizedBox(height: AppSpacing.xs),
           Text(
             'Connect with other students via their unique @username.',
-            style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+            style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextSecondary(context)),
           ),
           const SizedBox(height: AppSpacing.md),
 
@@ -103,11 +109,15 @@ class _StudentSearchSheetState extends ConsumerState<StudentSearchSheet> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.person_search_rounded, size: 48, color: AppColors.textMuted.withValues(alpha: 0.5)),
+                          Icon(
+                            Icons.person_search_rounded,
+                            size: 48,
+                            color: AppColors.adaptiveTextMuted(context).withValues(alpha: 0.5),
+                          ),
                           const SizedBox(height: AppSpacing.sm),
                           Text(
                             'Enter a student\'s username to search',
-                            style: AppTypography.caption.copyWith(color: AppColors.textMuted),
+                            style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(context)),
                           ),
                         ],
                       ),
@@ -123,7 +133,7 @@ class _StudentSearchSheetState extends ConsumerState<StudentSearchSheet> {
                         return Center(
                           child: Text(
                             'No student found for "$query"',
-                            style: AppTypography.caption.copyWith(color: AppColors.textMuted),
+                            style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(context)),
                           ),
                         );
                       }
@@ -141,10 +151,16 @@ class _StudentSearchSheetState extends ConsumerState<StudentSearchSheet> {
                                 style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.primaryLight),
                               ),
                             ),
-                            title: Text(student.fullName, style: AppTypography.body.copyWith(fontWeight: FontWeight.w600)),
+                            title: Text(
+                              student.fullName,
+                              style: AppTypography.body.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.adaptiveTextPrimary(ctx),
+                              ),
+                            ),
                             subtitle: Text(
                               '${student.displayUsername}${student.publicAcademicSummary.isNotEmpty ? ' • ${student.publicAcademicSummary}' : ''}',
-                              style: AppTypography.caption.copyWith(color: AppColors.textMuted),
+                              style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(ctx)),
                             ),
                             trailing: OutlinedButton(
                               style: OutlinedButton.styleFrom(

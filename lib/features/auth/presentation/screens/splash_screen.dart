@@ -74,7 +74,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.adaptiveBackground(context),
       body: Center(
         child: FadeTransition(
           opacity: _fadeAnimation,
@@ -82,26 +82,28 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
             mainAxisSize: MainAxisSize.min,
             children: [
               // [Study Vault Official Logo]
-              ClipRRect(
-                borderRadius: AppRadius.brXl,
-                child: Image.asset(
-                  'assets/images/logo.png',
-                  width: 64,
-                  height: 64,
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, _, _) => Container(
-                    width: 64,
-                    height: 64,
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: AppRadius.brXl,
-                      border: AppBorders.allStandard,
-                    ),
-                    child: const Center(
+              Container(
+                width: 72,
+                height: 72,
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF5F6FA),
+                  borderRadius: AppRadius.brXl,
+                  border: Border.all(
+                    color: AppColors.adaptiveBorder(context),
+                    width: AppBorders.subtleWidth,
+                  ),
+                ),
+                child: ClipRRect(
+                  borderRadius: AppRadius.brLg,
+                  child: Image.asset(
+                    'assets/images/logo.png',
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, _, _) => const Center(
                       child: Icon(
                         Icons.auto_stories_rounded,
                         size: AppIcons.lg,
-                        color: AppColors.primaryLight,
+                        color: AppColors.primary,
                       ),
                     ),
                   ),
@@ -112,7 +114,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
               Text(
                 'Study Vault',
                 style: AppTypography.headline.copyWith(
-                  color: AppColors.textPrimary,
+                  color: AppColors.adaptiveTextPrimary(context),
                 ),
               ),
               AppSpacing.v8,
@@ -120,7 +122,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
               Text(
                 'Your academic workspace',
                 style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textMuted,
+                  color: AppColors.adaptiveTextMuted(context),
                   letterSpacing: 0.2,
                 ),
               ),

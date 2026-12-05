@@ -36,16 +36,31 @@ class LocalDbService {
     String path = _customPath ?? join(await getDatabasesPath(), 'study_vault_local.db');
     return await openDatabase(
       path,
-      version: 7,
+      version: 8,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
       onOpen: _onOpen,
     );
   }
 
-  /// Safely executes an idempotent schema command, logging unexpected errors rather than silently swallowing them.
+  static final RegExp _alterAddColumnPattern = RegExp(
+    r'^\s*ALTER\s+TABLE\s+([^\s(]+)\s+ADD\s+COLUMN\s+([^\s(]+)',
+    caseSensitive: false,
+  );
+
+  /// Safely executes an idempotent schema command, skipping already-present columns
+  /// before touching SQLite to avoid native duplicate-column log noise.
   Future<void> _safeExecute(Database db, String sql) async {
     try {
+      final match = _alterAddColumnPattern.firstMatch(sql);
+      if (match != null) {
+        final table = match.group(1)!;
+        final column = match.group(2)!.toLowerCase();
+        final cols = await db.rawQuery('PRAGMA table_info($table)');
+        if (cols.any((row) => (row['name'] as String?)?.toLowerCase() == column)) {
+          return;
+        }
+      }
       await db.execute(sql);
     } catch (e) {
       final msg = e.toString().toLowerCase();
@@ -267,12 +282,182 @@ class LocalDbService {
     if (oldVersion < 7) {
       await _upgradeToVersion7(db);
     }
+
+    if (oldVersion < 8) {
+      await _upgradeToVersion8(db);
+    }
   }
 
   Future<void> _upgradeToVersion7(Database db) async {
     // Phase 11 AI Multi-material and feedback schema upgrades
     await _safeExecute(db, 'ALTER TABLE ai_conversations ADD COLUMN material_ids_json TEXT');
     await _safeExecute(db, 'ALTER TABLE ai_messages ADD COLUMN feedback INTEGER DEFAULT 0');
+  }
+
+  Future<void> _upgradeToVersion8(Database db) async {
+    await _createPlannerV8Tables(db);
+  }
+
+  Future<void> _createPlannerV8Tables(Database db) async {
+    // Safe additive upgrades to existing core tables
+    await _safeExecute(db, 'ALTER TABLE academic_structures ADD COLUMN education_level TEXT');
+    await _safeExecute(db, 'ALTER TABLE academic_structures ADD COLUMN daily_study_goal_minutes INTEGER DEFAULT 120');
+    await _safeExecute(db, 'ALTER TABLE academic_structures ADD COLUMN study_preferences_json TEXT');
+
+    await _safeExecute(db, 'ALTER TABLE academic_subjects ADD COLUMN teacher_name TEXT');
+    await _safeExecute(db, 'ALTER TABLE academic_subjects ADD COLUMN room TEXT');
+    await _safeExecute(db, 'ALTER TABLE academic_subjects ADD COLUMN color_hex TEXT');
+    await _safeExecute(db, 'ALTER TABLE academic_subjects ADD COLUMN target_attendance_percent INTEGER DEFAULT 75');
+    await _safeExecute(db, 'ALTER TABLE academic_subjects ADD COLUMN credits INTEGER DEFAULT 0');
+
+    await _safeExecute(db, "ALTER TABLE exam_goals ADD COLUMN user_id TEXT DEFAULT 'guest'");
+    await _safeExecute(db, 'ALTER TABLE exam_goals ADD COLUMN workspace_id TEXT');
+    await _safeExecute(db, 'ALTER TABLE exam_goals ADD COLUMN academic_period_id TEXT');
+    await _safeExecute(db, 'ALTER TABLE exam_goals ADD COLUMN subject_id TEXT');
+    await _safeExecute(db, 'ALTER TABLE exam_goals ADD COLUMN exam_time TEXT');
+    await _safeExecute(db, 'ALTER TABLE exam_goals ADD COLUMN room TEXT');
+    await _safeExecute(db, 'ALTER TABLE exam_goals ADD COLUMN difficulty TEXT');
+    await _safeExecute(db, 'ALTER TABLE exam_goals ADD COLUMN daily_study_time TEXT');
+    await _safeExecute(db, 'ALTER TABLE exam_goals ADD COLUMN topics_json TEXT');
+    await _safeExecute(db, 'ALTER TABLE exam_goals ADD COLUMN is_completed INTEGER DEFAULT 0');
+    await _safeExecute(db, 'ALTER TABLE exam_goals ADD COLUMN completed_at TEXT');
+    await _safeExecute(db, 'ALTER TABLE exam_goals ADD COLUMN reminder_days_before INTEGER DEFAULT 3');
+    await _safeExecute(db, 'ALTER TABLE exam_goals ADD COLUMN notes TEXT');
+
+    await _safeExecute(db, 'ALTER TABLE flashcards ADD COLUMN next_review_date TEXT');
+    await _safeExecute(db, 'ALTER TABLE flashcards ADD COLUMN interval_days INTEGER DEFAULT 0');
+    await _safeExecute(db, 'ALTER TABLE flashcards ADD COLUMN repetitions INTEGER DEFAULT 0');
+    await _safeExecute(db, 'ALTER TABLE flashcards ADD COLUMN ease_factor REAL DEFAULT 2.5');
+
+    // New Student Academic Planner tables
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS academic_tasks (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        workspace_id TEXT,
+        academic_period_id TEXT,
+        subject_id TEXT,
+        classroom_item_id TEXT,
+        title TEXT NOT NULL,
+        description TEXT,
+        task_type TEXT NOT NULL DEFAULT 'task',
+        priority INTEGER DEFAULT 1,
+        due_date TEXT,
+        reminder_at TEXT,
+        is_completed INTEGER DEFAULT 0,
+        completed_at TEXT,
+        checklist_json TEXT,
+        estimated_minutes INTEGER DEFAULT 30,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        deleted_at TEXT,
+        remote_updated_at TEXT,
+        sync_status TEXT DEFAULT 'synced'
+      )
+    ''');
+    await _safeExecute(db, 'CREATE INDEX IF NOT EXISTS idx_tasks_user_due ON academic_tasks(user_id, due_date)');
+    await _safeExecute(db, 'CREATE INDEX IF NOT EXISTS idx_tasks_user_subj ON academic_tasks(user_id, subject_id)');
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS timetable_entries (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        workspace_id TEXT,
+        academic_period_id TEXT,
+        subject_id TEXT,
+        title TEXT NOT NULL,
+        entry_type TEXT NOT NULL DEFAULT 'class',
+        day_of_week INTEGER NOT NULL,
+        start_minutes INTEGER NOT NULL,
+        end_minutes INTEGER NOT NULL,
+        teacher_name TEXT,
+        room TEXT,
+        is_recurring INTEGER DEFAULT 1,
+        specific_date TEXT,
+        color_hex TEXT,
+        notes TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        deleted_at TEXT
+      )
+    ''');
+    await _safeExecute(db, 'CREATE INDEX IF NOT EXISTS idx_timetable_user_day ON timetable_entries(user_id, day_of_week)');
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS academic_events (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        workspace_id TEXT,
+        academic_period_id TEXT,
+        subject_id TEXT,
+        title TEXT NOT NULL,
+        event_type TEXT NOT NULL DEFAULT 'event',
+        start_date TEXT NOT NULL,
+        end_date TEXT,
+        is_all_day INTEGER DEFAULT 1,
+        reminder_at TEXT,
+        color_hex TEXT,
+        notes TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        deleted_at TEXT
+      )
+    ''');
+    await _safeExecute(db, 'CREATE INDEX IF NOT EXISTS idx_events_user_date ON academic_events(user_id, start_date)');
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS study_sessions (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        workspace_id TEXT,
+        academic_period_id TEXT,
+        subject_id TEXT,
+        task_id TEXT,
+        title TEXT NOT NULL,
+        session_type TEXT NOT NULL DEFAULT 'pomodoro',
+        planned_minutes INTEGER DEFAULT 25,
+        actual_minutes INTEGER DEFAULT 0,
+        started_at TEXT NOT NULL,
+        ended_at TEXT,
+        is_completed INTEGER DEFAULT 0,
+        notes TEXT,
+        created_at TEXT NOT NULL
+      )
+    ''');
+    await _safeExecute(db, 'CREATE INDEX IF NOT EXISTS idx_sessions_user_start ON study_sessions(user_id, started_at)');
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS attendance_records (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        workspace_id TEXT,
+        academic_period_id TEXT,
+        subject_id TEXT NOT NULL,
+        timetable_entry_id TEXT,
+        session_date TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'present',
+        notes TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )
+    ''');
+    await _safeExecute(db, 'CREATE INDEX IF NOT EXISTS idx_attendance_user_subj ON attendance_records(user_id, subject_id)');
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS in_app_reminders (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        entity_type TEXT NOT NULL,
+        entity_id TEXT NOT NULL,
+        title TEXT NOT NULL,
+        body TEXT NOT NULL,
+        trigger_at TEXT NOT NULL,
+        is_read INTEGER DEFAULT 0,
+        is_dismissed INTEGER DEFAULT 0,
+        created_at TEXT NOT NULL
+      )
+    ''');
+    await _safeExecute(db, 'CREATE INDEX IF NOT EXISTS idx_reminders_user_read ON in_app_reminders(user_id, is_read, is_dismissed)');
   }
 
   Future<void> _createPhase9Tables(Database db) async {
@@ -1050,12 +1235,23 @@ class LocalDbService {
     // Ensure Google Classroom tables exist and are seeded
     await _createClassroomTables(db);
 
-    // Clean up any legacy preseeded items if they exist
+    // Ensure Phase 13 Student Academic Planner v8 tables & columns exist
+    await _createPlannerV8Tables(db);
+
+    // Clean up any legacy preseeded items or pre-fix prompt-leaked caches
     try {
       await db.delete('folders', where: "id IN ('folder_dbms', 'folder_os', 'folder_cn', 'folder_ai')");
       await db.delete('files', where: "id IN ('file_dbms_1', 'file_dbms_2', 'file_os_1', 'file_cn_1')");
       await db.delete('notes', where: "id IN ('note_acid', 'note_deadlock', 'note_tcp')");
       await db.delete('materials', where: "id IN ('file_dbms_1', 'file_dbms_2', 'file_os_1', 'file_cn_1', 'note_acid', 'note_deadlock', 'note_tcp')");
+      await db.delete(
+        'flashcards',
+        where: "front LIKE '%Spaced Repetition Specialist%' OR front LIKE '%REFERENCE VAULT MATERIAL%'",
+      );
+      await db.delete(
+        'ai_quizzes',
+        where: "questions_data LIKE '%Chief Examination Assessor%' OR questions_data LIKE '%REFERENCE VAULT MATERIAL%'",
+      );
     } catch (e) {
       debugPrint('Legacy cleanup note: $e');
     }
@@ -1091,6 +1287,14 @@ class LocalDbService {
       await txn.delete('ai_messages', where: 'user_id = ?', whereArgs: [userId]);
       await txn.delete('ai_study_plans', where: 'user_id = ?', whereArgs: [userId]);
       await txn.delete('ai_quizzes', where: 'user_id = ?', whereArgs: [userId]);
+      await txn.delete('academic_tasks', where: 'user_id = ?', whereArgs: [userId]);
+      await txn.delete('timetable_entries', where: 'user_id = ?', whereArgs: [userId]);
+      await txn.delete('academic_events', where: 'user_id = ?', whereArgs: [userId]);
+      await txn.delete('study_sessions', where: 'user_id = ?', whereArgs: [userId]);
+      await txn.delete('attendance_records', where: 'user_id = ?', whereArgs: [userId]);
+      await txn.delete('in_app_reminders', where: 'user_id = ?', whereArgs: [userId]);
+      await txn.delete('exam_goals', where: 'user_id = ?', whereArgs: [userId]);
+      await txn.delete('topic_progress', where: 'user_id = ?', whereArgs: [userId]);
       await txn.delete('student_profiles', where: 'id = ?', whereArgs: [userId]);
       await txn.delete('sync_metadata', where: 'key LIKE ?', whereArgs: ['%_$userId']);
     });
@@ -1116,6 +1320,17 @@ class LocalDbService {
         'flashcards',
         'personal_topics',
         'topic_progress',
+        'exam_goals',
+        'academic_tasks',
+        'timetable_entries',
+        'academic_events',
+        'study_sessions',
+        'attendance_records',
+        'in_app_reminders',
+        'ai_conversations',
+        'ai_messages',
+        'ai_study_plans',
+        'ai_quizzes',
         'outbox_operations',
       ];
 
@@ -1210,11 +1425,17 @@ class LocalDbService {
     final studyPacks = await db.query('study_packs', where: 'owner_id = ?', whereArgs: [userId]);
     final studyPlans = await db.query('ai_study_plans', where: 'user_id = ?', whereArgs: [userId]);
     final quizzes = await db.query('ai_quizzes', where: 'user_id = ?', whereArgs: [userId]);
+    final examGoals = await db.query('exam_goals', where: 'user_id = ?', whereArgs: [userId]);
+    final tasks = await db.query('academic_tasks', where: 'user_id = ?', whereArgs: [userId]);
+    final timetable = await db.query('timetable_entries', where: 'user_id = ?', whereArgs: [userId]);
+    final events = await db.query('academic_events', where: 'user_id = ?', whereArgs: [userId]);
+    final studySessions = await db.query('study_sessions', where: 'user_id = ?', whereArgs: [userId]);
+    final attendance = await db.query('attendance_records', where: 'user_id = ?', whereArgs: [userId]);
 
     return {
       'user_id': userId,
       'exported_at': DateTime.now().toUtc().toIso8601String(),
-      'version': '1.0.0',
+      'version': '2.0.0',
       'workspaces': workspaces,
       'academic_years': years,
       'academic_periods': periods,
@@ -1228,6 +1449,12 @@ class LocalDbService {
       'study_packs': studyPacks,
       'study_plans': studyPlans,
       'quizzes': quizzes,
+      'exam_goals': examGoals,
+      'academic_tasks': tasks,
+      'timetable_entries': timetable,
+      'academic_events': events,
+      'study_sessions': studySessions,
+      'attendance_records': attendance,
     };
   }
 
@@ -1258,7 +1485,10 @@ class LocalDbService {
 
   Future<void> recordStudyAction(String actionType) async {
     final db = await database;
-    final now = DateTime.now().toIso8601String();
+    final nowDt = DateTime.now();
+    final now = nowDt.toIso8601String();
+    final todayKey =
+        '${nowDt.year}-${nowDt.month.toString().padLeft(2, '0')}-${nowDt.day.toString().padLeft(2, '0')}';
 
     await db.rawInsert('''
       INSERT INTO study_stats (key, value_int, updated_at)
@@ -1271,6 +1501,29 @@ class LocalDbService {
       VALUES ('total_study_actions', 1, ?)
       ON CONFLICT(key) DO UPDATE SET value_int = value_int + 1, updated_at = ?
     ''', [now, now]);
+
+    // Maintain daily study streak
+    final lastDateRows = await db.query('study_stats', where: 'key = ?', whereArgs: ['last_study_date']);
+    final lastDate = lastDateRows.isNotEmpty ? (lastDateRows.first['value_text'] as String?) : null;
+    if (lastDate != todayKey) {
+      final yesterdayDt = nowDt.subtract(const Duration(days: 1));
+      final yesterdayKey =
+          '${yesterdayDt.year}-${yesterdayDt.month.toString().padLeft(2, '0')}-${yesterdayDt.day.toString().padLeft(2, '0')}';
+      final streakRows = await db.query('study_stats', where: 'key = ?', whereArgs: ['streak_days']);
+      final currentStreak = streakRows.isNotEmpty ? (streakRows.first['value_int'] as int? ?? 0) : 0;
+      final nextStreak = (lastDate == yesterdayKey) ? (currentStreak + 1) : 1;
+
+      await db.insert(
+        'study_stats',
+        {'key': 'streak_days', 'value_int': nextStreak, 'updated_at': now},
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+      await db.insert(
+        'study_stats',
+        {'key': 'last_study_date', 'value_int': 0, 'value_text': todayKey, 'updated_at': now},
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    }
   }
 
   /// Records a completed quiz attempt with topic, total questions, and correct answers.
@@ -1342,17 +1595,21 @@ class LocalDbService {
 
   Future<List<Map<String, dynamic>>> getDueFlashcards({String? topic}) async {
     final db = await database;
+    final nowIso = DateTime.now().toIso8601String();
+    const dueClause =
+        '(next_review_date <= ? OR (next_review_date IS NULL AND (mastery_level < 2 OR last_reviewed IS NULL)))';
     if (topic != null && topic.isNotEmpty) {
       return await db.query(
         'flashcards',
-        where: 'topic = ? AND (mastery_level < 2 OR last_reviewed IS NULL)',
-        whereArgs: [topic],
+        where: 'topic = ? AND $dueClause',
+        whereArgs: [topic, nowIso],
         orderBy: 'mastery_level ASC, created_at DESC',
       );
     }
     return await db.query(
       'flashcards',
-      where: 'mastery_level < 2 OR last_reviewed IS NULL',
+      where: dueClause,
+      whereArgs: [nowIso],
       orderBy: 'mastery_level ASC, created_at DESC',
     );
   }
@@ -1378,6 +1635,31 @@ class LocalDbService {
       'flashcards',
       {
         'mastery_level': masteryLevel,
+        'last_reviewed': now,
+      },
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  Future<void> updateFlashcardSm2({
+    required String id,
+    required int masteryLevel,
+    required int intervalDays,
+    required int repetitions,
+    required double easeFactor,
+    required DateTime nextReviewDate,
+  }) async {
+    final db = await database;
+    final now = DateTime.now().toIso8601String();
+    await db.update(
+      'flashcards',
+      {
+        'mastery_level': masteryLevel,
+        'interval_days': intervalDays,
+        'repetitions': repetitions,
+        'ease_factor': easeFactor,
+        'next_review_date': nextReviewDate.toIso8601String(),
         'last_reviewed': now,
       },
       where: 'id = ?',
@@ -1477,6 +1759,67 @@ class LocalDbService {
     await db.delete('exam_goals', where: 'id = ?', whereArgs: [id]);
   }
 
+  /// Updates v8 student academic preferences (education level, daily goal, JSON settings).
+  Future<void> updateAcademicPreferences({
+    required String structureId,
+    String? educationLevel,
+    int? dailyStudyGoalMinutes,
+    String? studyPreferencesJson,
+  }) async {
+    final db = await database;
+    final updates = <String, dynamic>{};
+    if (educationLevel != null) updates['education_level'] = educationLevel.trim();
+    if (dailyStudyGoalMinutes != null) {
+      updates['daily_study_goal_minutes'] = dailyStudyGoalMinutes;
+    }
+    if (studyPreferencesJson != null) {
+      updates['study_preferences_json'] = studyPreferencesJson;
+    }
+    if (updates.isNotEmpty) {
+      await db.update(
+        'academic_structures',
+        updates,
+        where: 'id = ?',
+        whereArgs: [structureId],
+      );
+    }
+  }
+
+  /// Updates v8 planner metadata (teacher, room, color, target attendance, credits) on a subject.
+  Future<void> updateSubjectMetadata({
+    required String subjectId,
+    String? teacherName,
+    String? room,
+    String? colorHex,
+    int? targetAttendancePercent,
+    int? credits,
+  }) async {
+    final db = await database;
+    final nowIso = DateTime.now().toIso8601String();
+    final updates = <String, dynamic>{'updated_at': nowIso};
+    if (teacherName != null) {
+      updates['teacher_name'] = teacherName.trim().isEmpty ? null : teacherName.trim();
+    }
+    if (room != null) {
+      updates['room'] = room.trim().isEmpty ? null : room.trim();
+    }
+    if (colorHex != null) {
+      updates['color_hex'] = colorHex.trim().isEmpty ? null : colorHex.trim();
+    }
+    if (targetAttendancePercent != null) {
+      updates['target_attendance_percent'] = targetAttendancePercent;
+    }
+    if (credits != null) {
+      updates['credits'] = credits;
+    }
+    await db.update(
+      'academic_subjects',
+      updates,
+      where: 'id = ?',
+      whereArgs: [subjectId],
+    );
+  }
+
   // --- CLEAR ALL DATA ---
   Future<void> clearAllData() async {
     final db = await database;
@@ -1518,6 +1861,13 @@ class LocalDbService {
       await txn.delete('classroom_submissions');
       await txn.delete('classroom_announcements');
       await txn.delete('classroom_members');
+      await txn.delete('academic_tasks');
+      await txn.delete('timetable_entries');
+      await txn.delete('academic_events');
+      await txn.delete('study_sessions');
+      await txn.delete('attendance_records');
+      await txn.delete('in_app_reminders');
+      await txn.delete('topic_progress');
     });
   }
 
