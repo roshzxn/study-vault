@@ -40,12 +40,14 @@ app.*.symbols
 app.*.map.json
 
 # Android Studio will place build artifacts here
+/android/build/
 /android/app/debug
 /android/app/profile
 /android/app/release
 .kotlin/
 *.kotlin/
 /android/.kotlin/
+/apk_qr.png
 
 # Widget Preview related
 .widget_preview/
@@ -63,4 +65,10 @@ node_modules/
 # Promo Motion build artifacts
 promo-motion/frames/
 promo-motion/*.mp4
+
+# Ephemeral audit/verification screenshots (untracked local runs)
+/screenshots.zip
+/screenshots/*_audit/
+/screenshots/glass_*/
+/screenshots/*.zip
 
