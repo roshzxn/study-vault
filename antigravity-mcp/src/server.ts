@@ -42,7 +42,7 @@ export function createAntigravityMcpServer(client: AntigravityClient): McpServer
     "search",
     "Search local Antigravity conversations by title, summary, or tags.",
     {
-      query: z.string().min(1).describe("Search query to match conversation title, summary, or tags."),
+      query: z.string().min(1).max(500).describe("Search query to match conversation title, summary, or tags."),
       limit: z.number().int().min(1).max(50).optional().describe("Max results (default 15)."),
     },
     async ({ query, limit }) => {
@@ -61,13 +61,18 @@ export function createAntigravityMcpServer(client: AntigravityClient): McpServer
           ]
             .join(" ")
             .toLowerCase();
-          return title.includes(q) || summary.includes(q) || tags.includes(q) || c.id.includes(q);
+          return (
+            title.includes(q) ||
+            summary.includes(q) ||
+            tags.includes(q) ||
+            c.id.toLowerCase().includes(q)
+          );
         })
         .slice(0, limit ?? 15)
         .map((c) => ({
           id: c.id,
           title: c.annotations?.title || c.state?.summary || c.id,
-          url: `antigravity://conversation/${c.id}`,
+          url: `antigravity://conversation/${encodeURIComponent(c.id)}`,
           snippet: c.state?.summary || "",
           metadata: {
             runState: c.state?.runState,
@@ -88,7 +93,7 @@ export function createAntigravityMcpServer(client: AntigravityClient): McpServer
     "fetch",
     "Fetch full metadata, annotations, and run state for an Antigravity conversation by ID.",
     {
-      id: z.string().min(1).describe("Conversation ID."),
+      id: z.string().min(1).max(256).describe("Conversation ID."),
     },
     async ({ id }) => {
       const data = await client.call<{ conversation?: ConversationRecord }>(
@@ -96,10 +101,11 @@ export function createAntigravityMcpServer(client: AntigravityClient): McpServer
         { conversationId: id }
       );
       const c = data.conversation ?? (data as unknown as ConversationRecord);
+      const resolvedId = c.id ?? id;
       return jsonResult({
-        id: c.id ?? id,
+        id: resolvedId,
         title: c.annotations?.title || c.state?.summary || id,
-        url: `antigravity://conversation/${c.id ?? id}`,
+        url: `antigravity://conversation/${encodeURIComponent(resolvedId)}`,
         text: JSON.stringify(c, null, 2),
         metadata: c,
       });
@@ -111,9 +117,9 @@ export function createAntigravityMcpServer(client: AntigravityClient): McpServer
     "List Antigravity conversations ordered by most recently modified.",
     {
       pageSize: z.number().int().min(1).max(100).optional().describe("Max results (default 20)."),
-      pageToken: z.string().optional().describe("Pagination token from a previous call."),
-      projectId: z.string().optional().describe("Filter by project ID."),
-      tags: z.array(z.string()).optional().describe("Filter by metadata tags."),
+      pageToken: z.string().max(512).optional().describe("Pagination token from a previous call."),
+      projectId: z.string().max(256).optional().describe("Filter by project ID."),
+      tags: z.array(z.string().max(100)).max(50).optional().describe("Filter by metadata tags."),
       includeArchived: z.boolean().optional().describe("Include archived conversations (default false)."),
     },
     async ({ pageSize, pageToken, projectId, tags, includeArchived }) => {
@@ -132,7 +138,7 @@ export function createAntigravityMcpServer(client: AntigravityClient): McpServer
     "get_conversation",
     "Get an Antigravity conversation's metadata, annotations, and current runState.",
     {
-      conversationId: z.string().min(1).describe("Conversation ID."),
+      conversationId: z.string().min(1).max(256).describe("Conversation ID."),
     },
     async ({ conversationId }) =>
       jsonResult(await client.call("GetConversation", { conversationId }))
@@ -142,14 +148,14 @@ export function createAntigravityMcpServer(client: AntigravityClient): McpServer
     "create_conversation",
     "Create a new Antigravity conversation and optionally send an initial prompt to run a task.",
     {
-      prompt: z.string().optional().describe("Initial prompt text to start running immediately."),
-      title: z.string().optional().describe("Optional conversation title."),
+      prompt: z.string().max(100_000).optional().describe("Initial prompt text to start running immediately."),
+      title: z.string().max(500).optional().describe("Optional conversation title."),
       model: z
         .enum(["flash_lite", "flash", "pro"])
         .optional()
         .describe("Model tier alias (default 'flash')."),
-      projectId: z.string().optional().describe("Optional project ID (defaults to ANTIGRAVITY_PROJECT_ID)."),
-      tags: z.array(z.string()).optional().describe("Optional client tags."),
+      projectId: z.string().max(256).optional().describe("Optional project ID (defaults to ANTIGRAVITY_PROJECT_ID)."),
+      tags: z.array(z.string().max(100)).max(50).optional().describe("Optional client tags."),
     },
     async ({ prompt, title, model, projectId, tags }) => {
       const body: Record<string, unknown> = {};
@@ -167,13 +173,13 @@ export function createAntigravityMcpServer(client: AntigravityClient): McpServer
     "update_conversation",
     "Update title, pinned, starred, archived, tags, or group on an Antigravity conversation.",
     {
-      conversationId: z.string().min(1).describe("Conversation ID to update."),
-      title: z.string().optional().describe("New title."),
+      conversationId: z.string().min(1).max(256).describe("Conversation ID to update."),
+      title: z.string().max(500).optional().describe("New title."),
       pinned: z.boolean().optional().describe("Pin or unpin conversation."),
       starred: z.boolean().optional().describe("Star or unstar conversation."),
       archived: z.boolean().optional().describe("Archive or unarchive conversation."),
-      tags: z.array(z.string()).optional().describe("Replace user tags."),
-      conversationGroupId: z.string().optional().describe("Group ID (pass '' to clear)."),
+      tags: z.array(z.string().max(100)).max(50).optional().describe("Replace user tags."),
+      conversationGroupId: z.string().max(256).optional().describe("Group ID (pass '' to clear)."),
     },
     async ({ conversationId, ...annotations }) => {
       const cleanAnnotations = Object.fromEntries(
@@ -192,7 +198,7 @@ export function createAntigravityMcpServer(client: AntigravityClient): McpServer
     "delete_conversation",
     "Permanently delete an Antigravity conversation (irreversible).",
     {
-      conversationId: z.string().min(1).describe("Conversation ID to delete."),
+      conversationId: z.string().min(1).max(256).describe("Conversation ID to delete."),
     },
     async ({ conversationId }) =>
       jsonResult(await client.call("DeleteConversation", { conversationId }))

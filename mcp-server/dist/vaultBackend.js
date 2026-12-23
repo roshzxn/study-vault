@@ -1,40 +1,133 @@
 import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
-import { existsSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
+const SUPABASE_TIMEOUT_MS = 15_000;
+const ALLOWED_TABLES = new Set([
+    "folders",
+    "materials",
+    "notes",
+    "document_chunks",
+    "flashcards",
+    "exam_goals",
+]);
+function escapeLike(value) {
+    return value.replace(/[\\%_]/g, "\\$&");
+}
+function sanitizePostgrestSearchTerm(value) {
+    return value
+        .replace(/[\\%_(),.*":]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+}
+function clampLimit(limit, fallback, max = 100) {
+    if (typeof limit !== "number" || !Number.isFinite(limit))
+        return fallback;
+    return Math.min(Math.max(Math.trunc(limit), 1), max);
+}
+function parseItemId(id) {
+    const colonIdx = id.indexOf(":");
+    if (colonIdx < 0)
+        return { prefix: "", rawId: id };
+    return {
+        prefix: id.slice(0, colonIdx),
+        rawId: id.slice(colonIdx + 1),
+    };
+}
+function fetchWithTimeout(input, init) {
+    const timeoutSignal = AbortSignal.timeout(SUPABASE_TIMEOUT_MS);
+    const signal = init?.signal
+        ? AbortSignal.any([init.signal, timeoutSignal])
+        : timeoutSignal;
+    return fetch(input, { ...init, signal });
+}
+function validateSupabaseUrl(rawUrl) {
+    let parsed;
+    try {
+        parsed = new URL(rawUrl);
+    }
+    catch {
+        throw new Error("Invalid SUPABASE_URL.");
+    }
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+        throw new Error("SUPABASE_URL must use https:// or http://.");
+    }
+    const isLoopback = parsed.hostname === "127.0.0.1" ||
+        parsed.hostname === "localhost" ||
+        parsed.hostname === "::1" ||
+        parsed.hostname === "[::1]";
+    if (parsed.protocol === "http:" && !isLoopback) {
+        console.warn(`[study-vault-mcp] WARNING: SUPABASE_URL uses insecure http:// for non-loopback host "${parsed.hostname}".`);
+    }
+    return rawUrl;
+}
 class SqliteVaultBackend {
     mode = "sqlite";
     db;
     userId;
-    constructor(dbPath, userId = "guest") {
+    scopeByUser;
+    tableColumnsCache = new Map();
+    constructor(dbPath, explicitUserId) {
         const { DatabaseSync } = require("node:sqlite");
         this.db = new DatabaseSync(dbPath);
-        this.userId = userId;
+        const trimmed = explicitUserId?.trim();
+        this.userId = trimmed || "guest";
+        this.scopeByUser = Boolean(trimmed);
+    }
+    close() {
+        try {
+            this.db.close?.();
+        }
+        catch {
+            // ignore close errors on shutdown
+        }
     }
     hasTable(name) {
+        if (!ALLOWED_TABLES.has(name))
+            return false;
         const row = this.db
             .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?")
             .get(name);
         return Boolean(row);
     }
+    hasColumn(table, column) {
+        if (!ALLOWED_TABLES.has(table))
+            return false;
+        let cols = this.tableColumnsCache.get(table);
+        if (!cols) {
+            const rows = this.db.prepare(`PRAGMA table_info(${table})`).all();
+            cols = new Set(rows.map((r) => String(r.name)));
+            this.tableColumnsCache.set(table, cols);
+        }
+        return cols.has(column);
+    }
+    userScopeClause(table) {
+        if (this.scopeByUser && this.hasColumn(table, "user_id")) {
+            return { sql: "user_id = ?", params: [this.userId] };
+        }
+        return { sql: "", params: [] };
+    }
     async search(query, limit = 15) {
-        const pattern = `%${query}%`;
+        const safeLimit = clampLimit(limit, 15, 50);
+        const pattern = `%${escapeLike(query)}%`;
         const hits = [];
         if (this.hasTable("materials")) {
+            const scope = this.userScopeClause("materials");
+            const scopeSql = scope.sql ? ` AND ${scope.sql}` : "";
             const rows = this.db
                 .prepare(`SELECT id, title, type, description, content, folder_id, created_at
            FROM materials
-           WHERE (title LIKE ? OR description LIKE ? OR content LIKE ?)
+           WHERE (title LIKE ? ESCAPE '\\' OR description LIKE ? ESCAPE '\\' OR content LIKE ? ESCAPE '\\')${scopeSql}
            LIMIT ?`)
-                .all(pattern, pattern, pattern, limit);
+                .all(pattern, pattern, pattern, ...scope.params, safeLimit);
             for (const r of rows) {
                 const snippet = String(r.content || r.description || "").slice(0, 400);
                 hits.push({
                     id: `material:${r.id}`,
                     title: String(r.title || "Untitled Material"),
                     text: snippet,
-                    url: `studyvault://material/${r.id}`,
+                    url: `studyvault://material/${encodeURIComponent(String(r.id))}`,
                     metadata: {
                         kind: "material",
                         type: r.type,
@@ -45,18 +138,20 @@ class SqliteVaultBackend {
             }
         }
         if (this.hasTable("notes")) {
+            const scope = this.userScopeClause("notes");
+            const scopeSql = scope.sql ? ` AND ${scope.sql}` : "";
             const rows = this.db
                 .prepare(`SELECT id, title, content, folder_id, updated_at
            FROM notes
-           WHERE (title LIKE ? OR content LIKE ?)
+           WHERE (title LIKE ? ESCAPE '\\' OR content LIKE ? ESCAPE '\\')${scopeSql}
            LIMIT ?`)
-                .all(pattern, pattern, limit);
+                .all(pattern, pattern, ...scope.params, safeLimit);
             for (const r of rows) {
                 hits.push({
                     id: `note:${r.id}`,
                     title: String(r.title || "Untitled Note"),
                     text: String(r.content || "").slice(0, 400),
-                    url: `studyvault://note/${r.id}`,
+                    url: `studyvault://note/${encodeURIComponent(String(r.id))}`,
                     metadata: {
                         kind: "note",
                         folder_id: r.folder_id,
@@ -66,18 +161,20 @@ class SqliteVaultBackend {
             }
         }
         if (this.hasTable("document_chunks")) {
+            const scope = this.userScopeClause("document_chunks");
+            const scopeSql = scope.sql ? ` AND ${scope.sql}` : "";
             const rows = this.db
                 .prepare(`SELECT id, material_id, page_number, chunk_index, text
            FROM document_chunks
-           WHERE text LIKE ?
+           WHERE text LIKE ? ESCAPE '\\'${scopeSql}
            LIMIT ?`)
-                .all(pattern, limit);
+                .all(pattern, ...scope.params, safeLimit);
             for (const r of rows) {
                 hits.push({
                     id: `chunk:${r.id}`,
                     title: `Document Excerpt (Page ${r.page_number ?? 1})`,
                     text: String(r.text || "").slice(0, 500),
-                    url: `studyvault://material/${r.material_id}#page=${r.page_number ?? 1}`,
+                    url: `studyvault://material/${encodeURIComponent(String(r.material_id))}#page=${r.page_number ?? 1}`,
                     metadata: {
                         kind: "document_chunk",
                         material_id: r.material_id,
@@ -87,20 +184,26 @@ class SqliteVaultBackend {
                 });
             }
         }
-        return hits.slice(0, limit);
+        return hits.slice(0, safeLimit);
     }
     async fetch(id) {
-        const [prefix, rawId] = id.includes(":") ? id.split(":", 2) : ["", id];
+        const { prefix, rawId } = parseItemId(id);
+        if (!rawId)
+            return null;
         if ((!prefix || prefix === "material") && this.hasTable("materials")) {
+            const scope = this.userScopeClause("materials");
+            const scopeSql = scope.sql ? ` AND ${scope.sql}` : "";
             const row = this.db
-                .prepare("SELECT * FROM materials WHERE id = ?")
-                .get(rawId);
+                .prepare(`SELECT * FROM materials WHERE id = ?${scopeSql}`)
+                .get(rawId, ...scope.params);
             if (row) {
                 let fullText = String(row.content || row.description || "");
                 if (!fullText && this.hasTable("document_chunks")) {
+                    const chunkScope = this.userScopeClause("document_chunks");
+                    const chunkScopeSql = chunkScope.sql ? ` AND ${chunkScope.sql}` : "";
                     const chunks = this.db
-                        .prepare("SELECT page_number, text FROM document_chunks WHERE material_id = ? ORDER BY page_number, chunk_index LIMIT 50")
-                        .all(rawId);
+                        .prepare(`SELECT page_number, text FROM document_chunks WHERE material_id = ?${chunkScopeSql} ORDER BY page_number, chunk_index LIMIT 50`)
+                        .all(rawId, ...chunkScope.params);
                     fullText = chunks
                         .map((c) => `[Page ${c.page_number ?? 1}]\n${c.text}`)
                         .join("\n\n");
@@ -109,34 +212,41 @@ class SqliteVaultBackend {
                     id: `material:${row.id}`,
                     title: String(row.title || "Untitled Material"),
                     text: fullText || "(No extracted text available)",
-                    url: `studyvault://material/${row.id}`,
+                    url: `studyvault://material/${encodeURIComponent(String(row.id))}`,
                     metadata: { ...row },
                 };
             }
         }
         if ((!prefix || prefix === "note") && this.hasTable("notes")) {
-            const row = this.db.prepare("SELECT * FROM notes WHERE id = ?").get(rawId);
+            const scope = this.userScopeClause("notes");
+            const scopeSql = scope.sql ? ` AND ${scope.sql}` : "";
+            const row = this.db
+                .prepare(`SELECT * FROM notes WHERE id = ?${scopeSql}`)
+                .get(rawId, ...scope.params);
             if (row) {
                 return {
                     id: `note:${row.id}`,
                     title: String(row.title || "Untitled Note"),
                     text: String(row.content || ""),
-                    url: `studyvault://note/${row.id}`,
+                    url: `studyvault://note/${encodeURIComponent(String(row.id))}`,
                     metadata: { ...row },
                 };
             }
         }
         if ((!prefix || prefix === "chunk") && this.hasTable("document_chunks")) {
+            const scope = this.userScopeClause("document_chunks");
+            const scopeSql = scope.sql ? ` AND ${scope.sql}` : "";
             const row = this.db
-                .prepare("SELECT * FROM document_chunks WHERE id = ?")
-                .get(rawId);
+                .prepare(`SELECT * FROM document_chunks WHERE id = ?${scopeSql}`)
+                .get(rawId, ...scope.params);
             if (row) {
+                const { embedding: _omittedEmbedding, ...safeMetadata } = row;
                 return {
                     id: `chunk:${row.id}`,
                     title: `Document Excerpt (Page ${row.page_number ?? 1})`,
                     text: String(row.text || ""),
-                    url: `studyvault://material/${row.material_id}#page=${row.page_number ?? 1}`,
-                    metadata: { ...row },
+                    url: `studyvault://material/${encodeURIComponent(String(row.material_id))}#page=${row.page_number ?? 1}`,
+                    metadata: safeMetadata,
                 };
             }
         }
@@ -145,18 +255,32 @@ class SqliteVaultBackend {
     async listFolders(parentId) {
         if (!this.hasTable("folders"))
             return [];
-        if (parentId) {
-            return this.db
-                .prepare("SELECT * FROM folders WHERE parent_id = ? ORDER BY name")
-                .all(parentId);
+        const clauses = [];
+        const params = [];
+        const scope = this.userScopeClause("folders");
+        if (scope.sql) {
+            clauses.push(scope.sql);
+            params.push(...scope.params);
         }
-        return this.db.prepare("SELECT * FROM folders ORDER BY name").all();
+        if (parentId) {
+            clauses.push("parent_id = ?");
+            params.push(parentId);
+        }
+        const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
+        return this.db
+            .prepare(`SELECT * FROM folders ${where} ORDER BY name`)
+            .all(...params);
     }
     async listMaterials(options) {
         if (!this.hasTable("materials"))
             return [];
         const clauses = [];
         const params = [];
+        const scope = this.userScopeClause("materials");
+        if (scope.sql) {
+            clauses.push(scope.sql);
+            params.push(...scope.params);
+        }
         if (options?.folderId) {
             clauses.push("folder_id = ?");
             params.push(options.folderId);
@@ -166,7 +290,7 @@ class SqliteVaultBackend {
             params.push(options.type);
         }
         const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
-        const limit = options?.limit ?? 30;
+        const limit = clampLimit(options?.limit, 30, 100);
         params.push(limit);
         return this.db
             .prepare(`SELECT id, title, type, folder_id, indexing_status, created_at, updated_at FROM materials ${where} ORDER BY updated_at DESC LIMIT ?`)
@@ -187,12 +311,23 @@ class SqliteVaultBackend {
     async listFlashcards(topic, limit = 30) {
         if (!this.hasTable("flashcards"))
             return [];
-        if (topic) {
-            return this.db
-                .prepare("SELECT * FROM flashcards WHERE topic LIKE ? LIMIT ?")
-                .all(`%${topic}%`, limit);
+        const safeLimit = clampLimit(limit, 30, 100);
+        const clauses = [];
+        const params = [];
+        const scope = this.userScopeClause("flashcards");
+        if (scope.sql) {
+            clauses.push(scope.sql);
+            params.push(...scope.params);
         }
-        return this.db.prepare("SELECT * FROM flashcards LIMIT ?").all(limit);
+        if (topic) {
+            clauses.push("topic LIKE ? ESCAPE '\\'");
+            params.push(`%${escapeLike(topic)}%`);
+        }
+        const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
+        params.push(safeLimit);
+        return this.db
+            .prepare(`SELECT * FROM flashcards ${where} LIMIT ?`)
+            .all(...params);
     }
     async createFlashcard(input) {
         if (!this.hasTable("flashcards")) {
@@ -209,12 +344,22 @@ class SqliteVaultBackend {
     async listExamGoals() {
         if (!this.hasTable("exam_goals"))
             return [];
+        const scope = this.userScopeClause("exam_goals");
+        if (scope.sql) {
+            return this.db
+                .prepare(`SELECT * FROM exam_goals WHERE ${scope.sql}`)
+                .all(...scope.params);
+        }
         return this.db.prepare("SELECT * FROM exam_goals").all();
     }
     async getStats() {
-        const count = (table) => this.hasTable(table)
-            ? (this.db.prepare(`SELECT COUNT(*) AS c FROM ${table}`).get()?.c ?? 0)
-            : 0;
+        const count = (table) => {
+            if (!this.hasTable(table))
+                return 0;
+            const scope = this.userScopeClause(table);
+            const where = scope.sql ? ` WHERE ${scope.sql}` : "";
+            return this.db.prepare(`SELECT COUNT(*) AS c FROM ${table}${where}`).get(...scope.params)?.c ?? 0;
+        };
         return {
             backend: "sqlite",
             folders: count("folders"),
@@ -231,72 +376,101 @@ class SupabaseVaultBackend {
     client;
     userId;
     constructor(url, key, userId) {
-        this.client = createClient(url, key);
-        this.userId = userId;
+        this.client = createClient(url, key, {
+            global: { fetch: fetchWithTimeout },
+        });
+        this.userId = userId?.trim() || undefined;
+    }
+    logAndThrow(operation, error) {
+        console.error(`[study-vault-mcp] Supabase ${operation} failed:`, error.code, error.message);
+        throw new Error(`Database error during ${operation}.`);
     }
     async search(query, limit = 15) {
+        const safeLimit = clampLimit(limit, 15, 50);
+        const safeQ = sanitizePostgrestSearchTerm(query);
+        if (!safeQ)
+            return [];
         const hits = [];
-        const safeQ = query.replace(/[%_]/g, "");
-        const { data: materials } = await this.client
+        let matQuery = this.client
             .from("materials")
             .select("id, title, type, description, content, folder_id, created_at")
             .or(`title.ilike.%${safeQ}%,description.ilike.%${safeQ}%,content.ilike.%${safeQ}%`)
-            .limit(limit);
+            .limit(safeLimit);
+        if (this.userId)
+            matQuery = matQuery.eq("user_id", this.userId);
+        const { data: materials, error: matErr } = await matQuery;
+        if (matErr)
+            this.logAndThrow("search(materials)", matErr);
         for (const r of materials ?? []) {
             hits.push({
                 id: `material:${r.id}`,
                 title: String(r.title || "Untitled Material"),
                 text: String(r.content || r.description || "").slice(0, 400),
-                url: `studyvault://material/${r.id}`,
+                url: `studyvault://material/${encodeURIComponent(String(r.id))}`,
                 metadata: { kind: "material", type: r.type, folder_id: r.folder_id },
             });
         }
-        const { data: notes } = await this.client
+        let noteQuery = this.client
             .from("notes")
             .select("id, title, content, folder_id, updated_at")
             .or(`title.ilike.%${safeQ}%,content.ilike.%${safeQ}%`)
-            .limit(limit);
+            .limit(safeLimit);
+        if (this.userId)
+            noteQuery = noteQuery.eq("user_id", this.userId);
+        const { data: notes, error: noteErr } = await noteQuery;
+        if (noteErr)
+            this.logAndThrow("search(notes)", noteErr);
         for (const r of notes ?? []) {
             hits.push({
                 id: `note:${r.id}`,
                 title: String(r.title || "Untitled Note"),
                 text: String(r.content || "").slice(0, 400),
-                url: `studyvault://note/${r.id}`,
+                url: `studyvault://note/${encodeURIComponent(String(r.id))}`,
                 metadata: { kind: "note", folder_id: r.folder_id, updated_at: r.updated_at },
             });
         }
-        return hits.slice(0, limit);
+        return hits.slice(0, safeLimit);
     }
     async fetch(id) {
-        const [prefix, rawId] = id.includes(":") ? id.split(":", 2) : ["", id];
+        const { prefix, rawId } = parseItemId(id);
+        if (!rawId)
+            return null;
         if (!prefix || prefix === "material") {
-            const { data } = await this.client
-                .from("materials")
-                .select("*")
-                .eq("id", rawId)
-                .maybeSingle();
+            let q = this.client.from("materials").select("*").eq("id", rawId);
+            if (this.userId)
+                q = q.eq("user_id", this.userId);
+            const { data, error } = await q.maybeSingle();
+            if (error) {
+                if (error.code === "22P02")
+                    return null;
+                this.logAndThrow("fetch(material)", error);
+            }
             if (data) {
                 return {
                     id: `material:${data.id}`,
                     title: String(data.title || "Untitled Material"),
                     text: String(data.content || data.description || "(No text content)"),
-                    url: `studyvault://material/${data.id}`,
+                    url: `studyvault://material/${encodeURIComponent(String(data.id))}`,
                     metadata: data,
                 };
             }
         }
         if (!prefix || prefix === "note") {
-            const { data } = await this.client
-                .from("notes")
-                .select("*")
-                .eq("id", rawId)
-                .maybeSingle();
+            let q = this.client.from("notes").select("*").eq("id", rawId);
+            if (this.userId)
+                q = q.eq("user_id", this.userId);
+            const { data, error } = await q.maybeSingle();
+            if (error) {
+                if (error.code === "22P02")
+                    return null;
+                this.logAndThrow("fetch(note)", error);
+            }
             if (data) {
                 return {
                     id: `note:${data.id}`,
                     title: String(data.title || "Untitled Note"),
                     text: String(data.content || ""),
-                    url: `studyvault://note/${data.id}`,
+                    url: `studyvault://note/${encodeURIComponent(String(data.id))}`,
                     metadata: data,
                 };
             }
@@ -305,11 +479,13 @@ class SupabaseVaultBackend {
     }
     async listFolders(parentId) {
         let q = this.client.from("folders").select("*").order("name");
+        if (this.userId)
+            q = q.eq("user_id", this.userId);
         if (parentId)
             q = q.eq("parent_id", parentId);
         const { data, error } = await q;
         if (error)
-            throw new Error(error.message);
+            this.logAndThrow("listFolders", error);
         return data ?? [];
     }
     async listMaterials(options) {
@@ -317,14 +493,16 @@ class SupabaseVaultBackend {
             .from("materials")
             .select("id, title, type, folder_id, indexing_status, created_at, updated_at")
             .order("updated_at", { ascending: false })
-            .limit(options?.limit ?? 30);
+            .limit(clampLimit(options?.limit, 30, 100));
+        if (this.userId)
+            q = q.eq("user_id", this.userId);
         if (options?.folderId)
             q = q.eq("folder_id", options.folderId);
         if (options?.type)
             q = q.eq("type", options.type);
         const { data, error } = await q;
         if (error)
-            throw new Error(error.message);
+            this.logAndThrow("listMaterials", error);
         return data ?? [];
     }
     async createNote(input) {
@@ -341,16 +519,18 @@ class SupabaseVaultBackend {
         };
         const { data, error } = await this.client.from("notes").insert(row).select().single();
         if (error)
-            throw new Error(error.message);
+            this.logAndThrow("createNote", error);
         return data;
     }
     async listFlashcards(topic, limit = 30) {
-        let q = this.client.from("flashcards").select("*").limit(limit);
+        let q = this.client.from("flashcards").select("*").limit(clampLimit(limit, 30, 100));
+        if (this.userId)
+            q = q.eq("user_id", this.userId);
         if (topic)
-            q = q.ilike("topic", `%${topic}%`);
+            q = q.ilike("topic", `%${escapeLike(topic)}%`);
         const { data, error } = await q;
         if (error)
-            throw new Error(error.message);
+            this.logAndThrow("listFlashcards", error);
         return data ?? [];
     }
     async createFlashcard(input) {
@@ -372,22 +552,28 @@ class SupabaseVaultBackend {
             .select()
             .single();
         if (error)
-            throw new Error(error.message);
+            this.logAndThrow("createFlashcard", error);
         return data;
     }
     async listExamGoals() {
-        const { data, error } = await this.client.from("exam_goals").select("*");
+        let q = this.client.from("exam_goals").select("*");
+        if (this.userId)
+            q = q.eq("user_id", this.userId);
+        const { data, error } = await q;
         if (error)
-            throw new Error(error.message);
+            this.logAndThrow("listExamGoals", error);
         return data ?? [];
     }
     async getStats() {
         const tables = ["folders", "materials", "notes", "flashcards", "exam_goals"];
         const counts = { backend: "supabase" };
         for (const t of tables) {
-            const { count } = await this.client
-                .from(t)
-                .select("*", { count: "exact", head: true });
+            let q = this.client.from(t).select("*", { count: "exact", head: true });
+            if (this.userId)
+                q = q.eq("user_id", this.userId);
+            const { count, error } = await q;
+            if (error)
+                this.logAndThrow(`getStats(${t})`, error);
             counts[t] = count ?? 0;
         }
         return counts;
@@ -414,14 +600,18 @@ class UnconfiguredVaultBackend {
     }
 }
 export function createVaultBackend() {
-    const dbPath = process.env.STUDY_VAULT_DB_PATH;
-    if (dbPath && existsSync(dbPath)) {
-        return new SqliteVaultBackend(dbPath, process.env.STUDY_VAULT_USER_ID || "guest");
+    const dbPath = process.env.STUDY_VAULT_DB_PATH?.trim();
+    if (dbPath) {
+        if (existsSync(dbPath) && statSync(dbPath).isFile()) {
+            return new SqliteVaultBackend(dbPath, process.env.STUDY_VAULT_USER_ID);
+        }
+        console.warn(`[study-vault-mcp] WARNING: STUDY_VAULT_DB_PATH does not point to an existing file: "${dbPath}"`);
     }
-    const supabaseUrl = process.env.SUPABASE_URL;
-    const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY;
+    const supabaseUrl = process.env.SUPABASE_URL?.trim();
+    const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
+        process.env.SUPABASE_ANON_KEY?.trim();
     if (supabaseUrl && supabaseKey) {
-        return new SupabaseVaultBackend(supabaseUrl, supabaseKey, process.env.STUDY_VAULT_USER_ID);
+        return new SupabaseVaultBackend(validateSupabaseUrl(supabaseUrl), supabaseKey, process.env.STUDY_VAULT_USER_ID);
     }
     return new UnconfiguredVaultBackend();
 }

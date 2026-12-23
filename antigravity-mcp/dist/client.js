@@ -1,3 +1,35 @@
+const REQUEST_TIMEOUT_MS = 30_000;
+const ALLOWED_METHODS = new Set([
+    "CreateConversation",
+    "ListConversations",
+    "GetConversation",
+    "UpdateConversation",
+    "DeleteConversation",
+]);
+const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
+function validateLsAddress(lsAddress) {
+    if (!lsAddress || /[\s/@?#\\]/.test(lsAddress)) {
+        throw new Error("Invalid ANTIGRAVITY_LS_ADDRESS (expected 'host:port' with no scheme, path, query, or credentials).");
+    }
+    let parsed;
+    try {
+        parsed = new URL(`http://${lsAddress}`);
+    }
+    catch {
+        throw new Error("Invalid ANTIGRAVITY_LS_ADDRESS.");
+    }
+    if (!parsed.hostname || !parsed.port) {
+        throw new Error("ANTIGRAVITY_LS_ADDRESS must include both host and port.");
+    }
+    const port = Number(parsed.port);
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+        throw new Error("ANTIGRAVITY_LS_ADDRESS port must be between 1 and 65535.");
+    }
+    if (!LOOPBACK_HOSTS.has(parsed.hostname.toLowerCase())) {
+        throw new Error(`ANTIGRAVITY_LS_ADDRESS must be a loopback address (got "${parsed.hostname}").`);
+    }
+    return parsed;
+}
 export function loadAntigravityConfig() {
     const lsAddress = process.env.ANTIGRAVITY_LS_ADDRESS?.trim() || "";
     const csrfToken = process.env.ANTIGRAVITY_CSRF_TOKEN?.trim() || "";
@@ -21,12 +53,18 @@ export class AntigravityClient {
         };
     }
     async call(method, body) {
+        if (!ALLOWED_METHODS.has(method)) {
+            throw new Error("Unsupported ConversationService method.");
+        }
         if (!this.isConfigured) {
             throw new Error("ANTIGRAVITY_LS_ADDRESS and ANTIGRAVITY_CSRF_TOKEN must be set in the environment.");
         }
-        const url = `http://${this.cfg.lsAddress}/product.v1.ConversationService/${method}`;
+        const baseUrl = validateLsAddress(this.cfg.lsAddress);
+        const url = new URL(`/product.v1.ConversationService/${method}`, baseUrl);
         const res = await fetch(url, {
             method: "POST",
+            redirect: "error",
+            signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
             headers: {
                 "Content-Type": "application/json",
                 "Connect-Protocol-Version": "1",
@@ -36,8 +74,19 @@ export class AntigravityClient {
         });
         const text = await res.text();
         if (!res.ok) {
-            throw new Error(`ConversationService.${method} failed (${res.status}): ${text}`);
+            const redacted = this.cfg.csrfToken
+                ? text.replaceAll(this.cfg.csrfToken, "[REDACTED]")
+                : text;
+            console.error(`[antigravity-mcp] ConversationService.${method} failed (${res.status}):`, redacted.slice(0, 1000));
+            throw new Error(`ConversationService.${method} failed (HTTP ${res.status}).`);
         }
-        return (text ? JSON.parse(text) : {});
+        if (!text)
+            return {};
+        try {
+            return JSON.parse(text);
+        }
+        catch {
+            throw new Error(`ConversationService.${method} returned invalid JSON.`);
+        }
     }
 }
