@@ -1,8 +1,9 @@
-import 'dart:ui';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../theme/app_personalization_provider.dart';
 import '../tokens/tokens.dart';
+import 'app_glass_surface.dart';
 
 /// Navigation item model representing a Study Vault core destination.
 class AppNavigationItem {
@@ -50,7 +51,7 @@ class AppNavigationItem {
     ),
   ];
 
-  /// 5-slot primary mobile bottom navigation bar with exact central '+' Create action:
+  /// 5-slot primary mobile bottom navigation capsule with exact central '+' action:
   /// HOME | PLANNER | (+) | CALENDAR | TASKS
   static const List<AppNavigationItem> primaryMobileItems = [
     AppNavigationItem(
@@ -81,8 +82,7 @@ class AppNavigationItem {
     ),
   ];
 
-  /// 8-destination navigation for Tablet & Desktop sidebar/rail aligned with mobile sections:
-  /// Home, Planner, Calendar, Tasks, Vault, AI Assistant, Study Tools, Profile.
+  /// 8-destination navigation for Tablet & Desktop floating glass sidebar/rail.
   static const List<AppNavigationItem> primaryDesktopItems = [
     AppNavigationItem(
       label: 'Home',
@@ -127,15 +127,19 @@ class AppNavigationItem {
   ];
 }
 
-/// Precision floating navigation bar for Study Vault adhering to Appllama Anti-slop Laws.
-/// - Restrained obsidian surface with specular hairline border.
-/// - Diffuse black ambient shadow (no neon purple halos).
-/// - 0.96 scale touch feedback on central action with haptic punctuation.
-/// - Tabular labels and crisp single-accent selection indicator.
+/// Floating iOS 26–inspired Liquid Glass navigation capsule.
+///
+/// Features:
+/// - Inset 16dp horizontally, floating 12dp + safeBottom above the bottom edge.
+/// - Live BackdropFilter blur (σ=30, honors GlassQualityScope) with diagonal specular rim.
+/// - Smoothly gliding translucent active pill lens behind the selected tab.
+/// - Luminous 48dp glass '+' orb seated flush inside the center slot.
+/// - Preserves exact 5-slot center symmetry (`plusDx == width / 2`).
 class AppBottomNavigation extends StatelessWidget {
-  final int currentIndex;
+  final int? currentIndex;
   final ValueChanged<int> onTap;
   final VoidCallback? onAddTap;
+  final VoidCallback? onAddLongPress;
   final List<AppNavigationItem> items;
 
   const AppBottomNavigation({
@@ -143,6 +147,7 @@ class AppBottomNavigation extends StatelessWidget {
     required this.currentIndex,
     required this.onTap,
     this.onAddTap,
+    this.onAddLongPress,
     this.items = AppNavigationItem.defaultItems,
   });
 
@@ -151,166 +156,228 @@ class AppBottomNavigation extends StatelessWidget {
     if (MediaQuery.viewInsetsOf(context).bottom > 0) {
       return const SizedBox.shrink();
     }
+
     final screenWidth = MediaQuery.sizeOf(context).width;
     final isNarrow = screenWidth < 360;
     final isDark = AppColors.isDark(context);
+    final prefs = PersonalizationScope.of(context);
+    final showLabels = prefs.navLabels == NavBarLabelMode.iconsAndLabels;
+    final accentColor = prefs.accent.adaptive(context);
     final bottomPadding = MediaQuery.paddingOf(context).bottom;
-    final sepColor = AppColors.adaptiveSeparator(context).withValues(alpha: isDark ? 0.85 : 0.75);
-    final barHeight = AppDimensions.bottomNavHeight + bottomPadding;
-    const protrudeHeight = 14.0;
+    final activeIdx = currentIndex;
+    final showLens = activeIdx != null &&
+        activeIdx >= 0 &&
+        activeIdx < items.length &&
+        !items[activeIdx].isCentralAction;
 
-    return SizedBox(
-      height: barHeight + protrudeHeight,
-      child: Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.bottomCenter,
-        children: [
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: barHeight,
-            child: ClipRect(
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? const Color(0xDC13161F)
-                        : const Color(0xECF9FAFD),
-                    border: Border(
-                      top: BorderSide(color: sepColor, width: 0.75),
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: isDark ? 0.28 : 0.06),
-                        blurRadius: 16,
-                        offset: const Offset(0, -4),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            left: 6,
-            right: 6,
-            bottom: bottomPadding,
-            height: AppDimensions.bottomNavHeight + protrudeHeight,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: List.generate(items.length, (index) {
-                final item = items[index];
-                final isSelected = currentIndex == index && !item.isCentralAction;
+    final horizontalMargin = isNarrow ? 12.0 : AppDimensions.bottomNavFloatingMarginH;
 
-                if (item.isCentralAction) {
-                  return Expanded(
-                    child: Align(
-                      alignment: Alignment.topCenter,
-                      child: Padding(
-                        padding: EdgeInsets.only(top: isNarrow ? 2 : 0),
-                        child: _CentralActionButton(
-                          isNarrow: isNarrow,
-                          ringColor: isDark
-                              ? AppColors.surface
-                              : AppColors.lightSurface,
-                          onTap: () {
-                            HapticFeedback.mediumImpact();
-                            if (onAddTap != null) {
-                              onAddTap!();
-                            } else {
-                              onTap(index);
-                            }
-                          },
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        horizontalMargin,
+        0,
+        horizontalMargin,
+        AppDimensions.bottomNavFloatingMarginBottom + bottomPadding,
+      ),
+      child: Center(
+        heightFactor: 1.0,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 480),
+          child: AppGlassSurface(
+            height: AppDimensions.bottomNavHeight,
+            pill: true,
+            variant: AppGlassVariant.chrome,
+            useBlur: true,
+            blurSigma: 30,
+            borderWidth: 0.95,
+            shadows: AppElevation.floatingCapsule(isDark),
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final slotWidth = constraints.maxWidth / items.length;
+                final lensLeft = showLens ? activeIdx * slotWidth + 2 : 0.0;
+
+                return Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    // Gliding Liquid Glass active pill lens
+                    AnimatedPositioned(
+                      duration: AppAnimations.spring,
+                      curve: AppAnimations.appleEaseOut,
+                      left: lensLeft,
+                      width: slotWidth - 4,
+                      top: 6,
+                      bottom: 6,
+                      child: AnimatedOpacity(
+                        duration: AppAnimations.fast,
+                        opacity: showLens ? 1.0 : 0.0,
+                        child: IgnorePointer(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: AppColors.adaptiveGlassLens(context),
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                color: isDark
+                                    ? Colors.white.withValues(alpha: 0.16)
+                                    : Colors.white.withValues(alpha: 0.85),
+                                width: 0.75,
+                              ),
+                              boxShadow: isDark
+                                  ? null
+                                  : [
+                                      BoxShadow(
+                                        color: const Color(0xFF1E2942).withValues(alpha: 0.08),
+                                        blurRadius: 10,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ],
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                  );
-                }
 
-                final activeColor = AppColors.adaptivePrimary(context);
-                final inactiveColor = AppColors.adaptiveTextMuted(context);
+                    // 5-slot destination row
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: List.generate(items.length, (index) {
+                        final item = items[index];
+                        final isSelected = showLens && activeIdx == index;
 
-                return Expanded(
-                  child: SizedBox(
-                    height: AppDimensions.bottomNavHeight,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        onTap(index);
-                      },
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            AnimatedScale(
-                              scale: isSelected ? 1.08 : 1.0,
-                              duration: AppAnimations.fast,
-                              curve: AppAnimations.appleEaseOut,
-                              child: Icon(
-                                isSelected ? item.activeIcon : item.icon,
-                                size: isNarrow ? 21 : 23,
-                                color: isSelected ? activeColor : inactiveColor,
+                        if (item.isCentralAction) {
+                          return Expanded(
+                            child: Center(
+                              child: _CentralGlassOrb(
+                                isNarrow: isNarrow,
+                                isDark: isDark,
+                                gradient: prefs.accent.gradient,
+                                glowColor: prefs.accent.primary,
+                                onTap: () {
+                                  HapticFeedback.mediumImpact();
+                                  if (onAddTap != null) {
+                                    onAddTap!();
+                                  } else {
+                                    onTap(index);
+                                  }
+                                },
+                                onLongPress: onAddLongPress == null
+                                    ? null
+                                    : () {
+                                        HapticFeedback.heavyImpact();
+                                        onAddLongPress!();
+                                      },
                               ),
                             ),
-                            const SizedBox(height: 3),
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                item.label,
-                                maxLines: 1,
-                                style: AppTypography.caption.copyWith(
-                                  fontSize: isNarrow ? 10.0 : 11.0,
-                                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                                  letterSpacing: -0.1,
-                                  color: isSelected ? activeColor : inactiveColor,
+                          );
+                        }
+
+                        final inactiveColor = isDark
+                            ? Colors.white.withValues(alpha: 0.62)
+                            : const Color(0xFF4A5368);
+
+                        return Expanded(
+                          child: Semantics(
+                            button: true,
+                            selected: isSelected,
+                            label: item.label,
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () {
+                                HapticFeedback.selectionClick();
+                                onTap(index);
+                              },
+                              child: SizedBox(
+                                height: AppDimensions.bottomNavHeight,
+                                child: Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    vertical: showLabels ? 8 : 0,
+                                    horizontal: 2,
+                                  ),
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      AnimatedScale(
+                                        scale: isSelected ? 1.07 : 1.0,
+                                        duration: AppAnimations.fast,
+                                        curve: AppAnimations.appleEaseOut,
+                                        child: Icon(
+                                          isSelected ? item.activeIcon : item.icon,
+                                          size: showLabels
+                                              ? (isNarrow ? 20.5 : 22)
+                                              : (isNarrow ? 23 : 25),
+                                          color: isSelected ? accentColor : inactiveColor,
+                                        ),
+                                      ),
+                                      if (showLabels) ...[
+                                        const SizedBox(height: 3),
+                                        FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: Text(
+                                            item.label,
+                                            maxLines: 1,
+                                            style: AppTypography.caption.copyWith(
+                                              fontSize: isNarrow ? 9.5 : 10.5,
+                                              fontWeight: isSelected
+                                                  ? FontWeight.w600
+                                                  : FontWeight.w500,
+                                              letterSpacing: -0.1,
+                                              height: 1.05,
+                                              color: isSelected ? accentColor : inactiveColor,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
-                          ],
-                        ),
-                      ),
+                          ),
+                        );
+                      }),
                     ),
-                  ),
+                  ],
                 );
-              }),
+              },
             ),
           ),
-        ],
+        ),
       ),
     );
   }
 }
 
-class _CentralActionButton extends StatefulWidget {
+class _CentralGlassOrb extends StatefulWidget {
   final bool isNarrow;
-  final Color ringColor;
+  final bool isDark;
+  final LinearGradient gradient;
+  final Color glowColor;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
 
-  const _CentralActionButton({
+  const _CentralGlassOrb({
     required this.isNarrow,
-    required this.ringColor,
+    required this.isDark,
+    required this.gradient,
+    required this.glowColor,
     required this.onTap,
+    this.onLongPress,
   });
 
   @override
-  State<_CentralActionButton> createState() => _CentralActionButtonState();
+  State<_CentralGlassOrb> createState() => _CentralGlassOrbState();
 }
 
-class _CentralActionButtonState extends State<_CentralActionButton>
-    with SingleTickerProviderStateMixin {
+class _CentralGlassOrbState extends State<_CentralGlassOrb> {
   bool _isPressed = false;
 
   @override
   Widget build(BuildContext context) {
-    final size = widget.isNarrow ? 50.0 : 54.0;
+    final size = widget.isNarrow ? 44.0 : 48.0;
 
     return Tooltip(
-      message: 'Create note, folder, material or quiz',
+      message: 'Create (hold for full menu)',
       child: Semantics(
         button: true,
         label: 'Create',
@@ -322,36 +389,63 @@ class _CentralActionButtonState extends State<_CentralActionButton>
             widget.onTap();
           },
           onTapCancel: () => setState(() => _isPressed = false),
+          onLongPress: widget.onLongPress == null
+              ? null
+              : () {
+                  setState(() => _isPressed = false);
+                  widget.onLongPress!();
+                },
           child: AnimatedScale(
-            scale: _isPressed ? 0.90 : 1.0,
-            duration: const Duration(milliseconds: 220),
+            scale: _isPressed ? 0.89 : 1.0,
+            duration: const Duration(milliseconds: 200),
             curve: _isPressed ? Curves.easeOut : Curves.easeOutBack,
             child: Container(
               width: size,
               height: size,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF6366F1), Color(0xFF8B5CF6)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
+                gradient: widget.gradient,
                 border: Border.all(
-                  color: widget.ringColor,
-                  width: 3.0,
+                  color: Colors.white.withValues(alpha: widget.isDark ? 0.42 : 0.65),
+                  width: 1.0,
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFF6366F1).withValues(alpha: 0.38),
-                    blurRadius: 16,
-                    offset: const Offset(0, 6),
+                boxShadow: AppElevation.glassOrb(
+                  widget.glowColor,
+                  widget.isDark,
+                ),
+              ),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  // Subtle top specular inner sheen
+                  Positioned(
+                    top: 2,
+                    left: 6,
+                    right: 6,
+                    height: size * 0.42,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(size),
+                          bottom: const Radius.circular(10),
+                        ),
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.white.withValues(alpha: 0.34),
+                            Colors.white.withValues(alpha: 0.0),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    Icons.add_rounded,
+                    size: widget.isNarrow ? 25 : 27,
+                    color: Colors.white,
                   ),
                 ],
-              ),
-              child: Icon(
-                Icons.add_rounded,
-                size: widget.isNarrow ? 26 : 28,
-                color: Colors.white,
               ),
             ),
           ),

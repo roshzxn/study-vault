@@ -39,60 +39,32 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen> with Sing
   bool get _isOwner => widget.group.isOwner(_currentUserId);
 
   Future<void> _handleLeaveGroup() async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await AppModal.confirmCupertino(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.adaptiveSurface(ctx),
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-        title: const Text('Leave Study Group?'),
-        content: const Text(
+      title: 'Leave Study Group?',
+      message:
           'You will no longer receive updates or materials from this group. Previously saved copies in your personal Vault will remain intact.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Leave Group', style: TextStyle(color: Colors.white)),
-          ),
-        ],
-      ),
+      confirmText: 'Leave Group',
+      isDestructive: true,
     );
 
-    if (confirmed == true && mounted) {
+    if (confirmed && mounted) {
       await ref.read(studyGroupsProvider.notifier).leaveGroup(widget.group.id);
       if (mounted) context.pop();
     }
   }
 
   Future<void> _handleDeleteGroup() async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await AppModal.confirmCupertino(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.adaptiveSurface(ctx),
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-        title: const Text('Delete Study Group?'),
-        content: const Text(
+      title: 'Delete Study Group?',
+      message:
           'This will permanently delete this group for all members. Materials saved into members\' personal vaults will remain safe.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete Group', style: TextStyle(color: Colors.white)),
-          ),
-        ],
-      ),
+      confirmText: 'Delete Group',
+      isDestructive: true,
     );
 
-    if (confirmed == true && mounted) {
+    if (confirmed && mounted) {
       await ref.read(studyGroupsProvider.notifier).deleteGroup(widget.group.id);
       if (mounted) context.pop();
     }
@@ -103,26 +75,27 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen> with Sing
     final membersAsync = ref.watch(groupMembersProvider(widget.group.id));
     final resourcesAsync = ref.watch(groupResourcesProvider(widget.group.id));
 
-    return Scaffold(
-      backgroundColor: AppColors.adaptiveBackground(context),
-      appBar: AppBar(
-        backgroundColor: AppColors.adaptiveSurface(context),
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.adaptiveTextPrimary(context)),
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/shared');
-            }
-          },
-        ),
-        title: Text(
-          widget.group.name,
-          style: AppTypography.subtitle.copyWith(
-            fontWeight: FontWeight.bold,
-            color: AppColors.adaptiveTextPrimary(context),
+    return AppGlassBackdrop(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppTopBar(
+        title: widget.group.name,
+        leading: Center(
+          child: Padding(
+            padding: const EdgeInsets.only(left: 10),
+            child: AppGlassIconButton(
+              icon: AppIcons.back,
+              size: 36,
+              iconSize: 18,
+              tooltip: 'Back',
+              onPressed: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/shared');
+                }
+              },
+            ),
           ),
         ),
         actions: [
@@ -265,9 +238,8 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen> with Sing
                         separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
                         itemBuilder: (ctx, index) {
                           final res = resources[index];
-                          return Card(
-                            color: AppColors.adaptiveSurface(ctx),
-                            shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
+                          return AppCard.standard(
+                            padding: EdgeInsets.zero,
                             child: ListTile(
                               leading: const CircleAvatar(
                                 backgroundColor: Color(0x1A3B82F6),
@@ -381,6 +353,7 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen> with Sing
             ),
           ],
         ),
+      ),
       ),
     );
   }

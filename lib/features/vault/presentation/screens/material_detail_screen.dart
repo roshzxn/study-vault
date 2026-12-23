@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:study_vault/core/design/tokens/tokens.dart';
 import 'package:flutter/services.dart';
 import 'package:study_vault/features/academic/presentation/providers/academic_workspace_provider.dart';
 import '../../domain/models/models.dart';
@@ -16,7 +15,7 @@ import '../../../sharing/presentation/screens/create_study_pack_screen.dart';
 import '../widgets/ai_material_side_panel.dart';
 import '../widgets/material_preview_widget.dart';
 import 'package:study_vault/core/services/file_action_service.dart';
-import 'package:study_vault/core/design/widgets/contextual_ai_floating_button.dart';
+import 'package:study_vault/core/design/design_system.dart';
 
 /// Screen presenting comprehensive metadata, content preview, and actions for an academic material.
 class MaterialDetailScreen extends ConsumerStatefulWidget {
@@ -58,34 +57,16 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
 
   void _showShareOptions(BuildContext context) {
     if (_material == null) return;
-    showModalBottomSheet(
+    AppBottomSheet.show<void>(
       context: context,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => Material(
-        color: AppColors.adaptiveSurface(ctx),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-        clipBehavior: Clip.antiAlias,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: SafeArea(
-            top: false,
-            child: Column(
+      title: 'Share "${_material!.title}"',
+      isScrollable: false,
+      padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.md),
+      child: Builder(
+        builder: (ctx) => Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: AppSpacing.md),
-                  decoration: BoxDecoration(
-                    color: AppColors.adaptiveTextMuted(ctx).withValues(alpha: 0.3),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              Text('Share "${_material!.title}"', style: AppTypography.subtitle.copyWith(fontWeight: FontWeight.bold, color: AppColors.adaptiveTextPrimary(ctx))),
-              const SizedBox(height: AppSpacing.sm),
               ListTile(
                 leading: const CircleAvatar(
                   backgroundColor: Color(0x1A3B82F6),
@@ -157,11 +138,9 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
               ),
             ],
           ),
-        ),
       ),
-    ),
-  );
-}
+    );
+  }
 
   void _handleRename() async {
     if (_material == null) return;
@@ -249,35 +228,15 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
 
   void _handleDelete() async {
     if (_material == null) return;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await AppModal.confirmCupertino(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.adaptiveSurface(ctx),
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-        title: Text('Delete "${_material!.title}"?', style: AppTypography.title.copyWith(color: AppColors.adaptiveTextPrimary(ctx))),
-        content: Text(
-          'This action will permanently delete this material from your vault.',
-          style: AppTypography.body.copyWith(color: AppColors.adaptiveTextSecondary(ctx)),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Cancel', style: AppTypography.button.copyWith(color: AppColors.adaptiveTextSecondary(ctx))),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.error,
-              foregroundColor: Colors.white,
-              shape: const RoundedRectangleBorder(borderRadius: AppRadius.button),
-            ),
-            child: Text('Delete', style: AppTypography.button),
-          ),
-        ],
-      ),
+      title: 'Delete "${_material!.title}"?',
+      message: 'This action will permanently delete this material from your vault.',
+      confirmText: 'Delete',
+      isDestructive: true,
     );
 
-    if (confirmed == true && mounted) {
+    if (confirmed && mounted) {
       final targetId = _material?.id ?? widget.materialId;
       setState(() => _isLoading = true);
       try {
@@ -377,40 +336,51 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return Scaffold(
-        backgroundColor: AppColors.adaptiveBackground(context),
-        body: const Center(child: CircularProgressIndicator(color: AppColors.primaryLight)),
+      return const AppGlassBackdrop(
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          body: Center(child: CircularProgressIndicator(color: AppColors.primaryLight)),
+        ),
       );
     }
 
     final material = _material;
     if (material == null) {
-      return Scaffold(
-        backgroundColor: AppColors.adaptiveBackground(context),
-        appBar: AppBar(
-          backgroundColor: AppColors.adaptiveSurface(context),
-          elevation: 0,
-          leading: IconButton(
-            icon: Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.adaptiveTextPrimary(context)),
-            onPressed: () {
-              if (context.canPop()) {
-                context.pop();
-              } else {
-                context.go('/library');
-              }
-            },
+      return AppGlassBackdrop(
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          appBar: AppTopBar(
+            leading: Center(
+              child: Padding(
+                padding: const EdgeInsets.only(left: 10),
+                child: AppGlassIconButton(
+                  icon: AppIcons.back,
+                  size: 36,
+                  iconSize: 18,
+                  tooltip: 'Back',
+                  onPressed: () {
+                    if (context.canPop()) {
+                      context.pop();
+                    } else {
+                      context.go('/library');
+                    }
+                  },
+                ),
+              ),
+            ),
           ),
-        ),
-        body: Center(
-          child: Text('Material not found', style: TextStyle(color: AppColors.adaptiveTextSecondary(context))),
+          body: Center(
+            child: Text('Material not found', style: TextStyle(color: AppColors.adaptiveTextSecondary(context))),
+          ),
         ),
       );
     }
 
     final type = material.type;
 
-    return Scaffold(
-      backgroundColor: AppColors.adaptiveBackground(context),
+    return AppGlassBackdrop(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
       floatingActionButton: ContextualAiFloatingButton(
         heroTag: 'material_ai_fab_${material.id}',
         materialId: material.id,
@@ -418,27 +388,35 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
         initialQuery: 'Summarize the core concepts and exam insights in "${material.title}".',
         bottomOffset: 16.0,
       ),
-      appBar: AppBar(
-        backgroundColor: AppColors.adaptiveSurface(context),
-        elevation: 0,
-        titleSpacing: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.adaptiveTextPrimary(context)),
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/library');
-            }
-          },
-        ),
-        title: Text(
+      appBar: AppTopBar(
+        titleWidget: Text(
           material.title,
-          style: AppTypography.subtitle.copyWith(
-            fontWeight: FontWeight.bold,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: AppTypography.title.copyWith(
+            fontSize: 16,
+            height: 1.2,
+            fontWeight: FontWeight.w600,
             color: AppColors.adaptiveTextPrimary(context),
           ),
-          overflow: TextOverflow.ellipsis,
+        ),
+        leading: Center(
+          child: Padding(
+            padding: const EdgeInsets.only(left: 10),
+            child: AppGlassIconButton(
+              icon: AppIcons.back,
+              size: 36,
+              iconSize: 18,
+              tooltip: 'Back',
+              onPressed: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/library');
+                }
+              },
+            ),
+          ),
         ),
         actions: [
           IconButton(
@@ -451,27 +429,6 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
             ),
             onPressed: _handleToggleFavorite,
             tooltip: material.isFavorite ? 'Unfavorite' : 'Favorite',
-          ),
-          IconButton(
-            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-            padding: EdgeInsets.zero,
-            icon: const Icon(Icons.psychology_outlined, size: 20, color: AppColors.primaryLight),
-            onPressed: () => AiMaterialSidePanel.showModal(context, _material!),
-            tooltip: 'AI Study Assistant',
-          ),
-          IconButton(
-            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-            padding: EdgeInsets.zero,
-            icon: const Icon(Icons.share_outlined, size: 20),
-            onPressed: () => _showShareOptions(context),
-            tooltip: 'Share material',
-          ),
-          IconButton(
-            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-            padding: EdgeInsets.zero,
-            icon: const Icon(Icons.delete_outline_rounded, size: 20, color: AppColors.error),
-            onPressed: _handleDelete,
-            tooltip: 'Delete material',
           ),
           const SizedBox(width: 4),
         ],
@@ -756,6 +713,18 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                               ),
                               onPressed: _handleSystemShare,
                             ),
+                            // Share in Vault (peers / groups / study pack)
+                            ElevatedButton.icon(
+                              icon: const Icon(Icons.groups_outlined, size: 18),
+                              label: const Text('Share in Vault'),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.adaptiveSurfaceSecondary(context),
+                                foregroundColor: AppColors.adaptiveTextPrimary(context),
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                shape: const RoundedRectangleBorder(borderRadius: AppRadius.button),
+                              ),
+                              onPressed: () => _showShareOptions(context),
+                            ),
                             // Download
                             ElevatedButton.icon(
                               icon: const Icon(Icons.download_rounded, size: 18),
@@ -843,6 +812,7 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
             ),
           ),
         ),
+      ),
       ),
     );
   }

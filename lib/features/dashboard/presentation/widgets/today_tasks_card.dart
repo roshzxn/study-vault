@@ -101,20 +101,11 @@ class _TaskRowTile extends ConsumerWidget {
         padding: EdgeInsets.symmetric(vertical: isCompact ? 5 : 7, horizontal: 4),
         child: Row(
           children: [
-            Container(
-              width: 22,
-              height: 22,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: task.isCompleted ? AppColors.success : prioColor,
-                  width: 1.8,
-                ),
-                color: task.isCompleted ? AppColors.success : Colors.transparent,
-              ),
-              child: task.isCompleted
-                  ? const Icon(Icons.check, size: 14, color: Colors.white)
-                  : null,
+            AppGlassCheckCircle(
+              value: task.isCompleted,
+              size: 22,
+              activeColor: AppColors.success,
+              onChanged: (_) => ref.read(tasksProvider.notifier).toggleTask(task),
             ),
             const SizedBox(width: 10),
             Expanded(

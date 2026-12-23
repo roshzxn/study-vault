@@ -155,15 +155,15 @@ class _StudyToolsScreenState extends ConsumerState<StudyToolsScreen> {
     final isDark = AppColors.isDark(context);
 
     return Scaffold(
-      backgroundColor: AppColors.adaptiveBackground(context),
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         bottom: false,
         child: SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(
             AppSpacing.md,
-            AppSpacing.lg,
             AppSpacing.md,
-            AppDimensions.bottomNavClearance(context),
+            AppSpacing.md,
+            AppDimensions.safeBottomClearance(context),
           ),
           child: Center(
             child: ConstrainedBox(
@@ -172,8 +172,24 @@ class _StudyToolsScreenState extends ConsumerState<StudyToolsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
+                      if (AppBreakpoints.isMobile(context)) ...[
+                        AppGlassIconButton(
+                          icon: AppIcons.back,
+                          size: 38,
+                          iconSize: 18,
+                          tooltip: 'Back',
+                          onPressed: () {
+                            if (Navigator.of(context).canPop()) {
+                              Navigator.of(context).pop();
+                            } else {
+                              context.go('/home');
+                            }
+                          },
+                        ),
+                        const SizedBox(width: 10),
+                      ],
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -474,7 +490,7 @@ class _StudyToolsScreenState extends ConsumerState<StudyToolsScreen> {
                           subtitle:
                               'View your upcoming exam timetable and countdown milestones',
                           accent: AppColors.cyan,
-                          onTap: () => context.push('/exam/plan'),
+                          onTap: () => context.push('/planner?tab=2'),
                         ),
                       ],
                     ),

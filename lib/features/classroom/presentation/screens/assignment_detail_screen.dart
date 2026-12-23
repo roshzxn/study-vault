@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../core/design/tokens/app_colors.dart';
-import '../../../../core/design/tokens/app_typography.dart';
 import '../providers/classroom_providers.dart';
 import '../../data/services/classroom_ai_service.dart';
 import '../../domain/models/models.dart';
+import 'package:study_vault/core/design/design_system.dart';
 
 class AssignmentDetailScreen extends ConsumerStatefulWidget {
   final String classroomId;
@@ -44,26 +43,34 @@ class _AssignmentDetailScreenState extends ConsumerState<AssignmentDetailScreen>
   Widget build(BuildContext context) {
     final detailAsync = ref.watch(classroomDetailProvider(widget.classroomId));
 
-    return detailAsync.when(
-      loading: () => Scaffold(
-        backgroundColor: AppColors.adaptiveBackground(context),
-        body: const Center(child: CircularProgressIndicator(color: AppColors.primary)),
+    return AppGlassBackdrop(
+      child: detailAsync.when(
+      loading: () => const Scaffold(
+        backgroundColor: Colors.transparent,
+        body: Center(child: CircularProgressIndicator(color: AppColors.primary)),
       ),
       error: (err, _) => Scaffold(
-        backgroundColor: AppColors.adaptiveBackground(context),
-        appBar: AppBar(
-          backgroundColor: AppColors.adaptiveSurface(context),
-          leading: IconButton(
-            icon: Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.adaptiveTextPrimary(context)),
-            onPressed: () {
-              if (context.canPop()) {
-                context.pop();
-              } else {
-                context.go('/classroom/${widget.classroomId}');
-              }
-            },
+        backgroundColor: Colors.transparent,
+        appBar: AppTopBar(
+          title: 'Assignment',
+          leading: Center(
+            child: Padding(
+              padding: const EdgeInsets.only(left: 10),
+              child: AppGlassIconButton(
+                icon: AppIcons.back,
+                size: 36,
+                iconSize: 18,
+                tooltip: 'Back',
+                onPressed: () {
+                  if (context.canPop()) {
+                    context.pop();
+                  } else {
+                    context.go('/classroom/${widget.classroomId}');
+                  }
+                },
+              ),
+            ),
           ),
-          title: Text('Assignment', style: TextStyle(color: AppColors.adaptiveTextPrimary(context))),
         ),
         body: Center(
           child: Text('Assignment could not be loaded', style: TextStyle(color: AppColors.adaptiveTextSecondary(context))),
@@ -91,25 +98,25 @@ class _AssignmentDetailScreenState extends ConsumerState<AssignmentDetailScreen>
             );
 
         return Scaffold(
-          backgroundColor: AppColors.adaptiveBackground(context),
-          appBar: AppBar(
-            backgroundColor: AppColors.adaptiveSurface(context),
-            elevation: 0,
-            leading: IconButton(
-              icon: Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.adaptiveTextPrimary(context)),
-              onPressed: () {
-                if (context.canPop()) {
-                  context.pop();
-                } else {
-                  context.go('/classroom/${widget.classroomId}');
-                }
-              },
-            ),
-            title: Text(
-              item.isAssignment ? 'Assignment Details' : 'Classwork',
-              style: AppTypography.titleMedium.copyWith(
-                color: AppColors.adaptiveTextPrimary(context),
-                fontWeight: FontWeight.bold,
+          backgroundColor: Colors.transparent,
+          appBar: AppTopBar(
+            title: item.isAssignment ? 'Assignment Details' : 'Classwork',
+            leading: Center(
+              child: Padding(
+                padding: const EdgeInsets.only(left: 10),
+                child: AppGlassIconButton(
+                  icon: AppIcons.back,
+                  size: 36,
+                  iconSize: 18,
+                  tooltip: 'Back',
+                  onPressed: () {
+                    if (context.canPop()) {
+                      context.pop();
+                    } else {
+                      context.go('/classroom/${widget.classroomId}');
+                    }
+                  },
+                ),
               ),
             ),
           ),
@@ -562,6 +569,7 @@ class _AssignmentDetailScreenState extends ConsumerState<AssignmentDetailScreen>
           ),
         );
       },
+      ),
     );
   }
 }

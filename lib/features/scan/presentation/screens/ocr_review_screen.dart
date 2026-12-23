@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:study_vault/core/design/tokens/app_icons.dart';
+import 'package:study_vault/core/design/widgets/app_glass_backdrop.dart';
+import 'package:study_vault/core/design/widgets/app_glass_icon_button.dart';
+import 'package:study_vault/core/design/widgets/app_top_bar.dart';
 import 'package:study_vault/core/providers/database_providers.dart';
 import 'package:study_vault/features/scan/presentation/providers/scan_provider.dart';
 import 'package:study_vault/features/notes/presentation/providers/notes_provider.dart';
@@ -78,22 +82,31 @@ class _OCRReviewScreenState extends ConsumerState<OCRReviewScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded),
-          tooltip: 'Back',
-          onPressed: () {
-            if (Navigator.of(context).canPop()) {
-              Navigator.of(context).pop();
-            } else if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/scan');
-            }
-          },
+    return AppGlassBackdrop(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppTopBar(
+        title: 'Review Extracted Notes',
+        leading: Center(
+          child: Padding(
+            padding: const EdgeInsets.only(left: 10),
+            child: AppGlassIconButton(
+              icon: AppIcons.back,
+              size: 36,
+              iconSize: 18,
+              tooltip: 'Back',
+              onPressed: () {
+                if (Navigator.of(context).canPop()) {
+                  Navigator.of(context).pop();
+                } else if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/scan');
+                }
+              },
+            ),
+          ),
         ),
-        title: const Text('Review Extracted Notes'),
       ),
       body: Padding(
         padding: const EdgeInsets.all(20.0),
@@ -144,6 +157,7 @@ class _OCRReviewScreenState extends ConsumerState<OCRReviewScreen> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

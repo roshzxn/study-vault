@@ -166,38 +166,36 @@ class _StreamingMessageWidgetState extends ConsumerState<StreamingMessageWidget>
 
   void _showEditMessageDialog(BuildContext context) {
     final editCtrl = TextEditingController(text: widget.message.content);
-    showDialog(
+    AppModal.show<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Edit Prompt'),
-        content: TextField(
-          controller: editCtrl,
-          minLines: 2,
-          maxLines: 6,
-          autofocus: true,
-          decoration: const InputDecoration(
-            hintText: 'Update your question...',
-          ),
+      title: 'Edit Prompt',
+      content: TextField(
+        controller: editCtrl,
+        minLines: 2,
+        maxLines: 6,
+        autofocus: true,
+        decoration: const InputDecoration(
+          hintText: 'Update your question...',
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () {
-              final next = editCtrl.text.trim();
-              Navigator.of(ctx).pop();
-              if (next.isNotEmpty) {
-                ref
-                    .read(chatProvider.notifier)
-                    .editAndResendMessage(widget.message.id, next);
-              }
-            },
-            child: const Text('Save & Send'),
-          ),
-        ],
       ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () {
+            final next = editCtrl.text.trim();
+            Navigator.of(context).pop();
+            if (next.isNotEmpty) {
+              ref
+                  .read(chatProvider.notifier)
+                  .editAndResendMessage(widget.message.id, next);
+            }
+          },
+          child: const Text('Save & Send'),
+        ),
+      ],
     );
   }
 

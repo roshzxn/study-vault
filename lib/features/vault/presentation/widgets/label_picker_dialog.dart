@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
+import 'package:study_vault/core/design/widgets/app_modal.dart';
 import '../../domain/models/models.dart';
 
 /// Dialog allowing multi-selection of labels for a material, with inline label creation.
@@ -77,16 +78,9 @@ class _LabelPickerDialogState extends State<LabelPickerDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      backgroundColor: AppColors.adaptiveSurface(context),
-      shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-      title: Row(
-        children: [
-          const Icon(Icons.label_outline_rounded, color: AppColors.primaryLight, size: 20),
-          const SizedBox(width: AppSpacing.sm),
-          Text('Edit Labels', style: AppTypography.title.copyWith(color: AppColors.adaptiveTextPrimary(context))),
-        ],
-      ),
+    return AppModal(
+      title: 'Edit Labels',
+      icon: Icons.label_outline_rounded,
       content: SizedBox(
         width: double.maxFinite,
         child: SingleChildScrollView(

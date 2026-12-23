@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:study_vault/core/design/tokens/tokens.dart';
-import 'package:study_vault/core/design/widgets/app_empty_state.dart';
 import 'package:study_vault/features/academic/presentation/providers/academic_workspace_provider.dart';
 import 'package:study_vault/features/dashboard/presentation/providers/dashboard_provider.dart';
 import 'package:study_vault/features/vault/domain/models/models.dart';
@@ -19,8 +17,8 @@ import 'package:study_vault/features/vault/presentation/widgets/move_dialog.dart
 import 'package:study_vault/features/vault/presentation/widgets/rename_dialog.dart';
 import 'package:study_vault/features/vault/presentation/widgets/sort_bottom_sheet.dart';
 import 'package:study_vault/core/design/widgets/add_material_sheet.dart';
-import 'package:study_vault/core/design/widgets/contextual_ai_floating_button.dart';
 import 'package:study_vault/features/dashboard/presentation/widgets/subject_hub_tabs_section.dart';
+import 'package:study_vault/core/design/design_system.dart';
 
 /// Comprehensive Subject Material & Folder view screen.
 /// Implements Section 6 with hierarchical folder drill-down, nested breadcrumbs,
@@ -143,41 +141,15 @@ class _SubjectDetailScreenState extends ConsumerState<SubjectDetailScreen> {
   }
 
   void _handleDeleteMaterial(BuildContext context, MaterialItem material, SubjectVaultNotifier notifier) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await AppModal.confirmCupertino(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.adaptiveSurface(ctx),
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-        title: Text(
-          'Delete "${material.title}"?',
-          style: AppTypography.title.copyWith(color: AppColors.adaptiveTextPrimary(ctx)),
-        ),
-        content: Text(
-          'This action will permanently delete this material from your subject.',
-          style: AppTypography.body.copyWith(color: AppColors.adaptiveTextSecondary(ctx)),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(
-              'Cancel',
-              style: AppTypography.button.copyWith(color: AppColors.adaptiveTextSecondary(ctx)),
-            ),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.error,
-              foregroundColor: Colors.white,
-              shape: const RoundedRectangleBorder(borderRadius: AppRadius.button),
-            ),
-            child: Text('Delete', style: AppTypography.button),
-          ),
-        ],
-      ),
+      title: 'Delete "${material.title}"?',
+      message: 'This action will permanently delete this material from your subject.',
+      confirmText: 'Delete',
+      isDestructive: true,
     );
 
-    if (confirmed == true) {
+    if (confirmed) {
       await notifier.deleteMaterial(material.id);
     }
   }
@@ -223,41 +195,15 @@ class _SubjectDetailScreenState extends ConsumerState<SubjectDetailScreen> {
 
   void _handleBulkDelete(BuildContext context, SubjectVaultState subState, SubjectVaultNotifier notifier) async {
     final count = subState.selectedCount;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await AppModal.confirmCupertino(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.adaptiveSurface(ctx),
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-        title: Text(
-          'Delete $count materials?',
-          style: AppTypography.title.copyWith(color: AppColors.adaptiveTextPrimary(ctx)),
-        ),
-        content: Text(
-          'This action will permanently delete the selected materials from this subject.',
-          style: AppTypography.body.copyWith(color: AppColors.adaptiveTextSecondary(ctx)),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(
-              'Cancel',
-              style: AppTypography.button.copyWith(color: AppColors.adaptiveTextSecondary(ctx)),
-            ),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.error,
-              foregroundColor: Colors.white,
-              shape: const RoundedRectangleBorder(borderRadius: AppRadius.button),
-            ),
-            child: Text('Delete $count', style: AppTypography.button),
-          ),
-        ],
-      ),
+      title: 'Delete $count materials?',
+      message: 'This action will permanently delete the selected materials from this subject.',
+      confirmText: 'Delete $count',
+      isDestructive: true,
     );
 
-    if (confirmed == true) {
+    if (confirmed) {
       await notifier.bulkDelete();
     }
   }
@@ -282,26 +228,27 @@ class _SubjectDetailScreenState extends ConsumerState<SubjectDetailScreen> {
     final subjectCode = subjectWithCount?.subject.code;
     final subjectDesc = subjectWithCount?.subject.description ?? personalTopic?.description;
 
-    return Scaffold(
-      backgroundColor: AppColors.adaptiveBackground(context),
-      appBar: AppBar(
-        backgroundColor: AppColors.adaptiveSurface(context),
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.adaptiveTextPrimary(context)),
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/home');
-            }
-          },
-        ),
-        title: Text(
-          subjectName,
-          style: AppTypography.subtitle.copyWith(
-            fontWeight: FontWeight.w700,
-            color: AppColors.adaptiveTextPrimary(context),
+    return AppGlassBackdrop(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppTopBar(
+        title: subjectName,
+        leading: Center(
+          child: Padding(
+            padding: const EdgeInsets.only(left: 10),
+            child: AppGlassIconButton(
+              icon: AppIcons.back,
+              size: 36,
+              iconSize: 18,
+              tooltip: 'Back',
+              onPressed: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/home');
+                }
+              },
+            ),
           ),
         ),
         actions: [
@@ -330,16 +277,6 @@ class _SubjectDetailScreenState extends ConsumerState<SubjectDetailScreen> {
                 ),
               ),
             ),
-          IconButton(
-            icon: const Icon(Icons.add_rounded, color: AppColors.primaryLight, size: 26),
-            tooltip: 'Add Material',
-            onPressed: () => AddMaterialSheet.show(
-              context,
-              subjectId: widget.subjectId,
-              folderId: subState.currentFolderId,
-              destinationLabel: subjectName,
-            ),
-          ),
         ],
       ),
       floatingActionButton: Padding(
@@ -378,17 +315,16 @@ class _SubjectDetailScreenState extends ConsumerState<SubjectDetailScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
                 child: SizedBox(
                   width: double.infinity,
-                  child: SegmentedButton<int>(
-                    showSelectedIcon: false,
-                    segments: const [
-                      ButtonSegment(value: 0, label: Text('Materials')),
-                      ButtonSegment(value: 1, label: Text('Overview')),
-                      ButtonSegment(value: 2, label: Text('Study & AI')),
-                    ],
-                    selected: {_hubTabIndex},
-                    onSelectionChanged: (sel) {
-                      if (sel.isNotEmpty) {
-                        setState(() => _hubTabIndex = sel.first);
+                  child: AppSegmentedControl.fromLabels<int>(
+                    groupValue: _hubTabIndex,
+                    labels: const {
+                      0: 'Materials',
+                      1: 'Overview',
+                      2: 'Study & AI',
+                    },
+                    onValueChanged: (val) {
+                      if (val != null) {
+                        setState(() => _hubTabIndex = val);
                       }
                     },
                   ),
@@ -754,7 +690,7 @@ class _SubjectDetailScreenState extends ConsumerState<SubjectDetailScreen> {
                                 material: material,
                                 isSelected: isSel,
                                 isSelectionMode: subState.isBulkSelectionMode,
-                                onTap: () => context.push('/vault/material/${material.id}'),
+                                onTap: () => context.push('/material/${material.id}'),
                                 onLongPress: () {
                                   if (!subState.isBulkSelectionMode) {
                                     notifier.toggleBulkMode();
@@ -787,7 +723,7 @@ class _SubjectDetailScreenState extends ConsumerState<SubjectDetailScreen> {
                                     material: material,
                                     isSelected: isSel,
                                     isSelectionMode: subState.isBulkSelectionMode,
-                                    onTap: () => context.push('/vault/material/${material.id}'),
+                                    onTap: () => context.push('/material/${material.id}'),
                                     onLongPress: () {
                                       if (!subState.isBulkSelectionMode) {
                                         notifier.toggleBulkMode();
@@ -845,6 +781,7 @@ class _SubjectDetailScreenState extends ConsumerState<SubjectDetailScreen> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

@@ -278,32 +278,30 @@ class _AIScreenState extends ConsumerState<AIScreen> {
 
   void _showRenameDialog(AiConversationItem conv) {
     final textCtrl = TextEditingController(text: conv.title);
-    showDialog(
+    AppModal.show<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Rename Conversation'),
-        content: TextField(
-          controller: textCtrl,
-          autofocus: true,
-          decoration: const InputDecoration(hintText: 'Conversation title'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () {
-              final next = textCtrl.text.trim();
-              if (next.isNotEmpty) {
-                ref.read(chatProvider.notifier).renameConversation(conv.id, next);
-              }
-              Navigator.of(ctx).pop();
-            },
-            child: const Text('Save'),
-          ),
-        ],
+      title: 'Rename Conversation',
+      content: TextField(
+        controller: textCtrl,
+        autofocus: true,
+        decoration: const InputDecoration(hintText: 'Conversation title'),
       ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () {
+            final next = textCtrl.text.trim();
+            if (next.isNotEmpty) {
+              ref.read(chatProvider.notifier).renameConversation(conv.id, next);
+            }
+            Navigator.of(context).pop();
+          },
+          child: const Text('Save'),
+        ),
+      ],
     );
   }
 
@@ -381,38 +379,55 @@ class _AIScreenState extends ConsumerState<AIScreen> {
         }
       },
       child: Scaffold(
-      backgroundColor: AppColors.adaptiveBackground(context),
+      backgroundColor: Colors.transparent,
       drawer: ChatHistoryDrawer(
         onRenamePromptRequired: () {},
         onRenameConversation: _showRenameDialog,
       ),
-      appBar: AppBar(
-        backgroundColor: AppColors.adaptiveBackground(context),
-        elevation: 0,
-        titleSpacing: 4,
-        leadingWidth: 42,
-        leading: Builder(
-          builder: (ctx) => IconButton(
-            icon: const Icon(Icons.menu_rounded),
-            tooltip: 'Chat History',
-            style: IconButton.styleFrom(
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              minimumSize: const Size(34, 34),
-              padding: EdgeInsets.zero,
-            ),
-            onPressed: () => Scaffold.of(ctx).openDrawer(),
-          ),
-        ),
+      appBar: AppTopBar(
+        showBottomBorder: false,
+        enableBlur: false,
         centerTitle: true,
-        title: GestureDetector(
-          onTap: () => _showModelPicker(chatState.activeModel),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: AppColors.adaptiveSurface(context),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppColors.adaptiveBorder(context)),
+        leadingWidth: AppBreakpoints.isMobile(context) ? 92 : 52,
+        leading: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (AppBreakpoints.isMobile(context)) ...[
+              const SizedBox(width: 8),
+              AppGlassIconButton(
+                icon: AppIcons.back,
+                size: 36,
+                iconSize: 17,
+                tooltip: 'Back',
+                onPressed: () {
+                  if (Navigator.of(context).canPop()) {
+                    Navigator.of(context).pop();
+                  } else {
+                    context.go('/home');
+                  }
+                },
+              ),
+            ],
+            const SizedBox(width: 6),
+            Builder(
+              builder: (ctx) => AppGlassIconButton(
+                icon: Icons.menu_rounded,
+                size: 36,
+                iconSize: 18,
+                tooltip: 'Chat History',
+                onPressed: () => Scaffold.of(ctx).openDrawer(),
+              ),
             ),
+          ],
+        ),
+        titleWidget: GestureDetector(
+          onTap: () => _showModelPicker(chatState.activeModel),
+          child: AppGlassSurface(
+            pill: true,
+            variant: AppGlassVariant.elevated,
+            useBlur: true,
+            blurSigma: 20,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -493,8 +508,6 @@ class _AIScreenState extends ConsumerState<AIScreen> {
                   MaterialAttachmentDialog.show(context);
                 } else if (value == 'upload') {
                   ImportSourceDialog.show(context);
-                } else if (value == 'export') {
-                  _exportChatAsStudyNote(chatState);
                 } else if (value == 'ai_settings') {
                   context.push('/ai/settings');
                 } else if (value == 'home') {
@@ -530,15 +543,6 @@ class _AIScreenState extends ConsumerState<AIScreen> {
                   ),
                 ),
                 PopupMenuItem(
-                  value: 'export',
-                  child: ListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(Icons.bookmark_add_outlined, size: 18),
-                    title: Text('Export Conversation as Note'),
-                  ),
-                ),
-                PopupMenuItem(
                   value: 'ai_settings',
                   child: ListTile(
                     dense: true,
@@ -569,9 +573,12 @@ class _AIScreenState extends ConsumerState<AIScreen> {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
             decoration: BoxDecoration(
-              color: AppColors.adaptiveSurface(context),
+              color: Colors.transparent,
               border: Border(
-                bottom: BorderSide(color: AppColors.adaptiveBorder(context)),
+                bottom: BorderSide(
+                  color: AppColors.adaptiveSeparator(context).withValues(alpha: 0.45),
+                  width: 0.6,
+                ),
               ),
             ),
             child: SingleChildScrollView(
@@ -774,9 +781,12 @@ class _AIScreenState extends ConsumerState<AIScreen> {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 4),
       decoration: BoxDecoration(
-        color: AppColors.adaptiveBackground(context),
+        color: Colors.transparent,
         border: Border(
-          top: BorderSide(color: AppColors.adaptiveBorder(context), width: 0.5),
+          top: BorderSide(
+            color: AppColors.adaptiveSeparator(context).withValues(alpha: 0.45),
+            width: 0.5,
+          ),
         ),
       ),
       child: ListView.separated(
@@ -827,11 +837,22 @@ class _AIScreenState extends ConsumerState<AIScreen> {
         padding: const EdgeInsets.only(right: 6),
         child: ChoiceChip(
           selected: isSelected,
+          selectedColor: AppColors.primary,
+          checkmarkColor: Colors.white,
+          backgroundColor: AppColors.adaptiveSurfaceElevated(context),
+          side: BorderSide(
+            color: isSelected
+                ? AppColors.primary
+                : AppColors.adaptiveBorder(context),
+          ),
           label: Text(
             m.$2,
             style: TextStyle(
               fontSize: 12,
               fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+              color: isSelected
+                  ? Colors.white
+                  : AppColors.adaptiveTextPrimary(context),
             ),
           ),
           visualDensity: VisualDensity.compact,

@@ -1,3 +1,5 @@
+import 'timetable_schedule_config.dart';
+
 /// Kind of scheduled timetable block.
 enum TimetableEntryType {
   classSession('class', 'Class'),
@@ -85,47 +87,22 @@ class TimetableEntry {
     return '${h12.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')} $period';
   }
 
-  static String dayNameShort(int dayOfWeek) {
-    switch (dayOfWeek) {
-      case 1:
-        return 'Mon';
-      case 2:
-        return 'Tue';
-      case 3:
-        return 'Wed';
-      case 4:
-        return 'Thu';
-      case 5:
-        return 'Fri';
-      case 6:
-        return 'Sat';
-      case 7:
-        return 'Sun';
-      default:
-        return 'Day';
+  static String dayLabel(
+    int day, {
+    TimetableScheduleConfig? config,
+    bool short = false,
+  }) {
+    if (config != null) {
+      return config.labelForDay(day, short: short);
     }
+    return short ? dayNameShort(day) : dayNameFull(day);
   }
 
-  static String dayNameFull(int dayOfWeek) {
-    switch (dayOfWeek) {
-      case 1:
-        return 'Monday';
-      case 2:
-        return 'Tuesday';
-      case 3:
-        return 'Wednesday';
-      case 4:
-        return 'Thursday';
-      case 5:
-        return 'Friday';
-      case 6:
-        return 'Saturday';
-      case 7:
-        return 'Sunday';
-      default:
-        return 'Monday';
-    }
-  }
+  static String dayNameShort(int dayOfWeek) =>
+      TimetableScheduleConfig.weekdayShort(dayOfWeek);
+
+  static String dayNameFull(int dayOfWeek) =>
+      TimetableScheduleConfig.weekdayFull(dayOfWeek);
 
   TimetableEntry copyWith({
     String? id,

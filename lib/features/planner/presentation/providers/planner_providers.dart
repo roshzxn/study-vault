@@ -19,6 +19,7 @@ import '../../domain/models/exam_goal_item.dart';
 import '../../domain/models/reminder_item.dart';
 import '../../domain/models/study_session.dart';
 import '../../domain/models/timetable_entry.dart';
+import 'timetable_schedule_provider.dart';
 
 final timetableRepositoryProvider = Provider<TimetableRepository>((ref) {
   return TimetableRepository();
@@ -151,6 +152,78 @@ class TimetableNotifier extends StateNotifier<AsyncValue<List<TimetableEntry>>> 
     await _repo.deleteEntry(entryId);
     await refresh();
   }
+
+  /// Keeps existing timetable entries aligned when a Day-Order slot is removed.
+  ///
+  /// Slots on [removedDay] are reassigned to [reassignToDay] (adjusted for the
+  /// shifted index) or soft-deleted when [reassignToDay] is null. Slots after
+  /// [removedDay] shift down by 1 so they stay attached to their renamed labels.
+  Future<void> remapDaysAfterRemoval({
+    required int removedDay,
+    int? reassignToDay,
+  }) async {
+    final current = state.valueOrNull ?? const <TimetableEntry>[];
+    final updates = <TimetableEntry>[];
+    final toDelete = <String>[];
+
+    for (final entry in current) {
+      if (entry.dayOfWeek == removedDay) {
+        if (reassignToDay == null) {
+          toDelete.add(entry.id);
+        } else {
+          final target =
+              reassignToDay > removedDay ? reassignToDay - 1 : reassignToDay;
+          updates.add(entry.copyWith(dayOfWeek: target < 1 ? 1 : target));
+        }
+      } else if (entry.dayOfWeek > removedDay) {
+        updates.add(entry.copyWith(dayOfWeek: entry.dayOfWeek - 1));
+      }
+    }
+
+    for (final id in toDelete) {
+      await _repo.deleteEntry(id);
+    }
+    if (updates.isNotEmpty) {
+      await _repo.saveBatch(updates);
+    }
+    if (toDelete.isNotEmpty || updates.isNotEmpty) {
+      await refresh();
+    }
+  }
+
+  /// Remaps timetable slot indices after a normalized 0-based cycle reorder.
+  Future<void> remapDaysAfterReorder({
+    required int fromIndex,
+    required int toIndex,
+    required int dayCount,
+  }) async {
+    if (fromIndex == toIndex ||
+        fromIndex < 0 ||
+        toIndex < 0 ||
+        fromIndex >= dayCount ||
+        toIndex >= dayCount) {
+      return;
+    }
+    final order = List<int>.generate(dayCount, (i) => i + 1);
+    final moved = order.removeAt(fromIndex);
+    order.insert(toIndex, moved);
+    final newSlotForOld = <int, int>{
+      for (var i = 0; i < order.length; i++) order[i]: i + 1,
+    };
+
+    final current = state.valueOrNull ?? const <TimetableEntry>[];
+    final updates = <TimetableEntry>[];
+    for (final entry in current) {
+      final mapped = newSlotForOld[entry.dayOfWeek];
+      if (mapped != null && mapped != entry.dayOfWeek) {
+        updates.add(entry.copyWith(dayOfWeek: mapped));
+      }
+    }
+    if (updates.isNotEmpty) {
+      await _repo.saveBatch(updates);
+      await refresh();
+    }
+  }
 }
 
 final timetableProvider =
@@ -167,10 +240,52 @@ final timetableProvider =
   );
 });
 
+/// Finds the live or next upcoming class for an explicit 1-based [daySlot].
+NextClassInfo? computeNextUpcomingClassForSlot({
+  required List<TimetableEntry> entries,
+  required int daySlot,
+  DateTime? now,
+}) {
+  final ref = now ?? DateTime.now();
+  final currentMinutes = ref.hour * 60 + ref.minute;
+  final dayClasses = entries
+      .where((e) =>
+          e.dayOfWeek == daySlot && e.entryType != TimetableEntryType.breakTime)
+      .toList()
+    ..sort((a, b) => a.startMinutes.compareTo(b.startMinutes));
+
+  for (final cls in dayClasses) {
+    if (currentMinutes >= cls.startMinutes && currentMinutes < cls.endMinutes) {
+      return NextClassInfo(
+        entry: cls,
+        isLiveNow: true,
+        minutesUntilStart: 0,
+        minutesRemaining: cls.endMinutes - currentMinutes,
+      );
+    }
+    if (cls.startMinutes > currentMinutes) {
+      return NextClassInfo(
+        entry: cls,
+        isLiveNow: false,
+        minutesUntilStart: cls.startMinutes - currentMinutes,
+        minutesRemaining: cls.durationMinutes,
+      );
+    }
+  }
+  return null;
+}
+
 final nextUpcomingClassProvider = Provider<NextClassInfo?>((ref) {
   final repo = ref.watch(timetableRepositoryProvider);
   final entries = ref.watch(timetableProvider).valueOrNull ?? const [];
-  return repo.getNextUpcomingClass(entries);
+  final scheduleConfig = ref.watch(timetableScheduleProvider);
+  if (!scheduleConfig.isDayOrder) {
+    return repo.getNextUpcomingClass(entries);
+  }
+  return computeNextUpcomingClassForSlot(
+    entries: entries,
+    daySlot: scheduleConfig.clampedActiveDayIndex,
+  );
 });
 
 // ============================================================================

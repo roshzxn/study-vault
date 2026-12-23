@@ -14,19 +14,28 @@ class AcademicHistoryScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(academicWorkspaceProvider);
 
-    return Scaffold(
-      backgroundColor: AppColors.adaptiveBackground(context),
+    return AppGlassBackdrop(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppTopBar(
         title: 'Academic History & Archive',
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.adaptiveTextPrimary(context)),
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/academic');
-            }
-          },
+        leading: Center(
+          child: Padding(
+            padding: const EdgeInsets.only(left: 10),
+            child: AppGlassIconButton(
+              icon: AppIcons.back,
+              size: 36,
+              iconSize: 18,
+              tooltip: 'Back',
+              onPressed: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/academic');
+                }
+              },
+            ),
+          ),
         ),
       ),
       body: state.history.isEmpty
@@ -51,6 +60,7 @@ class AcademicHistoryScreen extends ConsumerWidget {
                 return _buildYearSection(context, ref, yearWithPeriods, state);
               },
             ),
+      ),
     );
   }
 

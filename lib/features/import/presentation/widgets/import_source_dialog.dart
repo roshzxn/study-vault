@@ -4,10 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:study_vault/core/design/tokens/tokens.dart';
 import 'package:study_vault/features/import/presentation/providers/import_provider.dart';
 import 'package:study_vault/features/vault/domain/models/models.dart';
 import '../../domain/models/import_item.dart';
+import 'package:study_vault/core/design/design_system.dart';
 
 /// Modal dialog providing 5 primary ingestion avenues:
 /// 1. File Picker (PDFs, Docs, etc.)
@@ -19,15 +19,11 @@ class ImportSourceDialog extends ConsumerWidget {
   const ImportSourceDialog({super.key});
 
   static Future<void> show(BuildContext context) {
-    return showModalBottomSheet<void>(
+    return AppBottomSheet.show<void>(
       context: context,
-      useRootNavigator: true,
-      backgroundColor: AppColors.adaptiveSurface(context),
-      barrierColor: Colors.black.withValues(alpha: 0.48),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (_) => const ImportSourceDialog(),
+      isScrollable: false,
+      padding: EdgeInsets.zero,
+      child: const ImportSourceDialog(),
     );
   }
 
@@ -115,71 +111,64 @@ class ImportSourceDialog extends ConsumerWidget {
     final titleController = TextEditingController();
     final contentController = TextEditingController();
 
-    showDialog(
+    AppModal.show<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.adaptiveSurface(ctx),
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-        title: Text(
-          'Create Note',
-          style: AppTypography.title.copyWith(color: AppColors.adaptiveTextPrimary(ctx)),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: titleController,
-              autofocus: true,
-              style: AppTypography.body.copyWith(color: AppColors.adaptiveTextPrimary(ctx)),
-              decoration: const InputDecoration(
-                labelText: 'Note Title',
-                hintText: 'e.g. Process Scheduling Notes',
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            TextField(
-              controller: contentController,
-              maxLines: 5,
-              style: AppTypography.body.copyWith(color: AppColors.adaptiveTextPrimary(ctx)),
-              decoration: const InputDecoration(
-                labelText: 'Content',
-                hintText: 'Type or paste study notes here...',
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(
-              'Cancel',
-              style: AppTypography.button.copyWith(color: AppColors.adaptiveTextSecondary(ctx)),
+      title: 'Create Note',
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: titleController,
+            autofocus: true,
+            style: AppTypography.body.copyWith(color: AppColors.adaptiveTextPrimary(context)),
+            decoration: const InputDecoration(
+              labelText: 'Note Title',
+              hintText: 'e.g. Process Scheduling Notes',
             ),
           ),
-          ElevatedButton(
-            onPressed: () async {
-              final title = titleController.text.trim();
-              final content = contentController.text.trim();
-              if (title.isEmpty && content.isEmpty) return;
-
-              Navigator.pop(ctx);
-              final item = ImportItem(
-                id: UniqueKey().toString(),
-                title: title.isNotEmpty ? title : 'Quick Note',
-                type: VaultMaterialType.note,
-                content: content,
-                source: 'Manual Note',
-              );
-
-              await ref.read(importProvider.notifier).stageItems([item]);
-              if (context.mounted) {
-                context.push('/import');
-              }
-            },
-            child: const Text('Add to Import'),
+          const SizedBox(height: AppSpacing.md),
+          TextField(
+            controller: contentController,
+            maxLines: 5,
+            style: AppTypography.body.copyWith(color: AppColors.adaptiveTextPrimary(context)),
+            decoration: const InputDecoration(
+              labelText: 'Content',
+              hintText: 'Type or paste study notes here...',
+            ),
           ),
         ],
       ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(
+            'Cancel',
+            style: AppTypography.button.copyWith(color: AppColors.adaptiveTextSecondary(context)),
+          ),
+        ),
+        ElevatedButton(
+          onPressed: () async {
+            final title = titleController.text.trim();
+            final content = contentController.text.trim();
+            if (title.isEmpty && content.isEmpty) return;
+
+            Navigator.pop(context);
+            final item = ImportItem(
+              id: UniqueKey().toString(),
+              title: title.isNotEmpty ? title : 'Quick Note',
+              type: VaultMaterialType.note,
+              content: content,
+              source: 'Manual Note',
+            );
+
+            await ref.read(importProvider.notifier).stageItems([item]);
+            if (context.mounted) {
+              context.push('/import');
+            }
+          },
+          child: const Text('Add to Import'),
+        ),
+      ],
     ).whenComplete(() {
       titleController.dispose();
       contentController.dispose();
@@ -191,79 +180,72 @@ class ImportSourceDialog extends ConsumerWidget {
     final titleController = TextEditingController();
     final urlController = TextEditingController();
 
-    showDialog(
+    AppModal.show<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.adaptiveSurface(ctx),
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-        title: Text(
-          'Add Web Link',
-          style: AppTypography.title.copyWith(color: AppColors.adaptiveTextPrimary(ctx)),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: urlController,
-              autofocus: true,
-              keyboardType: TextInputType.url,
-              style: AppTypography.body.copyWith(color: AppColors.adaptiveTextPrimary(ctx)),
-              decoration: const InputDecoration(
-                labelText: 'URL / Link',
-                hintText: 'https://...',
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            TextField(
-              controller: titleController,
-              style: AppTypography.body.copyWith(color: AppColors.adaptiveTextPrimary(ctx)),
-              decoration: const InputDecoration(
-                labelText: 'Title (Optional)',
-                hintText: 'e.g. Distributed Systems Paper',
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(
-              'Cancel',
-              style: AppTypography.button.copyWith(color: AppColors.adaptiveTextSecondary(ctx)),
+      title: 'Add Web Link',
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: urlController,
+            autofocus: true,
+            keyboardType: TextInputType.url,
+            style: AppTypography.body.copyWith(color: AppColors.adaptiveTextPrimary(context)),
+            decoration: const InputDecoration(
+              labelText: 'URL / Link',
+              hintText: 'https://...',
             ),
           ),
-          ElevatedButton(
-            onPressed: () async {
-              final url = urlController.text.trim();
-              if (url.isEmpty) return;
-
-              Navigator.pop(ctx);
-              var displayTitle = titleController.text.trim();
-              if (displayTitle.isEmpty) {
-                try {
-                  displayTitle = Uri.parse(url).host;
-                } catch (_) {
-                  displayTitle = 'Web Resource';
-                }
-              }
-
-              final item = ImportItem(
-                id: UniqueKey().toString(),
-                title: displayTitle.isNotEmpty ? displayTitle : 'Web Resource',
-                type: VaultMaterialType.link,
-                content: url,
-                source: 'Web Link',
-              );
-
-              await ref.read(importProvider.notifier).stageItems([item]);
-              if (context.mounted) {
-                context.push('/import');
-              }
-            },
-            child: const Text('Add to Import'),
+          const SizedBox(height: AppSpacing.md),
+          TextField(
+            controller: titleController,
+            style: AppTypography.body.copyWith(color: AppColors.adaptiveTextPrimary(context)),
+            decoration: const InputDecoration(
+              labelText: 'Title (Optional)',
+              hintText: 'e.g. Distributed Systems Paper',
+            ),
           ),
         ],
       ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(
+            'Cancel',
+            style: AppTypography.button.copyWith(color: AppColors.adaptiveTextSecondary(context)),
+          ),
+        ),
+        ElevatedButton(
+          onPressed: () async {
+            final url = urlController.text.trim();
+            if (url.isEmpty) return;
+
+            Navigator.pop(context);
+            var displayTitle = titleController.text.trim();
+            if (displayTitle.isEmpty) {
+              try {
+                displayTitle = Uri.parse(url).host;
+              } catch (_) {
+                displayTitle = 'Web Resource';
+              }
+            }
+
+            final item = ImportItem(
+              id: UniqueKey().toString(),
+              title: displayTitle.isNotEmpty ? displayTitle : 'Web Resource',
+              type: VaultMaterialType.link,
+              content: url,
+              source: 'Web Link',
+            );
+
+            await ref.read(importProvider.notifier).stageItems([item]);
+            if (context.mounted) {
+              context.push('/import');
+            }
+          },
+          child: const Text('Add to Import'),
+        ),
+      ],
     ).whenComplete(() {
       titleController.dispose();
       urlController.dispose();

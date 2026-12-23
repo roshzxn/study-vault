@@ -13,11 +13,11 @@ class QrDiscoveryModal extends ConsumerStatefulWidget {
   const QrDiscoveryModal({super.key});
 
   static Future<void> show(BuildContext context) {
-    return showModalBottomSheet(
+    return AppBottomSheet.show(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => const QrDiscoveryModal(),
+      isScrollable: false,
+      padding: EdgeInsets.zero,
+      child: const QrDiscoveryModal(),
     );
   }
 

@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:study_vault/core/design/tokens/app_colors.dart';
 import 'package:study_vault/features/profile/data/services/account_management_service.dart';
+import 'package:study_vault/core/design/design_system.dart';
 
 class PrivacyCenterScreen extends ConsumerWidget {
   const PrivacyCenterScreen({super.key});
@@ -15,46 +15,33 @@ class PrivacyCenterScreen extends ConsumerWidget {
     } catch (_) {}
     final userId = user?.id ?? 'guest';
 
-    final confirmed = await showDialog<bool>(
+    final confirmed = await AppModal.confirmCupertino(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete Account & All Data?'),
-        content: const Text(
+      title: 'Delete Account & All Data?',
+      message:
           'This action is irreversible. All your academic workspaces, subjects, folders, '
           'notes, flashcards, study plans, and cloud sync records will be permanently erased.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.redAccent),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Permanently Delete'),
-          ),
-        ],
-      ),
+      confirmText: 'Permanently Delete',
+      isDestructive: true,
     );
 
-    if (confirmed != true || !context.mounted) return;
+    if (!confirmed || !context.mounted) return;
 
     try {
       showDialog(
         context: context,
         barrierDismissible: false,
         builder: (ctx) => const Center(
-          child: Card(
-            child: Padding(
-              padding: EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  CircularProgressIndicator(),
-                  SizedBox(height: 16),
-                  Text('Deleting account & data...', style: TextStyle(fontWeight: FontWeight.bold)),
-                ],
-              ),
+          child: AppCard.standard(
+            frosted: true,
+            padding: EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CircularProgressIndicator(),
+                SizedBox(height: 16),
+                Text('Deleting account & data...', style: TextStyle(fontWeight: FontWeight.bold)),
+              ],
             ),
           ),
         ),
@@ -113,22 +100,31 @@ class PrivacyCenterScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded),
-          tooltip: 'Back to Profile',
-          onPressed: () {
-            if (Navigator.of(context).canPop()) {
-              Navigator.of(context).pop();
-            } else if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/profile');
-            }
-          },
+    return AppGlassBackdrop(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppTopBar(
+        title: 'Privacy Center',
+        leading: Center(
+          child: Padding(
+            padding: const EdgeInsets.only(left: 10),
+            child: AppGlassIconButton(
+              icon: AppIcons.back,
+              size: 36,
+              iconSize: 18,
+              tooltip: 'Back to Profile',
+              onPressed: () {
+                if (Navigator.of(context).canPop()) {
+                  Navigator.of(context).pop();
+                } else if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/profile');
+                }
+              },
+            ),
+          ),
         ),
-        title: const Text('Privacy Center'),
       ),
       body: ListView(
         padding: const EdgeInsets.all(24),
@@ -174,6 +170,7 @@ class PrivacyCenterScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 32),
         ],
+      ),
       ),
     );
   }

@@ -18,30 +18,20 @@ class ChatEmptyState extends ConsumerWidget {
   });
 
   void _showSubjectPicker(BuildContext context, WidgetRef ref, String? activeSubject) {
-    showModalBottomSheet<void>(
+    AppBottomSheet.show<void>(
       context: context,
-      useRootNavigator: true,
-      backgroundColor: AppColors.adaptiveSurface(context),
-      barrierColor: Colors.black.withValues(alpha: 0.48),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) => Consumer(
+      title: 'Filter by Subject',
+      isScrollable: false,
+      padding: EdgeInsets.zero,
+      child: Consumer(
         builder: (context, ref, _) {
           final subjects = ref.watch(academicWorkspaceProvider).subjects;
           return SafeArea(
+            top: false,
             child: ListView(
               shrinkWrap: true,
               padding: const EdgeInsets.all(16),
               children: [
-                Text(
-                  'Filter by Subject',
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 8),
                 ListTile(
                   leading: const Icon(Icons.all_inclusive_rounded),
                   title: const Text('All Subjects'),
@@ -50,7 +40,7 @@ class ChatEmptyState extends ConsumerWidget {
                       : null,
                   onTap: () {
                     ref.read(chatProvider.notifier).setSubject(null);
-                    Navigator.of(ctx).pop();
+                    Navigator.of(context).pop();
                   },
                 ),
                 ...subjects.map(
@@ -65,7 +55,7 @@ class ChatEmptyState extends ConsumerWidget {
                           : null,
                       onTap: () {
                         ref.read(chatProvider.notifier).setSubject(s.id, displayName: s.name);
-                        Navigator.of(ctx).pop();
+                        Navigator.of(context).pop();
                       },
                     );
                   },

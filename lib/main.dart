@@ -6,7 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'core/design/theme/app_personalization_provider.dart';
 import 'core/design/theme/app_theme.dart';
+import 'core/design/theme/glass_quality_provider.dart';
 import 'core/design/theme/theme_provider.dart';
 import 'core/router/app_router.dart';
 import 'core/config/supabase_config.dart';
@@ -120,6 +122,8 @@ class _StudyVaultAppState extends ConsumerState<StudyVaultApp> {
   Widget build(BuildContext context) {
     final router = ref.watch(appRouterProvider);
     final themeMode = ref.watch(themeModeProvider);
+    final glassQuality = ref.watch(glassQualityProvider);
+    final personalization = ref.watch(appPersonalizationProvider);
 
     return MaterialApp.router(
       title: 'Study Vault',
@@ -129,6 +133,21 @@ class _StudyVaultAppState extends ConsumerState<StudyVaultApp> {
       themeMode: themeMode,
       scrollBehavior: const AppScrollBehavior(),
       routerConfig: router,
+      builder: (context, child) {
+        final mq = MediaQuery.of(context);
+        return MediaQuery(
+          data: mq.copyWith(
+            textScaler: TextScaler.linear(personalization.textScale.factor),
+          ),
+          child: GlassQualityScope(
+            quality: glassQuality,
+            child: PersonalizationScope(
+              personalization: personalization,
+              child: child ?? const SizedBox.shrink(),
+            ),
+          ),
+        );
+      },
     );
   }
 }

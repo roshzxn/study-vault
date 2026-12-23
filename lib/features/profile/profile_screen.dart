@@ -3,17 +3,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:study_vault/core/design/tokens/tokens.dart';
+import 'package:study_vault/core/design/theme/app_personalization_provider.dart';
+import 'package:study_vault/core/design/theme/glass_quality_provider.dart';
 import 'package:study_vault/core/design/theme/theme_provider.dart';
+import 'package:study_vault/core/design/tokens/tokens.dart';
 import 'package:study_vault/core/design/widgets/widgets.dart';
-import 'package:study_vault/features/profile/presentation/providers/profile_provider.dart';
-import 'package:study_vault/features/sharing/presentation/widgets/qr_discovery_modal.dart';
-import 'package:study_vault/features/sharing/presentation/screens/privacy_sharing_settings_screen.dart';
-import 'package:study_vault/features/sharing/presentation/providers/sharing_providers.dart';
 import 'package:study_vault/features/academic/presentation/providers/academic_workspace_provider.dart';
-import 'package:study_vault/features/vault/presentation/providers/vault_provider.dart';
+import 'package:study_vault/features/profile/presentation/providers/profile_provider.dart';
+import 'package:study_vault/features/sharing/presentation/providers/sharing_providers.dart';
+import 'package:study_vault/features/sharing/presentation/screens/privacy_sharing_settings_screen.dart';
+import 'package:study_vault/features/sharing/presentation/widgets/qr_discovery_modal.dart';
 import 'package:study_vault/features/sync/presentation/providers/sync_provider.dart';
-import 'package:study_vault/features/dashboard/presentation/widgets/customize_home_sheet.dart';
+import 'package:study_vault/features/vault/presentation/providers/vault_provider.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -40,11 +41,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       ref.invalidate(profileDataProvider);
       if (mounted) {
         setState(() => _isEditing = false);
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Profile updated!')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Profile updated!')),
+        );
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error: $e')),
+        );
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -55,134 +60,152 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final textPrimary = AppColors.adaptiveTextPrimary(context);
     final textSecondary = AppColors.adaptiveTextSecondary(context);
     final textMuted = AppColors.adaptiveTextMuted(context);
-    final accentColor = AppColors.isDark(context) ? AppColors.primaryLight : AppColors.primary;
 
-    showDialog(
+    AppModal.show<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.adaptiveSurface(ctx),
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-        title: Row(
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(Icons.school_rounded, color: accentColor, size: 22),
+      title: 'Study Vault',
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Version 1.3.0+2 • Academic Edition',
+            style: AppTypography.body.copyWith(
+              fontWeight: FontWeight.bold,
+              color: textPrimary,
             ),
-            const SizedBox(width: 12),
-            Text('Study Vault', style: TextStyle(color: textPrimary)),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Version 1.3.0+2 • Academic Edition',
-              style: AppTypography.body.copyWith(fontWeight: FontWeight.bold, color: textPrimary),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Your high-performance academic companion designed for university scholars. Offline-first local SQLite with cloud sync, contextual AI, and peer study groups.',
+            style: AppTypography.caption.copyWith(
+              color: textSecondary,
+              height: 1.4,
             ),
-            const SizedBox(height: 8),
-            Text(
-              'Your high-performance academic companion designed for university scholars. Offline-first local SQLite with cloud sync, contextual AI, and peer study groups.',
-              style: AppTypography.caption.copyWith(color: textSecondary, height: 1.4),
-            ),
-            const SizedBox(height: 12),
-            Text('Built with Flutter & Supabase', style: AppTypography.caption.copyWith(color: textMuted)),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Close'),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Built with Flutter & Supabase',
+            style: AppTypography.caption.copyWith(color: textMuted),
           ),
         ],
       ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Close'),
+        ),
+      ],
     );
   }
+
+  String _themeModeLabel(ThemeMode mode) => switch (mode) {
+        ThemeMode.light => 'Light',
+        ThemeMode.dark => 'Dark',
+        ThemeMode.system => 'System',
+      };
 
   @override
   Widget build(BuildContext context) {
     final profileAsync = ref.watch(profileDataProvider);
     final syncState = ref.watch(syncProvider);
-    final syncNotifier = ref.read(syncProvider.notifier);
+    final themeMode = ref.watch(themeModeProvider);
+    final glassQuality = ref.watch(glassQualityProvider);
+    final personalization = ref.watch(appPersonalizationProvider);
+
+    final syncSubtitle = syncState.isSyncing
+        ? 'Syncing materials now...'
+        : syncState.hasError
+            ? 'Sync issue • Review outbox & cloud backup'
+            : syncState.lastSyncTime != null
+                ? 'Last synced ${syncState.lastSyncTime!.hour.toString().padLeft(2, '0')}:${syncState.lastSyncTime!.minute.toString().padLeft(2, '0')} • Quota & Wi-Fi prefs'
+                : 'Offline storage active • Sync queue & cloud backup';
+
+    final appearanceSummary =
+        '${_themeModeLabel(themeMode)} • ${glassQuality.label} • ${personalization.accent.label} • Home layout';
 
     return Scaffold(
-      backgroundColor: AppColors.adaptiveBackground(context),
+      backgroundColor: Colors.transparent,
       appBar: AppTopBar(
         title: 'Settings',
         centerTitle: true,
-        leading: IconButton(
-          icon: Icon(
-            CupertinoIcons.chevron_back,
-            size: 20,
-            color: AppColors.adaptiveTextPrimary(context),
+        leading: Center(
+          child: Padding(
+            padding: const EdgeInsets.only(left: 10),
+            child: AppGlassIconButton(
+              icon: CupertinoIcons.chevron_back,
+              size: 36,
+              iconSize: 18,
+              tooltip: 'Back',
+              onPressed: () {
+                if (Navigator.of(context).canPop()) {
+                  Navigator.of(context).pop();
+                } else {
+                  context.go('/home');
+                }
+              },
+            ),
           ),
-          tooltip: 'Back',
-          onPressed: () {
-            if (Navigator.of(context).canPop()) {
-              Navigator.of(context).pop();
-            } else {
-              context.go('/home');
-            }
-          },
         ),
-        actions: [
-          IconButton(
-            icon: Icon(CupertinoIcons.qrcode, size: 20, color: AppColors.adaptiveTextPrimary(context)),
-            tooltip: 'My QR Card',
-            onPressed: () => QrDiscoveryModal.show(context),
-          ),
-          IconButton(
-            icon: Icon(CupertinoIcons.slider_horizontal_3, size: 20, color: AppColors.adaptiveTextPrimary(context)),
-            tooltip: 'Account Settings',
-            onPressed: () => context.push('/settings'),
-          ),
-        ],
       ),
       body: profileAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator(color: AppColors.primaryLight)),
-        error: (err, _) => Center(child: Text('Error: $err', style: TextStyle(color: AppColors.adaptiveTextSecondary(context)))),
+        loading: () => const Center(
+          child: CircularProgressIndicator(color: AppColors.primaryLight),
+        ),
+        error: (err, _) => Center(
+          child: Text(
+            'Error: $err',
+            style: TextStyle(color: AppColors.adaptiveTextSecondary(context)),
+          ),
+        ),
         data: (profile) {
           User? user;
           try {
             user = Supabase.instance.client.auth.currentUser;
           } catch (_) {}
-          final name = profile?['full_name'] ?? (user != null ? 'Study Vault Scholar' : 'Guest Scholar');
+          final name = (profile?['full_name'] as String?) ??
+              (user != null ? 'Study Vault Scholar' : 'Guest Scholar');
           final email = user?.email ?? 'Offline Mode (Local Storage)';
-          final initial = name.trim().isNotEmpty ? name.trim()[0].toUpperCase() : 'S';
+          final initial =
+              name.trim().isNotEmpty ? name.trim()[0].toUpperCase() : 'S';
           final textPrimary = AppColors.adaptiveTextPrimary(context);
           final textSecondary = AppColors.adaptiveTextSecondary(context);
-          final borderColor = AppColors.adaptiveBorder(context);
-          final accentColor = AppColors.isDark(context) ? AppColors.primaryLight : AppColors.primary;
+          final accentColor = personalization.accent.adaptive(context);
+          final sep = AppColors.adaptiveSeparator(context).withValues(alpha: 0.45);
 
           return SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, AppDimensions.bottomNavClearance(context)),
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.md,
+              AppSpacing.md,
+              AppDimensions.bottomNavClearance(context),
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // 1. iOS Apple-ID Style Profile Header Card
-                Container(
-                  width: double.infinity,
+                AppCard.standard(
                   padding: const EdgeInsets.all(AppSpacing.md),
-                  decoration: BoxDecoration(
-                    color: AppColors.adaptiveSurface(context),
-                    borderRadius: AppRadius.card,
-                    border: Border.all(color: borderColor.withValues(alpha: 0.65), width: 0.5),
-                  ),
                   child: Column(
                     children: [
                       Row(
                         children: [
-                          CircleAvatar(
-                            radius: 28,
-                            backgroundColor: AppColors.primary,
-                            child: Text(
-                              initial,
-                              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white),
+                          Container(
+                            width: 56,
+                            height: 56,
+                            decoration: BoxDecoration(
+                              gradient: personalization.accent.gradient,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Center(
+                              child: Text(
+                                initial,
+                                style: const TextStyle(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
+                              ),
                             ),
                           ),
                           const SizedBox(width: 14),
@@ -194,16 +217,29 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                   name,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: AppTypography.title.copyWith(fontWeight: FontWeight.w700, color: textPrimary),
+                                  style: AppTypography.title.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    color: textPrimary,
+                                  ),
                                 ),
                                 const SizedBox(height: 2),
                                 Consumer(
                                   builder: (ctx, ref, _) {
-                                    final studentProfile = ref.watch(currentStudentProfileProvider).value;
-                                    final username = studentProfile?.displayUsername ?? '@scholar';
+                                    final studentProfile = ref
+                                        .watch(currentStudentProfileProvider)
+                                        .value;
+                                    final username =
+                                        studentProfile?.displayUsername ??
+                                            '@scholar';
                                     return Text(
                                       username,
-                                      style: TextStyle(color: accentColor, fontWeight: FontWeight.w600, fontSize: 12.5),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: accentColor,
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 12.5,
+                                      ),
                                     );
                                   },
                                 ),
@@ -212,22 +248,24 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                   email,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: AppTypography.caption.copyWith(color: textSecondary),
+                                  style: AppTypography.caption.copyWith(
+                                    color: textSecondary,
+                                  ),
                                 ),
                               ],
                             ),
                           ),
-                          IconButton(
+                          const SizedBox(width: 8),
+                          AppGlassIconButton(
+                            icon: CupertinoIcons.pencil,
+                            size: 36,
+                            iconSize: 16,
+                            iconColor: accentColor,
                             tooltip: 'Edit Name',
                             onPressed: () {
                               _nameController.text = name;
                               setState(() => _isEditing = !_isEditing);
                             },
-                            icon: Icon(
-                              CupertinoIcons.pencil_circle,
-                              size: 24,
-                              color: accentColor,
-                            ),
                           ),
                         ],
                       ),
@@ -239,20 +277,36 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               child: TextField(
                                 controller: _nameController,
                                 autofocus: true,
-                                style: TextStyle(color: textPrimary, fontSize: 14),
+                                style: TextStyle(
+                                  color: textPrimary,
+                                  fontSize: 14,
+                                ),
                                 decoration: const InputDecoration(
                                   labelText: 'Display Name',
-                                  contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                  contentPadding: EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 8,
+                                  ),
                                 ),
                               ),
                             ),
                             const SizedBox(width: 8),
-                            IconButton(
-                              icon: const Icon(CupertinoIcons.xmark),
-                              onPressed: () => setState(() => _isEditing = false),
+                            AppGlassIconButton(
+                              icon: CupertinoIcons.xmark,
+                              size: 36,
+                              iconSize: 16,
+                              tooltip: 'Cancel',
+                              onPressed: () =>
+                                  setState(() => _isEditing = false),
                             ),
-                            IconButton.filled(
-                              icon: const Icon(CupertinoIcons.checkmark),
+                            const SizedBox(width: 6),
+                            AppGlassIconButton(
+                              icon: CupertinoIcons.checkmark,
+                              size: 36,
+                              iconSize: 16,
+                              iconColor: Colors.white,
+                              tintColor: accentColor,
+                              tooltip: 'Save Name',
                               onPressed: _isLoading ? null : _saveProfile,
                             ),
                           ],
@@ -263,7 +317,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
                 const SizedBox(height: AppSpacing.md),
 
-                // 2. Inline Vault Stats Strip
+                // 2. Read-only KPI Stats Strip (avoids duplicating hub routes below)
                 Consumer(
                   builder: (context, ref, _) {
                     final academicState = ref.watch(academicWorkspaceProvider);
@@ -271,45 +325,51 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     final subjectCount = academicState.subjects.length;
                     final materialCount = vaultState.materials.length;
                     final folderCount = vaultState.folders.length;
-                    final sep = AppColors.adaptiveSeparator(context).withValues(alpha: 0.5);
 
-                    return Container(
-                      decoration: BoxDecoration(
-                        color: AppColors.adaptiveSurface(context),
-                        borderRadius: AppRadius.card,
-                        border: Border.all(color: sep, width: 0.5),
-                      ),
+                    return AppCard.standard(
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       child: IntrinsicHeight(
                         child: Row(
                           children: [
                             Expanded(
-                              child: _buildStatCard(
+                              child: _buildStatItem(
+                                context,
                                 icon: CupertinoIcons.book_fill,
                                 color: AppColors.primaryLight,
                                 title: '$subjectCount',
-                                subtitle: subjectCount == 1 ? 'Subject' : 'Subjects',
-                                onTap: () => context.push('/academic/settings'),
+                                subtitle:
+                                    subjectCount == 1 ? 'Subject' : 'Subjects',
                               ),
                             ),
-                            VerticalDivider(width: 1, thickness: 0.5, color: sep),
+                            VerticalDivider(
+                              width: 1,
+                              thickness: 0.5,
+                              color: sep,
+                            ),
                             Expanded(
-                              child: _buildStatCard(
+                              child: _buildStatItem(
+                                context,
                                 icon: CupertinoIcons.doc_text_fill,
                                 color: AppColors.emerald,
                                 title: '$materialCount',
-                                subtitle: materialCount == 1 ? 'Material' : 'Materials',
-                                onTap: () => context.go('/library'),
+                                subtitle: materialCount == 1
+                                    ? 'Material'
+                                    : 'Materials',
                               ),
                             ),
-                            VerticalDivider(width: 1, thickness: 0.5, color: sep),
+                            VerticalDivider(
+                              width: 1,
+                              thickness: 0.5,
+                              color: sep,
+                            ),
                             Expanded(
-                              child: _buildStatCard(
+                              child: _buildStatItem(
+                                context,
                                 icon: CupertinoIcons.folder_fill,
                                 color: AppColors.cyan,
                                 title: '$folderCount',
-                                subtitle: folderCount == 1 ? 'Folder' : 'Folders',
-                                onTap: () => context.go('/library'),
+                                subtitle:
+                                    folderCount == 1 ? 'Folder' : 'Folders',
                               ),
                             ),
                           ],
@@ -320,318 +380,225 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
                 const SizedBox(height: AppSpacing.lg),
 
-                // =============================================================
-                // 2.5 STUDY SPACES & HUB NAVIGATION
-                // =============================================================
-                _buildSectionHeader('STUDY SPACES & TOOLS'),
-                _buildCardGroup(
+                // 3. STUDY SPACES
+                _buildSectionHeader('STUDY SPACES'),
+                AppGroupedCard(
+                  dividerIndent: 58,
                   children: [
-                    ListTile(
-                      leading: const Icon(Icons.folder_copy_outlined, color: AppColors.primaryLight),
-                      title: Text('Study Vault & Files', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: textPrimary)),
-                      subtitle: Text('PDFs, folders, notes & offline documents', style: AppTypography.caption.copyWith(color: textSecondary)),
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () => context.go('/library'),
+                    AppGroupedTile(
+                      icon: CupertinoIcons.folder_fill,
+                      iconBackgroundColor: AppColors.primary,
+                      title: 'Study Vault & Files',
+                      subtitle: 'PDFs, folders, notes & offline documents',
+                      onTap: () => context.push('/library'),
                     ),
-                    Divider(color: AppColors.adaptiveSeparator(context), height: 1, indent: 56),
-                    ListTile(
-                      leading: const Icon(Icons.auto_awesome_outlined, color: AppColors.info),
-                      title: Text('AI Study Assistant', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: textPrimary)),
-                      subtitle: Text('Ask questions grounded in your materials', style: AppTypography.caption.copyWith(color: textSecondary)),
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () => context.go('/ai'),
+                    AppGroupedTile(
+                      icon: CupertinoIcons.sparkles,
+                      iconBackgroundColor: AppColors.info,
+                      title: 'AI Study Assistant',
+                      subtitle: 'Ask questions grounded in your materials',
+                      onTap: () => context.push('/ai'),
                     ),
-                    Divider(color: AppColors.adaptiveSeparator(context), height: 1, indent: 56),
-                    ListTile(
-                      leading: const Icon(Icons.style_outlined, color: AppColors.amber),
-                      title: Text('Study Tools & Flashcards', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: textPrimary)),
-                      subtitle: Text('SM-2 spaced repetition decks & practice quizzes', style: AppTypography.caption.copyWith(color: textSecondary)),
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () => context.go('/tools'),
+                    AppGroupedTile(
+                      icon: CupertinoIcons.square_stack_3d_up_fill,
+                      iconBackgroundColor: AppColors.amber,
+                      title: 'Study Tools & Flashcards',
+                      subtitle: 'SM-2 spaced repetition decks & quizzes',
+                      onTap: () => context.push('/tools'),
                     ),
-                    Divider(color: AppColors.adaptiveSeparator(context), height: 1, indent: 56),
-                    ListTile(
-                      leading: const Icon(Icons.notifications_none_rounded, color: AppColors.warning),
-                      title: Text('Reminders & Alerts', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: textPrimary)),
-                      subtitle: Text('Due assignments, exam countdowns & attendance alerts', style: AppTypography.caption.copyWith(color: textSecondary)),
-                      trailing: const Icon(Icons.chevron_right_rounded),
+                    AppGroupedTile(
+                      icon: CupertinoIcons.building_2_fill,
+                      iconBackgroundColor: AppColors.cyan,
+                      title: 'Classrooms',
+                      subtitle: 'Enrolled classes, assignments & updates',
+                      onTap: () => context.push('/classrooms'),
+                    ),
+                    AppGroupedTile(
+                      icon: CupertinoIcons.person_2_fill,
+                      iconBackgroundColor: AppColors.studyModeAccent,
+                      title: 'Shared Materials & Groups',
+                      subtitle: 'Peer shares, study packs & group feeds',
+                      onTap: () => context.push('/shared'),
+                    ),
+                    AppGroupedTile(
+                      icon: CupertinoIcons.tray_arrow_down_fill,
+                      iconBackgroundColor: AppColors.warning,
+                      title: 'Import Inbox',
+                      subtitle: 'Review and organize incoming shared files',
+                      onTap: () => context.push('/inbox'),
+                    ),
+                    AppGroupedTile(
+                      icon: CupertinoIcons.bell_fill,
+                      iconBackgroundColor: AppColors.destructive,
+                      title: 'Reminders & Alerts',
+                      subtitle: 'Due tasks, exam countdowns & attendance',
                       onTap: () => context.push('/reminders'),
                     ),
-                    Divider(color: AppColors.adaptiveSeparator(context), height: 1, indent: 56),
-                    ListTile(
-                      leading: const Icon(Icons.tune_rounded, color: AppColors.success),
-                      title: Text('Customize Home Screen', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: textPrimary)),
-                      subtitle: Text('Presets, section order, pinned subjects & density', style: AppTypography.caption.copyWith(color: textSecondary)),
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () => CustomizeHomeSheet.show(context),
+                    AppGroupedTile(
+                      icon: CupertinoIcons.chart_bar_fill,
+                      iconBackgroundColor: AppColors.emerald,
+                      title: 'Study Analytics & Progress',
+                      subtitle: 'Revision time, mastery scores & badges',
+                      onTap: () => context.push('/progress'),
                     ),
                   ],
                 ),
                 const SizedBox(height: AppSpacing.lg),
 
-                // =============================================================
-                // 3. GROUP 1: ACADEMIC
-                // =============================================================
+                // 4. ACADEMIC
                 _buildSectionHeader('ACADEMIC'),
-                _buildCardGroup(
+                AppGroupedCard(
+                  dividerIndent: 58,
                   children: [
                     Consumer(
                       builder: (ctx, ref, _) {
-                        final academicState = ref.watch(academicWorkspaceProvider);
-                        final program = academicState.activeWorkspace?.name ?? 'Academic Program';
-                        final period = academicState.activePeriod?.name ?? 'Current Term';
-
-                        return ListTile(
-                          leading: _buildTileIcon(Icons.school_rounded, const Color(0xFFF59E0B)),
-                          title: Text('Academic Profile', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: textPrimary)),
-                          subtitle: Text('$program • $period', style: AppTypography.caption.copyWith(color: textSecondary)),
-                          trailing: Icon(Icons.chevron_right, size: 20, color: textSecondary),
+                        final academicState =
+                            ref.watch(academicWorkspaceProvider);
+                        final program = academicState.activeWorkspace?.name ??
+                            'Academic Program';
+                        final period = academicState.activePeriod?.name ??
+                            'Current Term';
+                        return AppGroupedTile(
+                          icon: CupertinoIcons.person_badge_plus_fill,
+                          iconBackgroundColor: const Color(0xFFF59E0B),
+                          title: 'Academic Profile',
+                          subtitle: '$program • $period',
                           onTap: () => context.push('/academic/settings'),
                         );
                       },
                     ),
-                    Divider(height: 1, color: borderColor),
-                    ListTile(
-                      leading: _buildTileIcon(Icons.auto_stories_rounded, AppColors.primaryLight),
-                      title: Text('Manage Subjects', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: textPrimary)),
-                      subtitle: Text('Courses, subject codes, and instructors', style: AppTypography.caption.copyWith(color: textSecondary)),
-                      trailing: Icon(Icons.chevron_right, size: 20, color: textSecondary),
+                    AppGroupedTile(
+                      icon: CupertinoIcons.book_fill,
+                      iconBackgroundColor: AppColors.primary,
+                      title: 'Manage Subjects',
+                      subtitle: 'Courses, subject codes & instructors',
                       onTap: () => context.push('/academic'),
                     ),
-                    Divider(height: 1, color: borderColor),
-                    ListTile(
-                      leading: _buildTileIcon(Icons.history_edu_rounded, AppColors.cyan),
-                      title: Text('Academic Year & History', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: textPrimary)),
-                      subtitle: Text('Previous semesters and academic milestones', style: AppTypography.caption.copyWith(color: textSecondary)),
-                      trailing: Icon(Icons.chevron_right, size: 20, color: textSecondary),
+                    AppGroupedTile(
+                      icon: CupertinoIcons.clock_fill,
+                      iconBackgroundColor: AppColors.cyan,
+                      title: 'Academic Year & History',
+                      subtitle: 'Previous semesters and milestones',
                       onTap: () => context.push('/academic/history'),
                     ),
                   ],
                 ),
                 const SizedBox(height: AppSpacing.lg),
 
-                // =============================================================
-                // 4. GROUP 2: ACCOUNT & CLOUD SYNC
-                // =============================================================
-                _buildSectionHeader('ACCOUNT & STORAGE'),
-                _buildCardGroup(
+                // 5. APPEARANCE & AI (single unambiguous entry for each)
+                _buildSectionHeader('APPEARANCE & AI'),
+                AppGroupedCard(
+                  dividerIndent: 58,
                   children: [
-                    ListTile(
-                      leading: _buildTileIcon(
-                        syncState.isSyncing
-                            ? Icons.sync_rounded
-                            : (syncState.hasError ? Icons.sync_problem_rounded : Icons.cloud_done_rounded),
-                        syncState.hasError ? AppColors.destructive : (syncState.isSyncing ? AppColors.primaryLight : AppColors.emerald),
-                      ),
-                      title: Text('Cloud & Sync Status', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: textPrimary)),
-                      subtitle: Text(
-                        syncState.isSyncing
-                            ? 'Syncing materials now...'
-                            : (syncState.lastSyncTime != null
-                                ? 'Last synced: ${syncState.lastSyncTime!.hour.toString().padLeft(2, '0')}:${syncState.lastSyncTime!.minute.toString().padLeft(2, '0')}'
-                                : 'Offline storage active'),
-                        style: AppTypography.caption.copyWith(color: textSecondary),
-                      ),
-                      trailing: TextButton(
-                        onPressed: syncState.isSyncing ? null : () => syncNotifier.syncNow(),
-                        child: const Text('Sync Now', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                      ),
+                    AppGroupedTile(
+                      icon: CupertinoIcons.paintbrush_fill,
+                      iconBackgroundColor: accentColor,
+                      title: 'Appearance Studio',
+                      subtitle: appearanceSummary,
+                      onTap: () => context.push('/settings/appearance'),
                     ),
-                    Divider(height: 1, color: borderColor),
-                    ListTile(
-                      leading: _buildTileIcon(Icons.pie_chart_outline_rounded, AppColors.primaryLight),
-                      title: Text('Storage Breakdown', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: textPrimary)),
-                      subtitle: Text('Local cache size and offline copies', style: AppTypography.caption.copyWith(color: textSecondary)),
-                      trailing: Icon(Icons.chevron_right, size: 20, color: textSecondary),
-                      onTap: () => context.push('/settings/storage-sync'),
-                    ),
-                    Divider(height: 1, color: borderColor),
-                    ListTile(
-                      leading: _buildTileIcon(Icons.folder_special_rounded, AppColors.fileNote),
-                      title: Text('Storage & File Manager', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: textPrimary)),
-                      subtitle: Text('Inspect local documents, clean cache & free RAM', style: AppTypography.caption.copyWith(color: textSecondary)),
-                      trailing: Icon(Icons.chevron_right, size: 20, color: textSecondary),
-                      onTap: () => context.push('/profile/storage'),
-                    ),
-                    Divider(height: 1, color: borderColor),
-                    ListTile(
-                      leading: _buildTileIcon(Icons.shield_outlined, AppColors.emerald),
-                      title: Text('Privacy & Sharing Preferences', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: textPrimary)),
-                      subtitle: Text('Student search visibility, QR and invites', style: AppTypography.caption.copyWith(color: textSecondary)),
-                      trailing: Icon(Icons.chevron_right, size: 20, color: textSecondary),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const PrivacySharingSettingsScreen()),
-                      ),
+                    AppGroupedTile(
+                      icon: CupertinoIcons.wand_stars,
+                      iconBackgroundColor: AppColors.info,
+                      title: 'AI Assistant Settings',
+                      subtitle: 'Model selection, API key & RAG indexing',
+                      onTap: () => context.push('/ai/settings'),
                     ),
                   ],
                 ),
                 const SizedBox(height: AppSpacing.lg),
 
-                // =============================================================
-                // 5. GROUP 3: APP PREFERENCES & COLLABORATION
-                // =============================================================
-                _buildSectionHeader('APP PREFERENCES & SPACES'),
-                _buildCardGroup(
+                // 6. STORAGE & SYNC (distinct remote sync vs local file manager)
+                _buildSectionHeader('STORAGE & SYNC'),
+                AppGroupedCard(
+                  dividerIndent: 58,
                   children: [
-                    Consumer(
-                      builder: (context, ref, _) {
-                        final mode = ref.watch(themeModeProvider);
-                        final isLight = mode == ThemeMode.light;
-                        return Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  _buildTileIcon(
-                                    isLight ? CupertinoIcons.sun_max_fill : CupertinoIcons.moon_fill,
-                                    AppColors.primaryLight,
-                                  ),
-                                  const SizedBox(width: 14),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          'Appearance',
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.w600,
-                                            fontSize: 14,
-                                            color: textPrimary,
-                                          ),
-                                        ),
-                                        Text(
-                                          isLight ? 'Soft Light Mode' : 'Charcoal Dark Mode',
-                                          style: AppTypography.caption.copyWith(color: textSecondary),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 10),
-                              SizedBox(
-                                width: double.infinity,
-                                child: AppSegmentedControl.fromLabels<ThemeMode>(
-                                  groupValue: isLight ? ThemeMode.light : ThemeMode.dark,
-                                  labels: const {
-                                    ThemeMode.dark: 'Dark',
-                                    ThemeMode.light: 'Light',
-                                  },
-                                  onValueChanged: (sel) {
-                                    if (sel != null) {
-                                      ref.read(themeModeProvider.notifier).setThemeMode(sel);
-                                    }
-                                  },
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
+                    AppGroupedTile(
+                      icon: syncState.isSyncing
+                          ? CupertinoIcons.arrow_2_circlepath
+                          : (syncState.hasError
+                              ? CupertinoIcons.exclamationmark_triangle_fill
+                              : CupertinoIcons.cloud_fill),
+                      iconBackgroundColor: syncState.hasError
+                          ? AppColors.destructive
+                          : (syncState.isSyncing
+                              ? AppColors.primary
+                              : AppColors.emerald),
+                      title: 'Cloud Sync & Backup',
+                      subtitle: syncSubtitle,
+                      onTap: () => context.push('/settings/storage-sync'),
                     ),
-                    Divider(height: 1, color: borderColor),
-                    ListTile(
-                      leading: _buildTileIcon(Icons.group_outlined, AppColors.studyModeAccent),
-                      title: Text('Shared Materials & Groups', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: textPrimary)),
-                      subtitle: Text('Peer shares, study packs & collaborative feeds', style: AppTypography.caption.copyWith(color: textSecondary)),
-                      trailing: Icon(Icons.chevron_right, size: 20, color: textSecondary),
-                      onTap: () => context.push('/shared'),
+                    AppGroupedTile(
+                      icon: CupertinoIcons.doc_on_doc_fill,
+                      iconBackgroundColor: AppColors.fileNote,
+                      title: 'On-Device Files & Cache',
+                      subtitle:
+                          'Browse local Vault files, clear cache & flush RAM',
+                      onTap: () => context.push('/profile/storage'),
                     ),
-                    Divider(height: 1, color: borderColor),
-                    ListTile(
-                      leading: _buildTileIcon(Icons.school_outlined, AppColors.info),
-                      title: Text('Classrooms', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: textPrimary)),
-                      subtitle: Text('Enrolled classes, assignments & announcements', style: AppTypography.caption.copyWith(color: textSecondary)),
-                      trailing: Icon(Icons.chevron_right, size: 20, color: textSecondary),
-                      onTap: () => context.push('/classrooms'),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.lg),
+
+                // 7. PRIVACY & SHARING (distinct peer sharing vs encryption/export)
+                _buildSectionHeader('PRIVACY & SHARING'),
+                AppGroupedCard(
+                  dividerIndent: 58,
+                  children: [
+                    AppGroupedTile(
+                      icon: CupertinoIcons.qrcode,
+                      iconBackgroundColor: AppColors.emerald,
+                      title: 'Student QR Card',
+                      subtitle: 'Quick scan for classmate discovery',
+                      onTap: () => QrDiscoveryModal.show(context),
                     ),
-                    Divider(height: 1, color: borderColor),
-                    ListTile(
-                      leading: _buildTileIcon(Icons.inbox_outlined, AppColors.warning),
-                      title: Text('Import Inbox', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: textPrimary)),
-                      subtitle: Text('Review and organize shared incoming files', style: AppTypography.caption.copyWith(color: textSecondary)),
-                      trailing: Icon(Icons.chevron_right, size: 20, color: textSecondary),
-                      onTap: () => context.push('/inbox'),
+                    AppGroupedTile(
+                      icon: CupertinoIcons.person_crop_circle_badge_checkmark,
+                      iconBackgroundColor: AppColors.studyModeAccent,
+                      title: 'Peer Discovery & Sharing',
+                      subtitle: 'Public username, student search & invites',
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const PrivacySharingSettingsScreen(),
+                        ),
+                      ),
                     ),
-                    Divider(height: 1, color: borderColor),
-                    ListTile(
-                      leading: _buildTileIcon(Icons.lock_outline_rounded, const Color(0xFFF59E0B)),
-                      title: Text('Local SQLite & Encryption', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: textPrimary)),
-                      subtitle: Text('Offline-first data security and local database', style: AppTypography.caption.copyWith(color: textSecondary)),
-                      trailing: Icon(Icons.chevron_right, size: 20, color: textSecondary),
+                    AppGroupedTile(
+                      icon: CupertinoIcons.lock_shield_fill,
+                      iconBackgroundColor: const Color(0xFFF59E0B),
+                      title: 'Data Privacy & Encryption',
+                      subtitle:
+                          'Local SQLite security, data export & deletion',
                       onTap: () => context.push('/privacy'),
                     ),
                   ],
                 ),
                 const SizedBox(height: AppSpacing.lg),
 
-                // =============================================================
-                // 6. GROUP 4: TOOLS & AI
-                // =============================================================
-                _buildSectionHeader('TOOLS & INTELLIGENCE'),
-                _buildCardGroup(
-                  children: [
-                    ListTile(
-                      leading: _buildTileIcon(Icons.auto_awesome_rounded, AppColors.primaryLight),
-                      title: Text('AI Assistant Settings', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: textPrimary)),
-                      subtitle: Text('Model configuration, API key & RAG indexing', style: AppTypography.caption.copyWith(color: textSecondary)),
-                      trailing: Icon(Icons.chevron_right, size: 20, color: textSecondary),
-                      onTap: () => context.push('/ai/settings'),
-                    ),
-                    Divider(height: 1, color: borderColor),
-                    ListTile(
-                      leading: _buildTileIcon(Icons.bar_chart_rounded, AppColors.primaryLight),
-                      title: Text('Study Analytics & Progress', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: textPrimary)),
-                      subtitle: Text('Revision time, mastery scores & badges', style: AppTypography.caption.copyWith(color: textSecondary)),
-                      trailing: Icon(Icons.chevron_right, size: 20, color: textSecondary),
-                      onTap: () => context.push('/progress'),
-                    ),
-                    Divider(height: 1, color: borderColor),
-                    ListTile(
-                      leading: _buildTileIcon(Icons.qr_code_2_rounded, AppColors.emerald),
-                      title: Text('Student QR Card', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: textPrimary)),
-                      subtitle: Text('Quick scan for classmate discovery', style: AppTypography.caption.copyWith(color: textSecondary)),
-                      trailing: Icon(Icons.chevron_right, size: 20, color: textSecondary),
-                      onTap: () => QrDiscoveryModal.show(context),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.lg),
-
-                // =============================================================
-                // 7. GROUP 5: ABOUT
-                // =============================================================
-                _buildSectionHeader('ABOUT'),
-                _buildCardGroup(
-                  children: [
-                    ListTile(
-                      leading: _buildTileIcon(Icons.info_outline_rounded, textSecondary),
-                      title: Text('About Study Vault', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: textPrimary)),
-                      subtitle: Text('v1.3.0+2 • Academic Productivity Suite', style: AppTypography.caption.copyWith(color: textSecondary)),
-                      trailing: Icon(Icons.chevron_right, size: 20, color: textSecondary),
-                      onTap: () => _showAboutDialog(context),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.xl),
-
-                // 8. Session & Destructive Sign Out (iOS Grouped Row)
-                _buildSectionHeader('SESSION & ACCOUNT'),
+                // 8. ACCOUNT & ABOUT (single entry to AccountSettingsScreen & Logout)
+                _buildSectionHeader('ACCOUNT & ABOUT'),
                 AppGroupedCard(
-                  dividerIndent: 56,
+                  dividerIndent: 58,
                   children: [
                     AppGroupedTile(
-                      icon: CupertinoIcons.person_crop_circle,
+                      icon: CupertinoIcons.slider_horizontal_3,
                       iconBackgroundColor: AppColors.primary,
-                      title: 'Account Security & Auth',
-                      subtitle: email,
+                      title: 'Account & Preferences',
+                      subtitle: 'Password, study toggles & reset • $email',
                       onTap: () => context.push('/settings'),
                     ),
                     AppGroupedTile(
+                      icon: CupertinoIcons.info_circle_fill,
+                      iconBackgroundColor: textSecondary,
+                      title: 'About Study Vault',
+                      subtitle: 'v1.3.0+2 • Academic Edition',
+                      onTap: () => _showAboutDialog(context),
+                    ),
+                    AppGroupedTile(
                       icon: CupertinoIcons.square_arrow_right,
-                      title: user != null ? 'Log Out of Study Vault' : 'End Guest Session / Sign In',
+                      title: user != null
+                          ? 'Log Out of Study Vault'
+                          : 'End Guest Session / Sign In',
                       isDestructive: true,
                       showChevron: false,
                       onTap: () => LogoutConfirmationDialog.show(context),
@@ -652,77 +619,51 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         padding: const EdgeInsets.only(left: 4, bottom: 8),
         child: Text(
           title,
-          style: AppTypography.caption.copyWith(
-            fontWeight: FontWeight.w700,
+          style: AppTypography.sectionHeader.copyWith(
             color: AppColors.adaptiveTextSecondary(context),
-            letterSpacing: 0.8,
-            fontSize: 11,
           ),
         ),
       ),
     );
   }
 
-  Widget _buildTileIcon(IconData icon, Color color) {
-    return Container(
-      width: 30,
-      height: 30,
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Icon(icon, color: color, size: 17),
-    );
-  }
-
-  Widget _buildStatCard({
+  Widget _buildStatItem(
+    BuildContext context, {
     required IconData icon,
     required Color color,
     required String title,
     required String subtitle,
-    required VoidCallback onTap,
   }) {
-    return Builder(
-      builder: (context) {
-        return GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, color: color, size: 19),
-                const SizedBox(height: 6),
-                Text(
-                  title,
-                  style: AppTypography.title.copyWith(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 18,
-                    letterSpacing: -0.3,
-                    color: AppColors.adaptiveTextPrimary(context),
-                  ),
-                ),
-                const SizedBox(height: 1),
-                Text(
-                  subtitle,
-                  style: AppTypography.caption.copyWith(
-                    fontSize: 11.5,
-                    color: AppColors.adaptiveTextSecondary(context),
-                  ),
-                ),
-              ],
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: color, size: 19),
+          const SizedBox(height: 6),
+          Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.title.copyWith(
+              fontWeight: FontWeight.w700,
+              fontSize: 18,
+              letterSpacing: -0.3,
+              color: AppColors.adaptiveTextPrimary(context),
             ),
           ),
-        );
-      },
-    );
-  }
-
-  Widget _buildCardGroup({required List<Widget> children}) {
-    return AppGroupedCard(
-      dividerIndent: 58,
-      children: children,
+          const SizedBox(height: 1),
+          Text(
+            subtitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.caption.copyWith(
+              fontSize: 11.5,
+              color: AppColors.adaptiveTextSecondary(context),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

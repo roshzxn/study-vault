@@ -6,8 +6,8 @@ import 'package:go_router/go_router.dart';
 import 'package:study_vault/core/ai/tutor_prompt_builder.dart';
 import 'package:study_vault/core/providers/ai_providers.dart';
 import 'package:study_vault/core/database/local_db_service.dart';
-import 'package:study_vault/core/design/tokens/app_colors.dart';
 import 'package:study_vault/core/services/text_to_speech_service.dart';
+import 'package:study_vault/core/design/design_system.dart';
 
 class StudyTutorScreen extends ConsumerStatefulWidget {
   final String topic;
@@ -178,22 +178,31 @@ class _StudyTutorScreenState extends ConsumerState<StudyTutorScreen> {
   Widget build(BuildContext context) {
     final progress = (_currentStepIndex + 1) / _steps.length;
 
-    return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded),
-          tooltip: 'Back',
-          onPressed: () {
-            if (Navigator.of(context).canPop()) {
-              Navigator.of(context).pop();
-            } else if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/home');
-            }
-          },
+    return AppGlassBackdrop(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppTopBar(
+        title: 'AI Tutor • ${widget.topic}',
+        leading: Center(
+          child: Padding(
+            padding: const EdgeInsets.only(left: 10),
+            child: AppGlassIconButton(
+              icon: AppIcons.back,
+              size: 36,
+              iconSize: 18,
+              tooltip: 'Back',
+              onPressed: () {
+                if (Navigator.of(context).canPop()) {
+                  Navigator.of(context).pop();
+                } else if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/home');
+                }
+              },
+            ),
+          ),
         ),
-        title: Text("AI Tutor • ${widget.topic}"),
         actions: [
           IconButton(
             icon: const Icon(Icons.bookmark_add_outlined),
@@ -346,6 +355,7 @@ class _StudyTutorScreenState extends ConsumerState<StudyTutorScreen> {
             ),
           ),
         ],
+      ),
       ),
     );
   }

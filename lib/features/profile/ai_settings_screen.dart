@@ -314,48 +314,52 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return Scaffold(
-        backgroundColor: AppColors.adaptiveBackground(context),
-        body: const Center(child: CircularProgressIndicator()),
+      return const AppGlassBackdrop(
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          body: Center(child: CircularProgressIndicator()),
+        ),
       );
     }
 
-    return Scaffold(
-      backgroundColor: AppColors.adaptiveBackground(context),
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded),
-          tooltip: 'Back to Profile',
-          onPressed: () {
-            if (GoRouter.maybeOf(context)?.canPop() ?? false) {
-              context.pop();
-            } else if (Navigator.of(context).canPop()) {
-              Navigator.of(context).pop();
-            } else if (GoRouter.maybeOf(context) != null) {
-              context.go('/profile');
-            }
-          },
+    return AppGlassBackdrop(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppTopBar(
+          title: 'AI & Privacy Settings',
+          leading: Center(
+            child: Padding(
+              padding: const EdgeInsets.only(left: 10),
+              child: AppGlassIconButton(
+                icon: AppIcons.back,
+                size: 36,
+                iconSize: 18,
+                tooltip: 'Back to Profile',
+                onPressed: () {
+                  if (GoRouter.maybeOf(context)?.canPop() ?? false) {
+                    context.pop();
+                  } else if (Navigator.of(context).canPop()) {
+                    Navigator.of(context).pop();
+                  } else if (GoRouter.maybeOf(context) != null) {
+                    context.go('/profile');
+                  }
+                },
+              ),
+            ),
+          ),
         ),
-        title: const Text('AI & Privacy Settings'),
-        backgroundColor: AppColors.adaptiveBackground(context),
-        elevation: 0,
-      ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 880),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.xxl),
-            children: [
-              // ===================================================================
-              // 1. MASTER AI STATUS
-              // ===================================================================
-              Card(
-                color: AppColors.adaptiveSurface(context),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  side: BorderSide(color: AppColors.adaptiveBorder(context)),
-                ),
-                child: SwitchListTile(
+        body: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 880),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.xxl),
+              children: [
+                // ===================================================================
+                // 1. MASTER AI STATUS
+                // ===================================================================
+                AppCard.standard(
+                  padding: EdgeInsets.zero,
+                  child: SwitchListTile(
                   secondary: CircleAvatar(
                     backgroundColor: _isAiEnabled
                         ? AppColors.primary.withValues(alpha: 0.12)
@@ -452,6 +456,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
           ),
         ),
       ),
+      ),
     );
   }
 
@@ -472,12 +477,9 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
 
   /// Interactive step-by-step API Key Acquisition Guide Card.
   Widget _buildApiKeyGuideCard(BuildContext context) {
-    return Card(
-      color: AppColors.adaptiveSurface(context),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: AppColors.primaryLight.withValues(alpha: 0.3)),
-      ),
+    return AppCard.standard(
+      padding: EdgeInsets.zero,
+      borderRadius: BorderRadius.circular(16),
       child: Theme(
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
         child: ExpansionTile(
@@ -1384,25 +1386,19 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
               style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.adaptiveTextSecondary(context)),
             ),
             const SizedBox(height: 8),
-            SegmentedButton<String>(
-              segments: const [
-                ButtonSegment<String>(
-                  value: 'lite',
-                  label: Text('Lite (300 tok)', style: TextStyle(fontSize: 11.5)),
-                ),
-                ButtonSegment<String>(
-                  value: 'standard',
-                  label: Text('Standard (600 tok)', style: TextStyle(fontSize: 11.5)),
-                ),
-                ButtonSegment<String>(
-                  value: 'deep',
-                  label: Text('Deep (1200 tok)', style: TextStyle(fontSize: 11.5)),
-                ),
-              ],
-              selected: {_tokenBudget},
-              onSelectionChanged: (set) {
-                if (set.isNotEmpty) _saveTokenBudget(set.first);
-              },
+            SizedBox(
+              width: double.infinity,
+              child: AppSegmentedControl.fromLabels<String>(
+                groupValue: _tokenBudget,
+                labels: const {
+                  'lite': 'Lite (300)',
+                  'standard': 'Std (600)',
+                  'deep': 'Deep (1200)',
+                },
+                onValueChanged: (val) {
+                  if (val != null) _saveTokenBudget(val);
+                },
+              ),
             ),
           ],
         ),

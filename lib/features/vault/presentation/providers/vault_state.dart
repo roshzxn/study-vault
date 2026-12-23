@@ -1,4 +1,5 @@
 import '../../domain/models/models.dart';
+import '../../domain/models/vault_preferences.dart';
 
 /// Immutable state for the main academic Vault experience.
 class VaultState {
@@ -11,6 +12,7 @@ class VaultState {
   final MaterialFilter filter;
   final MaterialSortOption sortOption;
   final bool isGridView;
+  final VaultViewLayout viewLayout;
   final bool isBulkSelectionMode;
   final Set<String> selectedMaterialIds;
   final String searchQuery;
@@ -27,6 +29,7 @@ class VaultState {
     this.filter = const MaterialFilter(),
     this.sortOption = MaterialSortOption.recentlyUpdated,
     this.isGridView = true,
+    this.viewLayout = VaultViewLayout.grid,
     this.isBulkSelectionMode = false,
     this.selectedMaterialIds = const {},
     this.searchQuery = '',
@@ -49,6 +52,7 @@ class VaultState {
     MaterialFilter? filter,
     MaterialSortOption? sortOption,
     bool? isGridView,
+    VaultViewLayout? viewLayout,
     bool? isBulkSelectionMode,
     Set<String>? selectedMaterialIds,
     String? searchQuery,
@@ -66,6 +70,7 @@ class VaultState {
       filter: filter ?? this.filter,
       sortOption: sortOption ?? this.sortOption,
       isGridView: isGridView ?? this.isGridView,
+      viewLayout: viewLayout ?? this.viewLayout,
       isBulkSelectionMode: isBulkSelectionMode ?? this.isBulkSelectionMode,
       selectedMaterialIds: selectedMaterialIds ?? this.selectedMaterialIds,
       searchQuery: searchQuery ?? this.searchQuery,

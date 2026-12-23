@@ -148,6 +148,65 @@ class AppColors {
   static Color adaptiveTextMuted(BuildContext context) =>
       isDark(context) ? textMuted : lightTextMuted;
 
+  // --- Liquid Glass (iOS 26-inspired) Token Family ---
+  // Existing solid tokens above (including AppColors.surface == 0xFF161922) are
+  // preserved untouched for backward compatibility & design_system_test invariants.
+
+  // Ambient Mesh Stops (Dark)
+  static const Color ambientDarkBase = Color(0xFF090B12);
+  static const Color ambientDarkIndigo = Color(0x385B5BD6);
+  static const Color ambientDarkSky = Color(0x260A84FF);
+  static const Color ambientDarkViolet = Color(0x248B5CF6);
+  static const Color ambientDarkEmerald = Color(0x1410B981);
+
+  // Ambient Mesh Stops (Light)
+  static const Color ambientLightBase = Color(0xFFEEF2FA);
+  static const Color ambientLightPeriwinkle = Color(0x2E818CF8);
+  static const Color ambientLightSky = Color(0x2660A5FA);
+  static const Color ambientLightLavender = Color(0x29C4B5FD);
+  static const Color ambientLightMint = Color(0x1434D399);
+
+  // Glass Surface Fills (Dark — smoked obsidian glass)
+  static const Color glassDarkSubtle = Color(0x09FFFFFF);
+  static const Color glassDarkRegular = Color(0x0EFFFFFF);
+  static const Color glassDarkElevated = Color(0x1CFFFFFF);
+  static const Color glassDarkChrome = Color(0xB4121622);
+  static const Color glassDarkLens = Color(0x22FFFFFF);
+
+  // Glass Surface Fills (Light)
+  static const Color glassLightSubtle = Color(0x8FFFFFFF);
+  static const Color glassLightRegular = Color(0xB8FFFFFF);
+  static const Color glassLightElevated = Color(0xD9FFFFFF);
+  static const Color glassLightChrome = Color(0xB8F8FAFF);
+  static const Color glassLightLens = Color(0xE8FFFFFF);
+
+  // Specular Diagonal Rim Hairlines
+  static const Color glassRimTopDark = Color(0x47FFFFFF);
+  static const Color glassRimBottomDark = Color(0x0EFFFFFF);
+  static const Color glassRimTopLight = Color(0xD4FFFFFF);
+  static const Color glassRimBottomLight = Color(0x386E7B9C);
+
+  static Color adaptiveGlassSubtle(BuildContext context) =>
+      isDark(context) ? glassDarkSubtle : glassLightSubtle;
+
+  static Color adaptiveGlassRegular(BuildContext context) =>
+      isDark(context) ? glassDarkRegular : glassLightRegular;
+
+  static Color adaptiveGlassElevated(BuildContext context) =>
+      isDark(context) ? glassDarkElevated : glassLightElevated;
+
+  static Color adaptiveGlassChrome(BuildContext context) =>
+      isDark(context) ? glassDarkChrome : glassLightChrome;
+
+  static Color adaptiveGlassLens(BuildContext context) =>
+      isDark(context) ? glassDarkLens : glassLightLens;
+
+  static Color adaptiveGlassRimTop(BuildContext context) =>
+      isDark(context) ? glassRimTopDark : glassRimTopLight;
+
+  static Color adaptiveGlassRimBottom(BuildContext context) =>
+      isDark(context) ? glassRimBottomDark : glassRimBottomLight;
+
   /// Apple HIG subject accent palette for timetables, tasks, notes, and attendance cards.
   static const List<Color> subjectPalette = [
     Color(0xFF0A84FF), // Blue

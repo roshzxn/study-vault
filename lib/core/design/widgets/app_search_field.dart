@@ -92,27 +92,27 @@ class _AppSearchFieldState extends State<AppSearchField> {
                 )
               : null,
           filled: true,
-          fillColor: AppColors.adaptiveSurface(context),
+          fillColor: AppColors.adaptiveGlassRegular(context),
           contentPadding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.md,
             vertical: 12,
           ),
           border: OutlineInputBorder(
-            borderRadius: AppRadius.field,
+            borderRadius: BorderRadius.circular(999),
             borderSide: BorderSide(
-              color: AppColors.adaptiveBorder(context),
-              width: AppBorders.subtleWidth,
+              color: AppColors.adaptiveGlassRimTop(context).withValues(alpha: 0.55),
+              width: 0.85,
             ),
           ),
           enabledBorder: OutlineInputBorder(
-            borderRadius: AppRadius.field,
+            borderRadius: BorderRadius.circular(999),
             borderSide: BorderSide(
-              color: AppColors.adaptiveBorder(context),
-              width: AppBorders.subtleWidth,
+              color: AppColors.adaptiveGlassRimTop(context).withValues(alpha: 0.55),
+              width: 0.85,
             ),
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: AppRadius.field,
+            borderRadius: BorderRadius.circular(999),
             borderSide: AppBorders.focus,
           ),
         ),

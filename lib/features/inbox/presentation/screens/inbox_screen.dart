@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:study_vault/core/design/tokens/tokens.dart';
-import 'package:study_vault/core/design/widgets/app_empty_state.dart';
 import 'package:study_vault/features/import/presentation/widgets/import_source_dialog.dart';
 import 'package:study_vault/features/import/presentation/widgets/organize_sheet.dart';
 import 'package:study_vault/features/vault/domain/models/models.dart';
 import 'package:study_vault/features/vault/presentation/widgets/rename_dialog.dart';
 import '../providers/inbox_provider.dart';
+import 'package:study_vault/core/design/design_system.dart';
 
 /// Screen presenting pending unorganized study materials awaiting academic sorting.
 /// Implements Section 17-20: Needs Organization, Single & Bulk Organize, Open, Rename, Delete.
@@ -101,31 +100,15 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
   }
 
   void _handleDelete(MaterialItem item) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await AppModal.confirmCupertino(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.adaptiveSurface(ctx),
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-        title: Text('Delete Material?', style: AppTypography.title),
-        content: Text(
-          'Are you sure you want to permanently delete "${item.title}"?',
-          style: AppTypography.body.copyWith(color: AppColors.adaptiveTextSecondary(ctx)),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Cancel', style: AppTypography.button),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+      title: 'Delete Material?',
+      message: 'Are you sure you want to permanently delete "${item.title}"?',
+      confirmText: 'Delete',
+      isDestructive: true,
     );
 
-    if (confirmed == true && mounted) {
+    if (confirmed && mounted) {
       ref.read(inboxProvider.notifier).deleteItem(item.id);
     }
   }
@@ -135,31 +118,15 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
     final count = state.selectedCount;
     if (count == 0) return;
 
-    final confirmed = await showDialog<bool>(
+    final confirmed = await AppModal.confirmCupertino(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.adaptiveSurface(ctx),
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-        title: Text('Delete $count Materials?', style: AppTypography.title),
-        content: Text(
-          'Are you sure you want to delete $count selected items from your inbox?',
-          style: AppTypography.body.copyWith(color: AppColors.adaptiveTextSecondary(ctx)),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Cancel', style: AppTypography.button),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete All'),
-          ),
-        ],
-      ),
+      title: 'Delete $count Materials?',
+      message: 'Are you sure you want to delete $count selected items from your inbox?',
+      confirmText: 'Delete All',
+      isDestructive: true,
     );
 
-    if (confirmed == true && mounted) {
+    if (confirmed && mounted) {
       ref.read(inboxProvider.notifier).bulkDelete();
     }
   }
@@ -170,37 +137,29 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
     final notifier = ref.read(inboxProvider.notifier);
 
     return Scaffold(
-      backgroundColor: AppColors.adaptiveBackground(context),
-      appBar: AppBar(
-        backgroundColor: AppColors.adaptiveSurface(context),
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.adaptiveTextPrimary(context)),
-          onPressed: () {
-            if (state.isBulkMode) {
-              notifier.clearSelection();
-            } else if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/home');
-            }
-          },
+      backgroundColor: Colors.transparent,
+      appBar: AppTopBar(
+        title: state.isBulkMode ? '${state.selectedCount} selected' : 'Inbox',
+        leading: Center(
+          child: Padding(
+            padding: const EdgeInsets.only(left: 10),
+            child: AppGlassIconButton(
+              icon: AppIcons.back,
+              size: 36,
+              iconSize: 18,
+              tooltip: 'Back',
+              onPressed: () {
+                if (state.isBulkMode) {
+                  notifier.clearSelection();
+                } else if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/home');
+                }
+              },
+            ),
+          ),
         ),
-        title: state.isBulkMode
-            ? Text(
-                '${state.selectedCount} selected',
-                style: AppTypography.subtitle.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.adaptiveTextPrimary(context),
-                ),
-              )
-            : Text(
-                'Inbox',
-                style: AppTypography.subtitle.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.adaptiveTextPrimary(context),
-                ),
-              ),
         actions: [
           if (state.hasItems && !state.isBulkMode)
             IconButton(
@@ -252,7 +211,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                             left: AppSpacing.md,
                             right: AppSpacing.md,
                             top: AppSpacing.sm,
-                            bottom: state.isBulkMode ? 170 : 110,
+                            bottom: AppDimensions.bottomNavClearance(context) + (state.isBulkMode ? 72 : 0),
                           ),
                           children: [
                             // Section header
@@ -358,10 +317,10 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
           child: Row(
             children: [
               if (isBulkMode) ...[
-                Checkbox(
+                AppGlassCheckCircle(
                   value: isSelected,
                   activeColor: AppColors.primaryLight,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                  semanticLabel: item.title,
                   onChanged: (_) => onSelect(),
                 ),
                 const SizedBox(width: AppSpacing.xs),
@@ -389,7 +348,10 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 3),
-                    Row(
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(
                           item.type.label,
@@ -398,17 +360,16 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        Text(' • ', style: TextStyle(color: AppColors.adaptiveTextMuted(context))),
+                        Text('•', style: TextStyle(color: AppColors.adaptiveTextMuted(context))),
                         Text(
                           item.relativeUpdatedTime == 'Just now'
                               ? 'Received today'
                               : 'Received ${item.relativeUpdatedTime}',
                           style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextSecondary(context)),
                         ),
-                        if (item.source != null) ...[
-                          Text(' • ', style: TextStyle(color: AppColors.adaptiveTextMuted(context))),
+                        if (item.source != null)
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                             decoration: BoxDecoration(
                               color: AppColors.adaptiveBackground(context),
                               borderRadius: BorderRadius.circular(4),
@@ -422,13 +383,13 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                               ),
                             ),
                           ),
-                        ],
                       ],
                     ),
                   ],
                 ),
               ),
               if (!isBulkMode) ...[
+                const SizedBox(width: AppSpacing.sm),
                 ElevatedButton(
                   onPressed: () => _handleOrganizeSingle(item),
                   style: ElevatedButton.styleFrom(

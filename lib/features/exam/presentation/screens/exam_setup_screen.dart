@@ -116,8 +116,9 @@ class _ExamSetupScreenState extends ConsumerState<ExamSetupScreen> {
     final textPrimary = AppColors.adaptiveTextPrimary(context);
     final textSecondary = AppColors.adaptiveTextSecondary(context);
 
-    return Scaffold(
-      backgroundColor: AppColors.adaptiveBackground(context),
+    return AppGlassBackdrop(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: const AppTopBar(title: 'Schedule Exam'),
       body: Center(
         child: ConstrainedBox(
@@ -287,6 +288,7 @@ class _ExamSetupScreenState extends ConsumerState<ExamSetupScreen> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

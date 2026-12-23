@@ -58,37 +58,46 @@ class _PlannerHubScreenState extends ConsumerState<PlannerHubScreen> {
     final unreadReminders = ref.watch(unreadReminderCountProvider);
 
     return Scaffold(
-      backgroundColor: AppColors.adaptiveBackground(context),
-      body: SafeArea(
-        bottom: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: AppDimensions.contentMaxWidth),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
+      backgroundColor: Colors.transparent,
+      body: Stack(
+        children: [
+          SafeArea(
+            bottom: false,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: AppDimensions.contentMaxWidth),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
                 AppLargeHeader(
                   title: 'Planner',
-                  subtitle: 'Schedule, roadmap, exams, focus & attendance',
+                  subtitle: 'Classes, exams, focus & attendance',
                   actions: [
-                    IconButton(
+                    AppGlassIconButton(
+                      icon: Icons.notifications_none_rounded,
                       tooltip: 'Reminders',
+                      badgeCount: unreadReminders,
                       onPressed: () => context.push('/reminders'),
-                      icon: Badge(
-                        isLabelVisible: unreadReminders > 0,
-                        label: Text('$unreadReminders'),
-                        child: const Icon(Icons.notifications_none_rounded),
-                      ),
                     ),
+                    const SizedBox(width: 8),
                     Tooltip(
                       message: 'Profile & Study Spaces',
                       child: InkWell(
-                        borderRadius: BorderRadius.circular(18),
+                        borderRadius: BorderRadius.circular(20),
                         onTap: () => context.push('/profile'),
-                        child: const CircleAvatar(
-                          radius: 17,
-                          backgroundColor: AppColors.primary,
-                          child: Icon(Icons.person_rounded, size: 19, color: Colors.white),
+                        child: Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: AppColors.primaryGradient,
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.42),
+                              width: 1.0,
+                            ),
+                            boxShadow: AppElevation.subtle,
+                          ),
+                          child: const Icon(Icons.person_rounded, size: 19, color: Colors.white),
                         ),
                       ),
                     ),
@@ -96,23 +105,17 @@ class _PlannerHubScreenState extends ConsumerState<PlannerHubScreen> {
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: SegmentedButton<int>(
-                      showSelectedIcon: false,
-                      segments: List.generate(
-                        _tabs.length,
-                        (i) => ButtonSegment<int>(
-                          value: i,
-                          icon: Icon(_tabs[i].icon, size: 16),
-                          label: Text(_tabs[i].label),
-                        ),
+                  child: AppSegmentedControl.scrollable<int>(
+                    groupValue: _tabIndex,
+                    items: List.generate(
+                      _tabs.length,
+                      (i) => (
+                        value: i,
+                        label: _tabs[i].label,
+                        icon: _tabs[i].icon,
                       ),
-                      selected: {_tabIndex},
-                      onSelectionChanged: (sel) {
-                        if (sel.isNotEmpty) setState(() => _tabIndex = sel.first);
-                      },
                     ),
+                    onValueChanged: (idx) => setState(() => _tabIndex = idx),
                   ),
                 ),
                 Expanded(
@@ -128,6 +131,9 @@ class _PlannerHubScreenState extends ConsumerState<PlannerHubScreen> {
             ),
           ),
         ),
+      ),
+          const AppStatusBarScrim(),
+        ],
       ),
     );
   }

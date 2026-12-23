@@ -73,22 +73,9 @@ class _CreateGroupDialogState extends ConsumerState<CreateGroupDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      backgroundColor: AppColors.adaptiveSurface(context),
-      shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-      title: Row(
-        children: [
-          const Icon(Icons.group_add_outlined, color: AppColors.primaryLight, size: 22),
-          const SizedBox(width: AppSpacing.sm),
-          Text(
-            'Create Study Group',
-            style: AppTypography.title.copyWith(
-              fontSize: 18,
-              color: AppColors.adaptiveTextPrimary(context),
-            ),
-          ),
-        ],
-      ),
+    return AppModal(
+      title: 'Create Study Group',
+      icon: Icons.group_add_outlined,
       content: SizedBox(
         width: 420,
         child: Column(

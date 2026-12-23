@@ -2,8 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/design/tokens/app_colors.dart';
+import '../../../../core/design/tokens/app_icons.dart';
 import '../../../../core/design/tokens/app_typography.dart';
 import '../../../../core/design/tokens/app_spacing.dart';
+import '../../../../core/design/widgets/app_glass_backdrop.dart';
+import '../../../../core/design/widgets/app_glass_icon_button.dart';
+import '../../../../core/design/widgets/app_modal.dart';
+import '../../../../core/design/widgets/app_top_bar.dart';
 import '../providers/classroom_providers.dart';
 import '../../domain/models/models.dart';
 
@@ -19,26 +24,27 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
   Widget build(BuildContext context) {
     final classroomsAsync = ref.watch(classroomListProvider);
 
-    return Scaffold(
-      backgroundColor: AppColors.adaptiveBackground(context),
-      appBar: AppBar(
-        backgroundColor: AppColors.adaptiveSurface(context),
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.adaptiveTextPrimary(context)),
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/home');
-            }
-          },
-        ),
-        title: Text(
-          'Classrooms',
-          style: AppTypography.titleMedium.copyWith(
-            color: AppColors.adaptiveTextPrimary(context),
-            fontWeight: FontWeight.bold,
+    return AppGlassBackdrop(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppTopBar(
+        title: 'Classrooms',
+        leading: Center(
+          child: Padding(
+            padding: const EdgeInsets.only(left: 10),
+            child: AppGlassIconButton(
+              icon: AppIcons.back,
+              size: 36,
+              iconSize: 18,
+              tooltip: 'Back',
+              onPressed: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/home');
+                }
+              },
+            ),
           ),
         ),
         actions: [
@@ -96,6 +102,7 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
             ),
           );
         },
+      ),
       ),
     );
   }
@@ -309,93 +316,77 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
 
   void _showJoinClassDialog(BuildContext context) {
     final codeCtrl = TextEditingController();
-    showDialog(
+    AppModal.show<void>(
       context: context,
-      builder: (dialogCtx) => AlertDialog(
-        backgroundColor: AppColors.adaptiveSurface(dialogCtx),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: AppColors.adaptiveBorder(dialogCtx)),
-        ),
-        title: Text(
-          'Join Classroom',
-          style: AppTypography.titleMedium.copyWith(color: AppColors.adaptiveTextPrimary(dialogCtx)),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Ask your teacher for the 6-character class code, then enter it below:',
-              style: AppTypography.bodySmall.copyWith(color: AppColors.adaptiveTextMuted(dialogCtx)),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: codeCtrl,
-              autofocus: true,
-              textCapitalization: TextCapitalization.characters,
-              style: AppTypography.bodyLarge.copyWith(
-                color: AppColors.adaptiveTextPrimary(dialogCtx),
-                letterSpacing: 2,
-                fontWeight: FontWeight.bold,
-              ),
-              decoration: InputDecoration(
-                hintText: 'e.g. SV-DIST',
-                hintStyle: TextStyle(color: AppColors.adaptiveTextMuted(dialogCtx).withValues(alpha: 0.5)),
-                filled: true,
-                fillColor: AppColors.adaptiveSurfaceElevated(dialogCtx),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: BorderSide(color: AppColors.adaptiveBorder(dialogCtx)),
-                ),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogCtx),
-            child: Text('Cancel', style: TextStyle(color: AppColors.adaptiveTextMuted(dialogCtx))),
+      title: 'Join Classroom',
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Ask your teacher for the 6-character class code, then enter it below:',
+            style: AppTypography.bodySmall.copyWith(color: AppColors.adaptiveTextMuted(context)),
           ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
-            onPressed: () async {
-              final code = codeCtrl.text.trim();
-              if (code.isEmpty) return;
-
-              final messenger = ScaffoldMessenger.of(context);
-              final router = GoRouter.of(context);
-              final userProfile = ref.read(currentUserProfileProvider);
-              Navigator.pop(dialogCtx);
-              final joined = await ref.read(classroomListProvider.notifier).joinClassroomWithCode(
-                    code: code,
-                    studentId: userProfile.id,
-                    studentName: userProfile.name,
-                  );
-
-              if (!mounted) return;
-
-              if (joined != null) {
-                messenger.showSnackBar(
-                  SnackBar(
-                    content: Text('Successfully enrolled in "${joined.name}"!'),
-                    backgroundColor: Colors.green,
-                  ),
-                );
-                router.push('/classroom/${joined.id}');
-              } else {
-                messenger.showSnackBar(
-                  const SnackBar(
-                    content: Text('Class code not found. Please verify with instructor.'),
-                    backgroundColor: Colors.redAccent,
-                  ),
-                );
-              }
-            },
-            child: const Text('Join', style: TextStyle(color: Colors.white)),
+          const SizedBox(height: 16),
+          TextField(
+            controller: codeCtrl,
+            autofocus: true,
+            textCapitalization: TextCapitalization.characters,
+            style: AppTypography.bodyLarge.copyWith(
+              color: AppColors.adaptiveTextPrimary(context),
+              letterSpacing: 2,
+              fontWeight: FontWeight.bold,
+            ),
+            decoration: InputDecoration(
+              hintText: 'e.g. SV-DIST',
+              hintStyle: TextStyle(color: AppColors.adaptiveTextMuted(context).withValues(alpha: 0.5)),
+            ),
           ),
         ],
       ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text('Cancel', style: TextStyle(color: AppColors.adaptiveTextMuted(context))),
+        ),
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
+          onPressed: () async {
+            final code = codeCtrl.text.trim();
+            if (code.isEmpty) return;
+
+            final messenger = ScaffoldMessenger.of(context);
+            final router = GoRouter.of(context);
+            final userProfile = ref.read(currentUserProfileProvider);
+            Navigator.pop(context);
+            final joined = await ref.read(classroomListProvider.notifier).joinClassroomWithCode(
+                  code: code,
+                  studentId: userProfile.id,
+                  studentName: userProfile.name,
+                );
+
+            if (!mounted) return;
+
+            if (joined != null) {
+              messenger.showSnackBar(
+                SnackBar(
+                  content: Text('Successfully enrolled in "${joined.name}"!'),
+                  backgroundColor: Colors.green,
+                ),
+              );
+              router.push('/classroom/${joined.id}');
+            } else {
+              messenger.showSnackBar(
+                const SnackBar(
+                  content: Text('Class code not found. Please verify with instructor.'),
+                  backgroundColor: Colors.redAccent,
+                ),
+              );
+            }
+          },
+          child: const Text('Join', style: TextStyle(color: Colors.white)),
+        ),
+      ],
     ).whenComplete(() {
       codeCtrl.dispose();
     });
@@ -407,101 +398,91 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
     final subjectCtrl = TextEditingController();
     final roomCtrl = TextEditingController();
 
-    showDialog(
+    AppModal.show<void>(
       context: context,
-      builder: (dialogCtx) => AlertDialog(
-        backgroundColor: AppColors.adaptiveSurface(dialogCtx),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: AppColors.adaptiveBorder(dialogCtx)),
+      title: 'Create Classroom',
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: nameCtrl,
+              autofocus: true,
+              style: TextStyle(color: AppColors.adaptiveTextPrimary(context)),
+              decoration: InputDecoration(
+                labelText: 'Class Name (required)',
+                labelStyle: TextStyle(color: AppColors.adaptiveTextSecondary(context)),
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: sectionCtrl,
+              style: TextStyle(color: AppColors.adaptiveTextPrimary(context)),
+              decoration: InputDecoration(
+                labelText: 'Section (e.g. Fall 2026)',
+                labelStyle: TextStyle(color: AppColors.adaptiveTextSecondary(context)),
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: subjectCtrl,
+              style: TextStyle(color: AppColors.adaptiveTextPrimary(context)),
+              decoration: InputDecoration(
+                labelText: 'Subject',
+                labelStyle: TextStyle(color: AppColors.adaptiveTextSecondary(context)),
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: roomCtrl,
+              style: TextStyle(color: AppColors.adaptiveTextPrimary(context)),
+              decoration: InputDecoration(
+                labelText: 'Room',
+                labelStyle: TextStyle(color: AppColors.adaptiveTextSecondary(context)),
+              ),
+            ),
+          ],
         ),
-        title: Text(
-          'Create Classroom',
-          style: AppTypography.titleMedium.copyWith(color: AppColors.adaptiveTextPrimary(dialogCtx)),
-        ),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: nameCtrl,
-                autofocus: true,
-                style: TextStyle(color: AppColors.adaptiveTextPrimary(dialogCtx)),
-                decoration: InputDecoration(
-                  labelText: 'Class Name (required)',
-                  labelStyle: TextStyle(color: AppColors.adaptiveTextSecondary(dialogCtx)),
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: sectionCtrl,
-                style: TextStyle(color: AppColors.adaptiveTextPrimary(dialogCtx)),
-                decoration: InputDecoration(
-                  labelText: 'Section (e.g. Fall 2026)',
-                  labelStyle: TextStyle(color: AppColors.adaptiveTextSecondary(dialogCtx)),
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: subjectCtrl,
-                style: TextStyle(color: AppColors.adaptiveTextPrimary(dialogCtx)),
-                decoration: InputDecoration(
-                  labelText: 'Subject',
-                  labelStyle: TextStyle(color: AppColors.adaptiveTextSecondary(dialogCtx)),
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: roomCtrl,
-                style: TextStyle(color: AppColors.adaptiveTextPrimary(dialogCtx)),
-                decoration: InputDecoration(
-                  labelText: 'Room',
-                  labelStyle: TextStyle(color: AppColors.adaptiveTextSecondary(dialogCtx)),
-                ),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogCtx),
-            child: Text('Cancel', style: TextStyle(color: AppColors.adaptiveTextMuted(dialogCtx))),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
-            onPressed: () async {
-              final name = nameCtrl.text.trim();
-              if (name.isEmpty) return;
-
-              final messenger = ScaffoldMessenger.of(context);
-              final router = GoRouter.of(context);
-              final userProfile = ref.read(currentUserProfileProvider);
-              Navigator.pop(dialogCtx);
-              final created = await ref.read(classroomListProvider.notifier).createClassroom(
-                    name: name,
-                    section: sectionCtrl.text.trim().isEmpty ? null : sectionCtrl.text.trim(),
-                    subject: subjectCtrl.text.trim().isEmpty ? null : subjectCtrl.text.trim(),
-                    room: roomCtrl.text.trim().isEmpty ? null : roomCtrl.text.trim(),
-                    creatorId: userProfile.id,
-                    creatorName: userProfile.name,
-                  );
-
-              if (!mounted) return;
-
-              if (created != null) {
-                messenger.showSnackBar(
-                  SnackBar(
-                    content: Text('Created class "${created.name}" (Code: ${created.code})'),
-                    backgroundColor: Colors.green,
-                  ),
-                );
-                router.push('/classroom/${created.id}');
-              }
-            },
-            child: const Text('Create', style: TextStyle(color: Colors.white)),
-          ),
-        ],
       ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text('Cancel', style: TextStyle(color: AppColors.adaptiveTextMuted(context))),
+        ),
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
+          onPressed: () async {
+            final name = nameCtrl.text.trim();
+            if (name.isEmpty) return;
+
+            final messenger = ScaffoldMessenger.of(context);
+            final router = GoRouter.of(context);
+            final userProfile = ref.read(currentUserProfileProvider);
+            Navigator.pop(context);
+            final created = await ref.read(classroomListProvider.notifier).createClassroom(
+                  name: name,
+                  section: sectionCtrl.text.trim().isEmpty ? null : sectionCtrl.text.trim(),
+                  subject: subjectCtrl.text.trim().isEmpty ? null : subjectCtrl.text.trim(),
+                  room: roomCtrl.text.trim().isEmpty ? null : roomCtrl.text.trim(),
+                  creatorId: userProfile.id,
+                  creatorName: userProfile.name,
+                );
+
+            if (!mounted) return;
+
+            if (created != null) {
+              messenger.showSnackBar(
+                SnackBar(
+                  content: Text('Created class "${created.name}" (Code: ${created.code})'),
+                  backgroundColor: Colors.green,
+                ),
+              );
+              router.push('/classroom/${created.id}');
+            }
+          },
+          child: const Text('Create', style: TextStyle(color: Colors.white)),
+        ),
+      ],
     ).whenComplete(() {
       nameCtrl.dispose();
       sectionCtrl.dispose();

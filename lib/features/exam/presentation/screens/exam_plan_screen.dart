@@ -176,22 +176,27 @@ class _ExamPlanScreenState extends ConsumerState<ExamPlanScreen> {
     final textSecondary = AppColors.adaptiveTextSecondary(context);
 
     if (_isLoading) {
-      return const Scaffold(
-        appBar: AppTopBar(title: 'Exam Prep Plan'),
-        body: AppLoadingState(message: 'Loading study roadmap...'),
+      return const AppGlassBackdrop(
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          appBar: AppTopBar(title: 'Exam Prep Plan'),
+          body: AppLoadingState(message: 'Loading study roadmap...'),
+        ),
       );
     }
 
     if (_exam == null || _plan == null) {
-      return Scaffold(
-        backgroundColor: AppColors.adaptiveBackground(context),
-        appBar: const AppTopBar(title: 'Exam Prep Plan'),
-        body: AppEmptyState(
-          icon: Icons.event_note_rounded,
-          title: 'No exam selected yet',
-          description: 'Schedule an exam to track countdowns and your daily revision milestones.',
-          actionText: 'Schedule Exam',
-          onAction: () => context.pushReplacement('/exam/setup'),
+      return AppGlassBackdrop(
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          appBar: const AppTopBar(title: 'Exam Prep Plan'),
+          body: AppEmptyState(
+            icon: Icons.event_note_rounded,
+            title: 'No exam selected yet',
+            description: 'Schedule an exam to track countdowns and your daily revision milestones.',
+            actionText: 'Schedule Exam',
+            onAction: () => context.pushReplacement('/exam/setup'),
+          ),
         ),
       );
     }
@@ -204,8 +209,9 @@ class _ExamPlanScreenState extends ConsumerState<ExamPlanScreen> {
     final pct = (progress * 100).round();
     final daysLeft = exam.daysRemaining;
 
-    return Scaffold(
-      backgroundColor: AppColors.adaptiveBackground(context),
+    return AppGlassBackdrop(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppTopBar(
         title: exam.subject,
         actions: [
@@ -420,6 +426,7 @@ class _ExamPlanScreenState extends ConsumerState<ExamPlanScreen> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

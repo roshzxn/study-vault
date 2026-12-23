@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:study_vault/core/design/tokens/tokens.dart';
 import 'package:study_vault/features/progress/presentation/providers/progress_provider.dart';
+import 'package:study_vault/core/design/design_system.dart';
 
 class StudyTopicScreen extends ConsumerWidget {
   final String topic;
@@ -21,22 +21,31 @@ class StudyTopicScreen extends ConsumerWidget {
     final int scorePercent = (progressValue * 100).toInt();
     final bool hasStarted = matchingStat != null && matchingStat.attempts > 0;
 
-    return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded),
-          tooltip: 'Back',
-          onPressed: () {
-            if (Navigator.of(context).canPop()) {
-              Navigator.of(context).pop();
-            } else if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/home');
-            }
-          },
+    return AppGlassBackdrop(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppTopBar(
+        title: topic,
+        leading: Center(
+          child: Padding(
+            padding: const EdgeInsets.only(left: 10),
+            child: AppGlassIconButton(
+              icon: AppIcons.back,
+              size: 36,
+              iconSize: 18,
+              tooltip: 'Back',
+              onPressed: () {
+                if (Navigator.of(context).canPop()) {
+                  Navigator.of(context).pop();
+                } else if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/home');
+                }
+              },
+            ),
+          ),
         ),
-        title: Text(topic),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.xxl),
@@ -148,6 +157,7 @@ class StudyTopicScreen extends ConsumerWidget {
             const SizedBox(height: 20),
           ],
         ),
+      ),
       ),
     );
   }

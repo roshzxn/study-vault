@@ -29,3 +29,8 @@ export 'prompt_suggestion_card.dart';
 export 'code_block_builder.dart';
 export 'app_large_header.dart';
 export 'app_status_pill.dart';
+export 'app_glass_backdrop.dart';
+export 'app_glass_surface.dart';
+export 'app_glass_icon_button.dart';
+export 'app_glass_check_circle.dart';
+export 'app_status_bar_scrim.dart';

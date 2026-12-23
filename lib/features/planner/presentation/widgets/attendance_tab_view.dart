@@ -21,10 +21,19 @@ class AttendanceTabView extends ConsumerWidget {
 
     final totalAttended = summaries.fold<int>(0, (s, e) => s + e.attendedClasses);
     final totalHeld = summaries.fold<int>(0, (s, e) => s + e.totalClasses);
-    final overallPct = totalHeld == 0 ? 100.0 : (totalAttended / totalHeld) * 100.0;
+    final hasAnyHeld = totalHeld > 0;
+    final overallPct = hasAnyHeld ? (totalAttended / totalHeld) * 100.0 : 0.0;
+    final ringColor = !hasAnyHeld
+        ? AppColors.adaptiveTextMuted(context)
+        : (overallPct >= 75 ? AppColors.success : AppColors.destructive);
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        8,
+        16,
+        AppDimensions.bottomNavClearance(context),
+      ),
       children: [
         AppCard.standard(
           padding: const EdgeInsets.all(16),
@@ -37,16 +46,17 @@ class AttendanceTabView extends ConsumerWidget {
                   fit: StackFit.expand,
                   children: [
                     CircularProgressIndicator(
-                      value: (overallPct / 100.0).clamp(0.0, 1.0),
+                      value: hasAnyHeld ? (overallPct / 100.0).clamp(0.0, 1.0) : 0.0,
                       strokeWidth: 7,
-                      color: overallPct >= 75 ? AppColors.success : AppColors.destructive,
+                      strokeCap: StrokeCap.round,
+                      color: ringColor,
                       backgroundColor: AppColors.adaptiveSurfaceSecondary(context),
                     ),
                     Center(
                       child: Text(
-                        '${overallPct.toStringAsFixed(0)}%',
+                        hasAnyHeld ? '${overallPct.toStringAsFixed(0)}%' : '—',
                         style: AppTypography.body.copyWith(
-                          color: textPrimary,
+                          color: hasAnyHeld ? textPrimary : textSecondary,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -65,7 +75,9 @@ class AttendanceTabView extends ConsumerWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '$totalAttended / $totalHeld held classes attended across ${summaries.length} subject(s)',
+                      hasAnyHeld
+                          ? '$totalAttended / $totalHeld held classes attended across ${summaries.length} subject(s)'
+                          : 'No classes logged yet across ${summaries.length} subject(s)',
                       style: AppTypography.caption.copyWith(color: textSecondary),
                     ),
                   ],
@@ -90,8 +102,10 @@ class AttendanceTabView extends ConsumerWidget {
               hex: summary.colorHex,
               name: summary.subjectName,
             );
-            final statusColor =
-                summary.isBelowTarget ? AppColors.destructive : AppColors.success;
+            final hasClasses = summary.totalClasses > 0;
+            final statusColor = !hasClasses
+                ? AppColors.adaptiveTextMuted(context)
+                : (summary.isBelowTarget ? AppColors.destructive : AppColors.success);
 
             return Padding(
               padding: const EdgeInsets.only(bottom: 10),
@@ -120,18 +134,27 @@ class AttendanceTabView extends ConsumerWidget {
                             ),
                           ),
                         ),
+                        const SizedBox(width: 8),
                         AppStatusPill(
-                          label: '${summary.percentage.toStringAsFixed(1)}%',
+                          label: hasClasses
+                              ? '${summary.percentage.toStringAsFixed(1)}%'
+                              : '—',
                           color: statusColor,
                         ),
                       ],
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Attended: ${summary.attendedClasses} • Missed: ${summary.missedClasses} • Cancelled: ${summary.cancelledClasses} • Goal: ${summary.targetPercent}%',
+                      [
+                        'Attended ${summary.attendedClasses}',
+                        'Missed ${summary.missedClasses}',
+                        if (summary.cancelledClasses > 0)
+                          'Cancelled ${summary.cancelledClasses}',
+                        'Goal ${summary.targetPercent}%',
+                      ].join(' • '),
                       style: AppTypography.caption.copyWith(color: textSecondary),
                     ),
-                    if (summary.totalClasses > 0) ...[
+                    if (hasClasses) ...[
                       const SizedBox(height: 4),
                       Text(
                         summary.isBelowTarget
@@ -144,32 +167,74 @@ class AttendanceTabView extends ConsumerWidget {
                       ),
                     ],
                     const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
+                    Row(
                       children: [
-                        FilledButton.tonalIcon(
-                          onPressed: () => ref.read(attendanceProvider.notifier).mark(
-                                subjectId: summary.subjectId,
-                                status: AttendanceStatus.present,
+                        Expanded(
+                          child: FilledButton.tonalIcon(
+                            style: FilledButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 8,
                               ),
-                          icon: const Icon(Icons.check_rounded, size: 17),
-                          label: const Text('Present'),
+                            ),
+                            onPressed: () =>
+                                ref.read(attendanceProvider.notifier).mark(
+                                      subjectId: summary.subjectId,
+                                      status: AttendanceStatus.present,
+                                    ),
+                            icon: const Icon(Icons.check_rounded, size: 16),
+                            label: const Text(
+                              'Present',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
                         ),
-                        OutlinedButton.icon(
-                          onPressed: () => ref.read(attendanceProvider.notifier).mark(
-                                subjectId: summary.subjectId,
-                                status: AttendanceStatus.absent,
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 8,
                               ),
-                          icon: const Icon(Icons.close_rounded, size: 17),
-                          label: const Text('Missed'),
+                            ),
+                            onPressed: () =>
+                                ref.read(attendanceProvider.notifier).mark(
+                                      subjectId: summary.subjectId,
+                                      status: AttendanceStatus.absent,
+                                    ),
+                            icon: const Icon(Icons.close_rounded, size: 16),
+                            label: const Text(
+                              'Missed',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
                         ),
-                        OutlinedButton(
-                          onPressed: () => ref.read(attendanceProvider.notifier).mark(
-                                subjectId: summary.subjectId,
-                                status: AttendanceStatus.cancelled,
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 8,
                               ),
-                          child: const Text('Cancelled'),
+                            ),
+                            onPressed: () =>
+                                ref.read(attendanceProvider.notifier).mark(
+                                      subjectId: summary.subjectId,
+                                      status: AttendanceStatus.cancelled,
+                                    ),
+                            child: const Text(
+                              'Cancelled',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
                         ),
                       ],
                     ),

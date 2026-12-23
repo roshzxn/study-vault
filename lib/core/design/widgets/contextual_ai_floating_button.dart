@@ -1,22 +1,31 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:study_vault/core/design/theme/glass_quality_provider.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
 
-/// Custom FAB location ensuring buttons float safely above the bottom navigation bar.
+/// Custom FAB location ensuring buttons float safely above the bottom safe area
+/// (and floating Liquid Glass capsule when mounted on a primary mobile tab).
 class FloatingAboveNavLocation extends FloatingActionButtonLocation {
   final double bottomClearance;
-  const FloatingAboveNavLocation({this.bottomClearance = 16.0});
+  final bool hasBottomNav;
+  const FloatingAboveNavLocation({
+    this.bottomClearance = 16.0,
+    this.hasBottomNav = false,
+  });
 
   @override
   Offset getOffset(ScaffoldPrelayoutGeometry scaffoldGeometry) {
     final double fabX = scaffoldGeometry.scaffoldSize.width -
         scaffoldGeometry.floatingActionButtonSize.width -
         18.0;
-    final bool hasMobileBottomNav =
+    final bool hasMobileBottomNav = hasBottomNav &&
         AppBreakpoints.isMobileWidth(scaffoldGeometry.scaffoldSize.width);
     final double navClearance = hasMobileBottomNav
-        ? AppDimensions.bottomNavHeight + scaffoldGeometry.minInsets.bottom
+        ? AppDimensions.bottomNavHeight +
+            AppDimensions.bottomNavFloatingMarginBottom +
+            scaffoldGeometry.minInsets.bottom
         : scaffoldGeometry.minInsets.bottom;
     final double bottomEdge = scaffoldGeometry.contentBottom <
             scaffoldGeometry.scaffoldSize.height
@@ -120,33 +129,28 @@ class ContextualAiFloatingButton extends StatelessWidget {
         (materialId != null && materialId!.trim().isNotEmpty) ||
         (folderName != null && folderName!.trim().isNotEmpty);
 
-    final buttonWidget = Container(
+    final isDark = AppColors.isDark(context);
+    final quality = GlassQualityScope.of(context);
+    final sigma = quality == GlassQuality.solid
+        ? 0.0
+        : (quality == GlassQuality.frosted ? 10.0 : 20.0);
+
+    final orbInner = Container(
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            Color(0xFF8B5CF6), // Royal Purple
-            Color(0xFF6366F1), // Electric Indigo
-          ],
+          colors: quality == GlassQuality.solid
+              ? const [Color(0xFF7B5CF6), Color(0xFF5B5BD6)]
+              : [
+                  const Color(0xD88B5CF6),
+                  const Color(0xD86366F1),
+                ],
         ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF8B5CF6).withValues(alpha: 0.40),
-            blurRadius: 16,
-            spreadRadius: 1,
-            offset: const Offset(0, 4),
-          ),
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.25),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.35),
-          width: 1.2,
+          color: Colors.white.withValues(alpha: isDark ? 0.44 : 0.68),
+          width: 1.0,
         ),
       ),
       child: Material(
@@ -161,6 +165,29 @@ class ContextualAiFloatingButton extends StatelessWidget {
             clipBehavior: Clip.none,
             alignment: Alignment.center,
             children: [
+              // Subtle top specular inner sheen
+              Positioned(
+                top: 3,
+                left: 8,
+                right: 8,
+                height: 22,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(30),
+                      bottom: Radius.circular(10),
+                    ),
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.white.withValues(alpha: 0.34),
+                        Colors.white.withValues(alpha: 0.0),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
               const SizedBox(
                 width: 56,
                 height: 56,
@@ -168,7 +195,7 @@ class ContextualAiFloatingButton extends StatelessWidget {
                   child: Icon(
                     Icons.auto_awesome_rounded,
                     color: Colors.white,
-                    size: 26,
+                    size: 25,
                   ),
                 ),
               ),
@@ -189,6 +216,21 @@ class ContextualAiFloatingButton extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+
+    final buttonWidget = DecoratedBox(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        boxShadow: AppElevation.glassOrb(const Color(0xFF7B5CF6), isDark),
+      ),
+      child: ClipOval(
+        child: sigma > 0
+            ? BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+                child: orbInner,
+              )
+            : orbInner,
       ),
     );
 

@@ -67,7 +67,7 @@ class AiInsightsCard extends ConsumerWidget {
                     visualDensity: VisualDensity.compact,
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   ),
-                  onPressed: () => context.go('/ai'),
+                  onPressed: () => context.push('/ai'),
                   icon: const Icon(Icons.smart_toy_outlined, size: 17),
                   label: const Text('Ask AI Tutor'),
                 ),

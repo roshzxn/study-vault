@@ -5,9 +5,9 @@ import 'package:study_vault/core/design/tokens/tokens.dart';
 import 'package:study_vault/core/design/widgets/widgets.dart';
 import 'package:study_vault/features/academic/presentation/providers/academic_workspace_provider.dart';
 import 'package:study_vault/features/planner/presentation/providers/planner_providers.dart';
-import 'package:uuid/uuid.dart';
 import '../../domain/models/academic_task.dart';
 import '../providers/tasks_provider.dart';
+import '../widgets/task_editor_sheet.dart';
 
 enum _TaskFilterTab { today, upcoming, assignments, all, completed }
 
@@ -42,234 +42,12 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
     }
   }
 
-  Future<void> _showTaskEditor({AcademicTask? existing}) async {
-    final subjects = ref.read(academicWorkspaceProvider).subjects;
-    final titleCtrl = TextEditingController(text: existing?.title ?? '');
-    final descCtrl = TextEditingController(text: existing?.description ?? '');
-    final checklistCtrl = TextEditingController();
-    var taskType = existing?.taskType ?? AcademicTaskType.task;
-    var priority = existing?.priority ?? AcademicTaskPriority.medium;
-    var dueDate = existing?.dueDate ?? DateTime.now().add(const Duration(days: 1));
-    var hasDueDate = existing == null || existing.dueDate != null;
-    var remindBefore = existing?.reminderAt != null;
-    var estimatedMins = existing?.estimatedMinutes ?? 30;
-    String? subjectId = existing?.subjectId ?? _subjectFilterId;
-    final checklist = List<TaskChecklistItem>.from(existing?.checklist ?? const []);
-
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheetState) => Padding(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            16,
-            20,
-            MediaQuery.viewInsetsOf(ctx).bottom + 20,
-          ),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  existing == null ? 'New Task or Assignment' : 'Edit Task',
-                  style: AppTypography.title.copyWith(fontSize: 18),
-                ),
-                const SizedBox(height: 12),
-                AppTextField(
-                  label: 'Title *',
-                  hint: 'e.g. Submit Operating Systems Lab 3',
-                  controller: titleCtrl,
-                ),
-                const SizedBox(height: 10),
-                AppTextField(
-                  label: 'Notes / Instructions',
-                  hint: 'Optional details or chapter pages',
-                  controller: descCtrl,
-                  maxLines: 2,
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: AcademicTaskType.values.map((type) {
-                    return ChoiceChip(
-                      label: Text(type.label),
-                      selected: taskType == type,
-                      onSelected: (_) => setSheetState(() => taskType = type),
-                    );
-                  }).toList(),
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: AcademicTaskPriority.values.map((p) {
-                    return ChoiceChip(
-                      label: Text('${p.label} Priority'),
-                      selected: priority == p,
-                      onSelected: (_) => setSheetState(() => priority = p),
-                    );
-                  }).toList(),
-                ),
-                const SizedBox(height: 12),
-                if (subjects.isNotEmpty) ...[
-                  DropdownButtonFormField<String?>(
-                    initialValue: subjectId,
-                    isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'Subject'),
-                    items: [
-                      const DropdownMenuItem(value: null, child: Text('General')),
-                      ...subjects.map(
-                        (s) => DropdownMenuItem(value: s.id, child: Text(s.name)),
-                      ),
-                    ],
-                    onChanged: (v) => setSheetState(() => subjectId = v),
-                  ),
-                  const SizedBox(height: 10),
-                ],
-                Row(
-                  children: [
-                    Checkbox(
-                      value: hasDueDate,
-                      onChanged: (v) => setSheetState(() => hasDueDate = v ?? true),
-                    ),
-                    const Expanded(
-                      child: Text(
-                        'Due Date',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    if (hasDueDate)
-                      TextButton.icon(
-                        onPressed: () async {
-                          final picked = await showDatePicker(
-                            context: ctx,
-                            initialDate: dueDate,
-                            firstDate: DateTime(2024),
-                            lastDate: DateTime(2035),
-                          );
-                          if (picked != null) setSheetState(() => dueDate = picked);
-                        },
-                        icon: const Icon(Icons.calendar_today_rounded, size: 16),
-                        label: Text('${dueDate.day}/${dueDate.month}/${dueDate.year}'),
-                      ),
-                  ],
-                ),
-                Row(
-                  children: [
-                    Checkbox(
-                      value: remindBefore,
-                      onChanged: (v) => setSheetState(() => remindBefore = v ?? false),
-                    ),
-                    const Expanded(
-                      child: Text(
-                        'Notify before due',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    DropdownButton<int>(
-                      value: estimatedMins,
-                      items: const [15, 30, 45, 60, 90, 120]
-                          .map((m) => DropdownMenuItem(value: m, child: Text('~${m}m')))
-                          .toList(),
-                      onChanged: (v) {
-                        if (v != null) setSheetState(() => estimatedMins = v);
-                      },
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: AppTextField(
-                        label: 'Add sub-task checklist item',
-                        hint: 'Optional step',
-                        controller: checklistCtrl,
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.add_circle_rounded),
-                      onPressed: () {
-                        final text = checklistCtrl.text.trim();
-                        if (text.isEmpty) return;
-                        setSheetState(() {
-                          checklist.add(
-                            TaskChecklistItem(id: const Uuid().v4(), title: text),
-                          );
-                          checklistCtrl.clear();
-                        });
-                      },
-                    ),
-                  ],
-                ),
-                ...checklist.asMap().entries.map(
-                      (c) => ListTile(
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(c.value.title),
-                        trailing: IconButton(
-                          icon: const Icon(Icons.close, size: 17),
-                          onPressed: () =>
-                              setSheetState(() => checklist.removeAt(c.key)),
-                        ),
-                      ),
-                    ),
-                const SizedBox(height: 16),
-                AppButton.primary(
-                  text: existing == null ? 'Save Task' : 'Update Task',
-                  onPressed: () async {
-                    final title = titleCtrl.text.trim();
-                    if (title.isEmpty) return;
-                    final effectiveDue = hasDueDate ? dueDate : null;
-                    final reminderAt = (remindBefore && effectiveDue != null)
-                        ? effectiveDue.subtract(const Duration(hours: 6))
-                        : null;
-                    if (existing == null) {
-                      await ref.read(tasksProvider.notifier).addTask(
-                            title: title,
-                            description: descCtrl.text,
-                            subjectId: subjectId,
-                            taskType: taskType,
-                            priority: priority,
-                            dueDate: effectiveDue,
-                            reminderAt: reminderAt,
-                            checklist: checklist,
-                            estimatedMinutes: estimatedMins,
-                          );
-                    } else {
-                      await ref.read(tasksProvider.notifier).updateTask(
-                            existing.copyWith(
-                              title: title,
-                              description: descCtrl.text.trim(),
-                              subjectId: subjectId,
-                              taskType: taskType,
-                              priority: priority,
-                              dueDate: effectiveDue,
-                              clearDueDate: !hasDueDate,
-                              reminderAt: reminderAt,
-                              clearReminderAt: !remindBefore,
-                              checklist: checklist,
-                              estimatedMinutes: estimatedMins,
-                            ),
-                          );
-                    }
-                    if (ctx.mounted) Navigator.pop(ctx);
-                  },
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Future<void> _showTaskEditor({AcademicTask? existing}) =>
+      TaskEditorSheet.show(
+        context,
+        existing: existing,
+        initialSubjectId: _subjectFilterId,
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -298,42 +76,52 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
     }).toList();
 
     return Scaffold(
-      backgroundColor: AppColors.adaptiveBackground(context),
-      body: SafeArea(
-        bottom: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: AppDimensions.contentMaxWidth),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
+      backgroundColor: Colors.transparent,
+      body: Stack(
+        children: [
+          SafeArea(
+            bottom: false,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: AppDimensions.contentMaxWidth),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
                 AppLargeHeader(
                   title: 'Tasks',
                   subtitle: '${tasksState.pendingTasks.length} active • ${tasksState.completedTasks.length} completed',
                   actions: [
-                    IconButton(
+                    AppGlassIconButton(
+                      icon: Icons.add_rounded,
                       tooltip: 'New Task or Assignment',
                       onPressed: () => _showTaskEditor(),
-                      icon: const Icon(Icons.add_rounded),
                     ),
-                    IconButton(
+                    const SizedBox(width: 8),
+                    AppGlassIconButton(
+                      icon: Icons.notifications_none_rounded,
                       tooltip: 'Reminders',
+                      badgeCount: unreadReminders,
                       onPressed: () => context.push('/reminders'),
-                      icon: Badge(
-                        isLabelVisible: unreadReminders > 0,
-                        label: Text('$unreadReminders'),
-                        child: const Icon(Icons.notifications_none_rounded),
-                      ),
                     ),
+                    const SizedBox(width: 8),
                     Tooltip(
                       message: 'Profile & Study Spaces',
                       child: InkWell(
-                        borderRadius: BorderRadius.circular(18),
+                        borderRadius: BorderRadius.circular(20),
                         onTap: () => context.push('/profile'),
-                        child: const CircleAvatar(
-                          radius: 17,
-                          backgroundColor: AppColors.primary,
-                          child: Icon(Icons.person_rounded, size: 19, color: Colors.white),
+                        child: Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: AppColors.primaryGradient,
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.42),
+                              width: 1.0,
+                            ),
+                            boxShadow: AppElevation.subtle,
+                          ),
+                          child: const Icon(Icons.person_rounded, size: 19, color: Colors.white),
                         ),
                       ),
                     ),
@@ -341,22 +129,16 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                 ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: SegmentedButton<_TaskFilterTab>(
-                      showSelectedIcon: false,
-                      segments: const [
-                        ButtonSegment(value: _TaskFilterTab.today, label: Text('Today')),
-                        ButtonSegment(value: _TaskFilterTab.upcoming, label: Text('Upcoming')),
-                        ButtonSegment(value: _TaskFilterTab.assignments, label: Text('Assignments')),
-                        ButtonSegment(value: _TaskFilterTab.all, label: Text('All')),
-                        ButtonSegment(value: _TaskFilterTab.completed, label: Text('Done')),
-                      ],
-                      selected: {_tab},
-                      onSelectionChanged: (sel) {
-                        if (sel.isNotEmpty) setState(() => _tab = sel.first);
-                      },
-                    ),
+                  child: AppSegmentedControl.scrollable<_TaskFilterTab>(
+                    groupValue: _tab,
+                    items: const [
+                      (value: _TaskFilterTab.today, label: 'Today', icon: null),
+                      (value: _TaskFilterTab.upcoming, label: 'Upcoming', icon: null),
+                      (value: _TaskFilterTab.assignments, label: 'Assignments', icon: null),
+                      (value: _TaskFilterTab.all, label: 'All', icon: null),
+                      (value: _TaskFilterTab.completed, label: 'Done', icon: null),
+                    ],
+                    onValueChanged: (tab) => setState(() => _tab = tab),
                   ),
                 ),
                 if (subjects.isNotEmpty || AcademicTaskPriority.values.isNotEmpty) ...[
@@ -371,6 +153,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                           Padding(
                             padding: const EdgeInsets.only(right: 6),
                             child: ChoiceChip(
+                              shape: const StadiumBorder(),
                               label: const Text('All Subjects'),
                               selected: _subjectFilterId == null,
                               onSelected: (_) => setState(() => _subjectFilterId = null),
@@ -380,6 +163,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                             (s) => Padding(
                               padding: const EdgeInsets.only(right: 6),
                               child: ChoiceChip(
+                                shape: const StadiumBorder(),
                                 label: Text(s.name),
                                 selected: _subjectFilterId == s.id,
                                 onSelected: (_) => setState(() =>
@@ -392,6 +176,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                           (p) => Padding(
                             padding: const EdgeInsets.only(right: 6),
                             child: FilterChip(
+                              shape: const StadiumBorder(),
                               label: Text(p.label),
                               selected: _priorityFilter == p,
                               onSelected: (_) => setState(() =>
@@ -410,7 +195,12 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                       : RefreshIndicator(
                           onRefresh: () => ref.read(tasksProvider.notifier).loadTasks(),
                           child: ListView(
-                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
+                            padding: EdgeInsets.fromLTRB(
+                              16,
+                              4,
+                              16,
+                              AppDimensions.bottomNavClearance(context),
+                            ),
                             children: [
                               if (insights.workloadScore >= 70)
                                 Padding(
@@ -460,6 +250,9 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
           ),
         ),
       ),
+          const AppStatusBarScrim(),
+        ],
+      ),
     );
   }
 
@@ -488,65 +281,59 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                GestureDetector(
-                  onTap: () => ref.read(tasksProvider.notifier).toggleTask(task),
-                  child: Container(
-                    width: 24,
-                    height: 24,
-                    margin: const EdgeInsets.only(top: 2),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: task.isCompleted ? AppColors.success : Colors.transparent,
-                      border: Border.all(
-                        color: task.isCompleted ? AppColors.success : prioColor,
-                        width: 2,
-                      ),
-                    ),
-                    child: task.isCompleted
-                        ? const Icon(Icons.check, size: 15, color: Colors.white)
-                        : null,
-                  ),
+                AppGlassCheckCircle(
+                  value: task.isCompleted,
+                  activeColor: task.isCompleted ? AppColors.success : prioColor,
+                  semanticLabel: task.title,
+                  onChanged: (_) => ref.read(tasksProvider.notifier).toggleTask(task),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  child: Text(
+                    task.title,
+                    style: AppTypography.body.copyWith(
+                      color: textPrimary,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 15.5,
+                      height: 1.25,
+                      decoration:
+                          task.isCompleted ? TextDecoration.lineThrough : null,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
                     children: [
-                      Text(
-                        task.title,
-                        style: AppTypography.body.copyWith(
-                          color: textPrimary,
-                          fontWeight: FontWeight.w600,
-                          decoration:
-                              task.isCompleted ? TextDecoration.lineThrough : null,
+                      AppStatusPill(label: task.priority.label, color: prioColor),
+                      AppStatusPill(label: task.taskType.label, color: AppColors.primaryLight),
+                      if (subjectName != null)
+                        AppStatusPill(
+                          label: subjectName,
+                          color: AppColors.colorForSubject(name: subjectName),
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: [
-                          AppStatusPill(label: task.priority.label, color: prioColor),
-                          AppStatusPill(label: task.taskType.label, color: AppColors.primaryLight),
-                          if (subjectName != null)
-                            AppStatusPill(
-                              label: subjectName,
-                              color: AppColors.colorForSubject(name: subjectName),
-                            ),
-                          if (task.dueDate != null)
-                            AppStatusPill(
-                              label: task.isOverdue
-                                  ? 'Overdue (${task.dueDate!.day}/${task.dueDate!.month})'
-                                  : 'Due ${task.dueDate!.day}/${task.dueDate!.month}',
-                              color: task.isOverdue ? AppColors.destructive : AppColors.info,
-                            ),
-                        ],
-                      ),
+                      if (task.dueDate != null)
+                        AppStatusPill(
+                          label: task.isOverdue
+                              ? 'Overdue (${task.dueDate!.day}/${task.dueDate!.month})'
+                              : 'Due ${task.dueDate!.day}/${task.dueDate!.month}',
+                          color: task.isOverdue ? AppColors.destructive : AppColors.info,
+                        ),
                     ],
                   ),
                 ),
+                const SizedBox(width: 4),
                 IconButton(
                   tooltip: 'Focus Timer',
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+                  padding: EdgeInsets.zero,
                   icon: const Icon(Icons.play_circle_outline_rounded, size: 20),
                   onPressed: () => context.go(
                     '/planner?tab=3${task.subjectId != null ? '&subjectId=${task.subjectId}' : ''}',
@@ -554,6 +341,9 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                 ),
                 IconButton(
                   tooltip: 'Delete task',
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+                  padding: EdgeInsets.zero,
                   icon: const Icon(Icons.delete_outline_rounded, size: 19),
                   onPressed: () => ref.read(tasksProvider.notifier).deleteTask(task.id),
                 ),

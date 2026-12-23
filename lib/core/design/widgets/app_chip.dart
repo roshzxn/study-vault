@@ -18,29 +18,34 @@ class AppChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final backgroundColor =
-        isSelected ? AppColors.primarySubtle : AppColors.adaptiveSurface(context);
-    final borderColor = isSelected ? AppColors.primary : AppColors.adaptiveBorder(context);
-    final textColor =
-        isSelected ? AppColors.primaryLight : AppColors.adaptiveTextSecondary(context);
+    final isDark = AppColors.isDark(context);
+    final backgroundColor = isSelected
+        ? AppColors.primary.withValues(alpha: isDark ? 0.24 : 0.14)
+        : AppColors.adaptiveGlassRegular(context);
+    final borderColor = isSelected
+        ? AppColors.adaptivePrimary(context).withValues(alpha: 0.72)
+        : AppColors.adaptiveGlassRimTop(context).withValues(alpha: 0.55);
+    final textColor = isSelected
+        ? AppColors.adaptivePrimary(context)
+        : AppColors.adaptiveTextSecondary(context);
 
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: AppRadius.chip,
+        borderRadius: BorderRadius.circular(999),
         child: Container(
           padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.sm,
-            vertical: 6,
+            horizontal: 12,
+            vertical: 7,
           ),
           decoration: BoxDecoration(
             color: backgroundColor,
             border: Border.all(
               color: borderColor,
-              width: isSelected ? AppBorders.activeWidth : AppBorders.subtleWidth,
+              width: isSelected ? 1.1 : 0.75,
             ),
-            borderRadius: AppRadius.chip,
+            borderRadius: BorderRadius.circular(999),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,

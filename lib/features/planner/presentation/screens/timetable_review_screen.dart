@@ -8,6 +8,7 @@ import 'package:uuid/uuid.dart';
 import '../../data/services/timetable_import_service.dart';
 import '../../domain/models/timetable_entry.dart';
 import '../providers/planner_providers.dart';
+import '../providers/timetable_schedule_provider.dart';
 
 /// Mandatory review & editing screen before saving imported timetable drafts.
 class TimetableReviewScreen extends ConsumerStatefulWidget {
@@ -38,15 +39,20 @@ class _TimetableReviewScreenState extends ConsumerState<TimetableReviewScreen> {
   Future<void> _editDraft(int? index) async {
     final userId = ref.read(authControllerProvider).userId ?? 'guest';
     final subjects = ref.read(academicWorkspaceProvider).subjects;
+    final scheduleConfig = ref.read(timetableScheduleProvider);
     final existing = index != null ? _drafts[index] : null;
     final titleCtrl = TextEditingController(text: existing?.title ?? '');
     final teacherCtrl = TextEditingController(text: existing?.teacherName ?? '');
     final roomCtrl = TextEditingController(text: existing?.room ?? '');
     var entryType = existing?.entryType ?? TimetableEntryType.classSession;
-    var dayOfWeek = existing?.dayOfWeek ?? 1;
+    var dayOfWeek = existing?.dayOfWeek ?? scheduleConfig.effectiveTodaySlot();
     var startMins = existing?.startMinutes ?? 540;
     var endMins = existing?.endMinutes ?? 600;
     String? subjectId = existing?.subjectId;
+    final dayOptions = List<int>.generate(scheduleConfig.dayCount, (i) => i + 1);
+    if (!dayOptions.contains(dayOfWeek)) {
+      dayOptions.add(dayOfWeek);
+    }
 
     final updated = await showDialog<TimetableEntry>(
       context: context,
@@ -71,8 +77,8 @@ class _TimetableReviewScreenState extends ConsumerState<TimetableReviewScreen> {
               });
             }
 
-            return AlertDialog(
-              title: Text(existing == null ? 'Add Draft Slot' : 'Edit Draft Slot'),
+            return AppModal(
+              title: existing == null ? 'Add Draft Slot' : 'Edit Draft Slot',
               content: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -96,14 +102,24 @@ class _TimetableReviewScreenState extends ConsumerState<TimetableReviewScreen> {
                     const SizedBox(height: 10),
                     DropdownButtonFormField<int>(
                       initialValue: dayOfWeek,
-                      decoration: const InputDecoration(labelText: 'Day of Week'),
-                      items: List.generate(
-                        7,
-                        (i) => DropdownMenuItem(
-                          value: i + 1,
-                          child: Text(TimetableEntry.dayNameFull(i + 1)),
-                        ),
+                      decoration: InputDecoration(
+                        labelText: scheduleConfig.isDayOrder
+                            ? 'Cycle Day'
+                            : 'Day of Week',
                       ),
+                      items: dayOptions
+                          .map(
+                            (slot) => DropdownMenuItem(
+                              value: slot,
+                              child: Text(
+                                TimetableEntry.dayLabel(
+                                  slot,
+                                  config: scheduleConfig,
+                                ),
+                              ),
+                            ),
+                          )
+                          .toList(),
                       onChanged: (v) {
                         if (v != null) setModalState(() => dayOfWeek = v);
                       },
@@ -252,9 +268,11 @@ class _TimetableReviewScreenState extends ConsumerState<TimetableReviewScreen> {
     final textPrimary = AppColors.adaptiveTextPrimary(context);
     final textSecondary = AppColors.adaptiveTextSecondary(context);
     final repo = ref.read(timetableRepositoryProvider);
+    final scheduleConfig = ref.watch(timetableScheduleProvider);
 
-    return Scaffold(
-      backgroundColor: AppColors.adaptiveBackground(context),
+    return AppGlassBackdrop(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppTopBar(
         title: 'Review Extracted Timetable',
         actions: [
@@ -372,7 +390,7 @@ class _TimetableReviewScreenState extends ConsumerState<TimetableReviewScreen> {
                                         ),
                                       ),
                                       Text(
-                                        '${slot.dayShortName} • ${slot.timeRangeFormatted} • ${slot.entryType.label}',
+                                        '${TimetableEntry.dayLabel(slot.dayOfWeek, config: scheduleConfig, short: true)} • ${slot.timeRangeFormatted} • ${slot.entryType.label}',
                                         style: AppTypography.caption
                                             .copyWith(color: textSecondary),
                                       ),
@@ -436,10 +454,11 @@ class _TimetableReviewScreenState extends ConsumerState<TimetableReviewScreen> {
                     children: [
                       Row(
                         children: [
-                          Checkbox(
+                          AppGlassCheckCircle(
                             value: _replaceExisting,
-                            onChanged: (v) =>
-                                setState(() => _replaceExisting = v ?? false),
+                            activeColor: AppColors.primary,
+                            semanticLabel: 'Replace existing timetable with this import',
+                            onChanged: (v) => setState(() => _replaceExisting = v),
                           ),
                           Expanded(
                             child: Text(
@@ -462,6 +481,7 @@ class _TimetableReviewScreenState extends ConsumerState<TimetableReviewScreen> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

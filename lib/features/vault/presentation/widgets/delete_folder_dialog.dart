@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
+import 'package:study_vault/core/design/widgets/app_modal.dart';
 import '../../domain/models/models.dart';
 
 /// Result options for folder deletion.
@@ -38,30 +39,10 @@ class DeleteFolderDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasContents = folder.hasContents;
 
-    return AlertDialog(
-      backgroundColor: AppColors.adaptiveSurface(context),
-      shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-      title: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: AppColors.error.withValues(alpha: 0.12),
-              borderRadius: AppRadius.button,
-            ),
-            child: const Icon(Icons.warning_amber_rounded, color: AppColors.error, size: 20),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Text(
-              'Delete "${folder.name}"?',
-              style: AppTypography.title.copyWith(color: AppColors.adaptiveTextPrimary(context)),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
-      ),
+    return AppModal(
+      title: 'Delete "${folder.name}"?',
+      icon: Icons.warning_amber_rounded,
+      isDestructive: true,
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,

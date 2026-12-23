@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
+import 'package:study_vault/core/design/widgets/app_bottom_sheet.dart';
 import 'package:study_vault/features/academic/domain/models/models.dart';
 import '../../domain/models/models.dart';
 
@@ -25,16 +26,11 @@ class FilterBottomSheet extends StatefulWidget {
     required List<VaultLabel> availableLabels,
     required ValueChanged<MaterialFilter> onApply,
   }) {
-    return showModalBottomSheet(
+    return AppBottomSheet.show(
       context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      backgroundColor: AppColors.adaptiveSurface(context),
-      barrierColor: Colors.black.withValues(alpha: 0.48),
-      shape: const RoundedRectangleBorder(
-        borderRadius: AppRadius.bottomSheet,
-      ),
-      builder: (ctx) => FilterBottomSheet(
+      isScrollable: true,
+      padding: EdgeInsets.zero,
+      child: FilterBottomSheet(
         currentFilter: currentFilter,
         availableSubjects: availableSubjects,
         availableLabels: availableLabels,

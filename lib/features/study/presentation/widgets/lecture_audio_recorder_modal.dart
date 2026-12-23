@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:study_vault/core/ai/ai_models.dart';
 import 'package:study_vault/core/database/local_db_service.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
+import 'package:study_vault/core/design/widgets/app_bottom_sheet.dart';
 import 'package:study_vault/core/providers/ai_providers.dart';
 import 'package:study_vault/core/services/speech_service.dart';
 import 'package:study_vault/features/vault/presentation/providers/vault_provider.dart';
@@ -37,14 +38,11 @@ class LectureAudioRecorderModal extends ConsumerStatefulWidget {
     String? subjectId,
     String? subjectName,
   }) {
-    return showModalBottomSheet(
+    return AppBottomSheet.show(
       context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Colors.transparent,
-      barrierColor: Colors.black.withValues(alpha: 0.48),
-      builder: (_) => LectureAudioRecorderModal(
+      isScrollable: false,
+      padding: EdgeInsets.zero,
+      child: LectureAudioRecorderModal(
         subjectId: subjectId,
         subjectName: subjectName,
       ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
+import 'package:study_vault/core/design/widgets/app_bottom_sheet.dart';
 import 'package:study_vault/features/ai/presentation/providers/chat_provider.dart';
 import 'package:study_vault/features/vault/presentation/providers/vault_provider.dart';
 
@@ -11,13 +12,11 @@ class MaterialAttachmentDialog extends ConsumerStatefulWidget {
   const MaterialAttachmentDialog({super.key});
 
   static Future<void> show(BuildContext context) {
-    return showModalBottomSheet(
+    return AppBottomSheet.show(
       context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      barrierColor: Colors.black.withValues(alpha: 0.48),
-      builder: (context) => const MaterialAttachmentDialog(),
+      isScrollable: false,
+      padding: EdgeInsets.zero,
+      child: const MaterialAttachmentDialog(),
     );
   }
 

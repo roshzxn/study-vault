@@ -1,14 +1,17 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../theme/glass_quality_provider.dart';
 import '../tokens/tokens.dart';
+import 'app_glass_icon_button.dart';
 
-/// Translucent academic top bar adhering to iOS HIG and Study Vault design tokens.
-/// Features subtle frosted glass backdrop filter, iOS back chevron, and hairline border.
+/// Translucent Liquid Glass top bar adhering to iOS 26 aesthetics.
+/// Honors [GlassQualityScope] (`liquid` / `frosted` / `solid`).
 class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
   final String? title;
   final Widget? titleWidget;
   final Widget? leading;
+  final double? leadingWidth;
   final List<Widget>? actions;
   final PreferredSizeWidget? bottom;
   final bool showBottomBorder;
@@ -20,6 +23,7 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
     this.title,
     this.titleWidget,
     this.leading,
+    this.leadingWidth,
     this.actions,
     this.bottom,
     this.showBottomBorder = true,
@@ -38,6 +42,7 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
     final effectiveCenterTitle = centerTitle ?? canPop;
     final textPrimary = AppColors.adaptiveTextPrimary(context);
     final isDark = AppColors.isDark(context);
+    final quality = GlassQualityScope.of(context);
 
     final barContent = AppBar(
       backgroundColor: Colors.transparent,
@@ -46,20 +51,23 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
       centerTitle: effectiveCenterTitle,
       leading: leading ??
           (canPop
-              ? IconButton(
-                  icon: Icon(
-                    AppIcons.back,
-                    size: 20,
-                    color: textPrimary,
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 10),
+                    child: AppGlassIconButton(
+                      icon: AppIcons.back,
+                      size: 36,
+                      iconSize: 18,
+                      tooltip: 'Back',
+                      onPressed: () {
+                        HapticFeedback.lightImpact();
+                        Navigator.of(context).maybePop();
+                      },
+                    ),
                   ),
-                  tooltip: 'Back',
-                  splashRadius: 20,
-                  onPressed: () {
-                    HapticFeedback.lightImpact();
-                    Navigator.of(context).maybePop();
-                  },
                 )
               : null),
+      leadingWidth: leadingWidth ?? (leading != null ? null : (canPop ? 56 : null)),
       title: titleWidget ??
           (title != null
               ? Text(
@@ -85,13 +93,15 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
     final border = showBottomBorder
         ? Border(
             bottom: BorderSide(
-              color: AppColors.adaptiveSeparator(context).withValues(alpha: isDark ? 0.7 : 0.65),
-              width: 0.5,
+              color: isDark
+                  ? Colors.white.withValues(alpha: 0.08)
+                  : AppColors.lightBorder.withValues(alpha: 0.72),
+              width: 0.6,
             ),
           )
         : null;
 
-    if (!enableBlur) {
+    if (!enableBlur || quality == GlassQuality.solid) {
       return Container(
         decoration: BoxDecoration(
           color: AppColors.adaptiveBackground(context),
@@ -101,13 +111,14 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
       );
     }
 
+    final sigma = quality == GlassQuality.frosted ? 14.0 : 28.0;
+
     return ClipRect(
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 25, sigmaY: 25),
+        filter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
         child: Container(
           decoration: BoxDecoration(
-            color: (isDark ? const Color(0xFF1C1C1E) : const Color(0xFFF9F9F9))
-                .withValues(alpha: 0.82),
+            color: AppColors.adaptiveGlassChrome(context),
             border: border,
           ),
           child: barContent,

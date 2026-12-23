@@ -1,5 +1,7 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:study_vault/core/design/theme/glass_quality_provider.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
 import 'package:study_vault/features/ai/data/repositories/ai_conversation_repository.dart';
 import 'package:study_vault/features/ai/presentation/providers/chat_provider.dart';
@@ -60,11 +62,14 @@ class _ChatHistoryDrawerState extends ConsumerState<ChatHistoryDrawer> {
       }
     }
 
-    return Drawer(
-      backgroundColor: AppColors.adaptiveSurface(context),
-      child: SafeArea(
-        child: Column(
-          children: [
+    final quality = GlassQualityScope.of(context);
+    final isDark = AppColors.isDark(context);
+    final sigma = quality == GlassQuality.solid
+        ? 0.0
+        : (quality == GlassQuality.frosted ? 14.0 : 28.0);
+    final drawerContent = SafeArea(
+      child: Column(
+        children: [
             // Header
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -212,7 +217,37 @@ class _ChatHistoryDrawerState extends ConsumerState<ChatHistoryDrawer> {
             ),
           ],
         ),
+      );
+
+    final inner = DecoratedBox(
+      decoration: BoxDecoration(
+        color: quality == GlassQuality.solid
+            ? AppColors.adaptiveSurface(context)
+            : (isDark ? const Color(0xCC121622) : const Color(0xE0F8FAFF)),
+        border: Border(
+          right: BorderSide(
+            color: quality == GlassQuality.solid
+                ? AppColors.adaptiveBorder(context)
+                : AppColors.adaptiveGlassRimTop(context),
+            width: 0.85,
+          ),
+        ),
       ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: drawerContent,
+      ),
+    );
+
+    return Drawer(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      child: sigma > 0
+          ? BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+              child: inner,
+            )
+          : inner,
     );
   }
 

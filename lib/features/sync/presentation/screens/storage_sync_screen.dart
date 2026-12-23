@@ -4,14 +4,11 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:study_vault/core/database/local_db_service.dart';
 import 'package:study_vault/core/services/storage_manager_service.dart';
-import 'package:study_vault/core/design/tokens/app_colors.dart';
-import 'package:study_vault/core/design/tokens/app_spacing.dart';
-import 'package:study_vault/core/design/tokens/app_typography.dart';
-import 'package:study_vault/core/design/widgets/app_button.dart';
 import 'package:study_vault/features/auth/presentation/providers/auth_provider.dart';
 import 'package:study_vault/features/sync/domain/models/sync_state.dart';
 import 'package:study_vault/features/sync/presentation/providers/sync_provider.dart';
 import 'package:study_vault/features/sync/presentation/widgets/offline_banner.dart';
+import 'package:study_vault/core/design/design_system.dart';
 
 /// Storage & Synchronization Settings Screen.
 /// Displays local SQLite storage metrics, Supabase cloud sync status,
@@ -79,47 +76,16 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
   }
 
   Future<void> _showClearCacheDialog(String userId) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await AppModal.confirmCupertino(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.adaptiveSurface(ctx),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Row(
-          children: [
-            const Icon(Icons.warning_amber_rounded, color: AppColors.destructive, size: 24),
-            const SizedBox(width: AppSpacing.xs),
-            Text(
-              'Clear Local Cache?',
-              style: AppTypography.title.copyWith(color: AppColors.adaptiveTextPrimary(ctx)),
-            ),
-          ],
-        ),
-        content: Text(
-          'This will remove locally cached file copies to free up device space.\n\nYour materials and cloud files remain completely safe in your Supabase account and will download automatically when accessed.',
-          style: AppTypography.bodySmall.copyWith(color: AppColors.adaptiveTextSecondary(ctx), height: 1.4),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(
-              'Cancel',
-              style: AppTypography.button.copyWith(color: AppColors.adaptiveTextSecondary(ctx)),
-            ),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.destructive,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-            ),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Clear Cache'),
-          ),
-        ],
-      ),
+      title: 'Clear Local Cache?',
+      message:
+          'This will remove locally cached file copies to free up device space.\n\nYour materials and cloud files remain safe in your account and will download when accessed.',
+      confirmText: 'Clear Cache',
+      isDestructive: true,
     );
 
-    if (confirmed == true && mounted) {
+    if (confirmed && mounted) {
       setState(() => _isClearingCache = true);
       try {
         await LocalDbService.instance.clearLocalCache(userId);
@@ -157,17 +123,13 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
 
     if (!mounted) return;
 
-    showModalBottomSheet(
+    AppBottomSheet.show<void>(
       context: context,
-      backgroundColor: AppColors.adaptiveSurface(context),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Column(
+      isScrollable: false,
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: Builder(
+        builder: (ctx) {
+          return Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -245,10 +207,9 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
                     },
                   ),
               ],
-            ),
-          ),
-        );
+            );
       },
+      ),
     );
   }
 
@@ -265,29 +226,31 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
     final failedCount = countsAsync.value?.failed ?? 0;
     final syncingCount = countsAsync.value?.syncing ?? 0;
 
-    return Scaffold(
-      backgroundColor: AppColors.adaptiveBackground(context),
-      appBar: AppBar(
-        backgroundColor: AppColors.adaptiveBackground(context),
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded),
-          tooltip: 'Back to Profile',
-          onPressed: () {
-            if (Navigator.of(context).canPop()) {
-              Navigator.of(context).pop();
-            } else if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/profile');
-            }
-          },
+    return AppGlassBackdrop(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppTopBar(
+        title: 'Storage & Sync',
+        leading: Center(
+          child: Padding(
+            padding: const EdgeInsets.only(left: 10),
+            child: AppGlassIconButton(
+              icon: AppIcons.back,
+              size: 36,
+              iconSize: 18,
+              tooltip: 'Back to Profile',
+              onPressed: () {
+                if (Navigator.of(context).canPop()) {
+                  Navigator.of(context).pop();
+                } else if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/profile');
+                }
+              },
+            ),
+          ),
         ),
-        title: Text(
-          'Storage & Sync',
-          style: AppTypography.title.copyWith(color: AppColors.adaptiveTextPrimary(context)),
-        ),
-        iconTheme: IconThemeData(color: AppColors.adaptiveTextPrimary(context)),
       ),
       body: Column(
         children: [
@@ -312,6 +275,7 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
             ),
           ),
         ],
+      ),
       ),
     );
   }

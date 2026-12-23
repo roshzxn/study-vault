@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
+import 'package:study_vault/core/design/widgets/app_card.dart';
 import 'package:study_vault/features/ai/presentation/providers/chat_provider.dart';
 
 /// Displays up to 3 recent AI study conversations on the Home dashboard
@@ -37,7 +38,7 @@ class RecentConversationsSection extends ConsumerWidget {
             TextButton(
               onPressed: () {
                 ref.read(chatProvider.notifier).startNewChat();
-                context.go('/ai');
+                context.push('/ai');
               },
               child: const Text('New Chat', style: TextStyle(fontSize: 13)),
             ),
@@ -45,14 +46,8 @@ class RecentConversationsSection extends ConsumerWidget {
         ),
         const SizedBox(height: AppSpacing.xs),
         if (conversations.isEmpty)
-          Container(
-            width: double.infinity,
+          AppCard.standard(
             padding: const EdgeInsets.all(AppSpacing.md),
-            decoration: BoxDecoration(
-              color: AppColors.adaptiveSurface(context),
-              borderRadius: AppRadius.card,
-              border: Border.all(color: AppColors.adaptiveBorder(context)),
-            ),
             child: Row(
               children: [
                 Icon(
@@ -70,7 +65,7 @@ class RecentConversationsSection extends ConsumerWidget {
                   ),
                 ),
                 TextButton(
-                  onPressed: () => context.go('/ai'),
+                  onPressed: () => context.push('/ai'),
                   child: const Text('Ask AI'),
                 ),
               ],
@@ -79,14 +74,11 @@ class RecentConversationsSection extends ConsumerWidget {
         else
           Column(
             children: conversations.map((conv) {
-              return Container(
-                margin: const EdgeInsets.only(bottom: 8),
-                decoration: BoxDecoration(
-                  color: AppColors.adaptiveSurface(context),
-                  borderRadius: AppRadius.card,
-                  border: Border.all(color: AppColors.adaptiveBorder(context)),
-                ),
-                child: ListTile(
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: AppCard.standard(
+                  padding: EdgeInsets.zero,
+                  child: ListTile(
                   dense: true,
                   leading: Container(
                     width: 34,
@@ -124,9 +116,10 @@ class RecentConversationsSection extends ConsumerWidget {
                   onTap: () async {
                     await ref.read(chatProvider.notifier).loadConversation(conv.id);
                     if (context.mounted) {
-                      context.go('/ai');
+                      context.push('/ai');
                     }
                   },
+                ),
                 ),
               );
             }).toList(),

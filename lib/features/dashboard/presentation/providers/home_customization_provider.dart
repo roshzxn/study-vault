@@ -53,6 +53,26 @@ class HomeCustomizationNotifier extends StateNotifier<HomeLayoutConfig> {
     await _save(state.copyWith(density: density));
   }
 
+  Future<void> setHeaderStyle(HomeHeaderStyle style) async {
+    await _save(state.copyWith(headerStyle: style));
+  }
+
+  Future<void> setShowGreeting(bool show) async {
+    await _save(state.copyWith(showGreeting: show));
+  }
+
+  Future<void> setShowSyncDot(bool show) async {
+    await _save(state.copyWith(showSyncDot: show));
+  }
+
+  Future<void> setShowWorkspacePill(bool show) async {
+    await _save(state.copyWith(showWorkspacePill: show));
+  }
+
+  Future<void> setAutoHideEmpty(bool autoHide) async {
+    await _save(state.copyWith(autoHideEmpty: autoHide));
+  }
+
   Future<void> toggleWidgetVisibility(HomeWidgetId widgetId) async {
     final hidden = Set<HomeWidgetId>.from(state.hiddenWidgets);
     if (hidden.contains(widgetId)) {
@@ -97,6 +117,19 @@ class HomeCustomizationNotifier extends StateNotifier<HomeLayoutConfig> {
     } else {
       list.add(actionId);
     }
+    await _save(state.copyWith(
+      preset: HomePreset.custom,
+      pinnedQuickActions: list,
+    ));
+  }
+
+  Future<void> reorderQuickActions(int oldIndex, int newIndex) async {
+    final list = List<QuickActionId>.from(state.pinnedQuickActions);
+    if (oldIndex < 0 || oldIndex >= list.length || newIndex < 0 || newIndex >= list.length) {
+      return;
+    }
+    final moved = list.removeAt(oldIndex);
+    list.insert(newIndex, moved);
     await _save(state.copyWith(
       preset: HomePreset.custom,
       pinnedQuickActions: list,

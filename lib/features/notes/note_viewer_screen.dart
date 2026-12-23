@@ -6,10 +6,10 @@ import 'package:go_router/go_router.dart';
 import '../../features/dashboard/presentation/providers/dashboard_provider.dart';
 import '../../features/vault/presentation/providers/vault_provider.dart';
 import 'presentation/providers/notes_provider.dart';
-import 'package:study_vault/core/design/tokens/app_colors.dart';
 import '../../core/services/text_to_speech_service.dart';
 import '../../core/providers/database_providers.dart';
 import '../ai/presentation/providers/chat_provider.dart';
+import 'package:study_vault/core/design/design_system.dart';
 
 class NoteViewerScreen extends ConsumerStatefulWidget {
   final String id;
@@ -39,22 +39,12 @@ class _NoteViewerScreenState extends ConsumerState<NoteViewerScreen> {
     final contentCtrl = TextEditingController(text: note['content'] ?? '');
     bool isSaving = false;
 
-    showModalBottomSheet(
+    AppBottomSheet.show<void>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.adaptiveSurface(context),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (sheetCtx) => StatefulBuilder(
-        builder: (ctx, setSheetState) => Padding(
-          padding: EdgeInsets.only(
-            top: 16,
-            left: 20,
-            right: 20,
-            bottom: MediaQuery.of(sheetCtx).viewInsets.bottom + 20,
-          ),
-          child: Column(
+      isScrollable: true,
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+      child: StatefulBuilder(
+        builder: (ctx, setSheetState) => Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -72,7 +62,7 @@ class _NoteViewerScreenState extends ConsumerState<NoteViewerScreen> {
                   Row(
                     children: [
                       TextButton(
-                        onPressed: () => Navigator.pop(sheetCtx),
+                        onPressed: () => Navigator.pop(ctx),
                         child: const Text('Cancel'),
                       ),
                       const SizedBox(width: 8),
@@ -96,8 +86,8 @@ class _NoteViewerScreenState extends ConsumerState<NoteViewerScreen> {
                                   ref.invalidate(vaultProvider);
                                   ref.invalidate(dashboardProvider);
 
-                                  if (sheetCtx.mounted) {
-                                    Navigator.pop(sheetCtx);
+                                  if (ctx.mounted) {
+                                    Navigator.pop(ctx);
                                   }
                                   if (context.mounted) {
                                     ScaffoldMessenger.of(context).showSnackBar(
@@ -111,7 +101,7 @@ class _NoteViewerScreenState extends ConsumerState<NoteViewerScreen> {
                                     );
                                   }
                                 } finally {
-                                  if (sheetCtx.mounted) {
+                                  if (ctx.mounted) {
                                     setSheetState(() => isSaving = false);
                                   }
                                 }
@@ -155,58 +145,46 @@ class _NoteViewerScreenState extends ConsumerState<NoteViewerScreen> {
             ],
           ),
         ),
-      ),
     ).whenComplete(() {
       titleCtrl.dispose();
       contentCtrl.dispose();
     });
   }
 
-  void _confirmDelete(BuildContext context, String title) {
-    showDialog(
+  Future<void> _confirmDelete(BuildContext context, String title) async {
+    final ok = await AppModal.confirmCupertino(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.adaptiveSurfaceElevated(ctx),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Delete Note?'),
-        content: Text('Are you sure you want to delete "$title"?'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
-            onPressed: () async {
-              Navigator.pop(ctx);
-              try {
-                await ref.read(noteRepositoryProvider).deleteNote(widget.id);
-                if (context.mounted) {
-                  ref.invalidate(allNotesProvider);
-                  ref.invalidate(vaultProvider);
-                  ref.invalidate(dashboardProvider);
-                  if (context.canPop()) {
-                    context.pop();
-                  } else {
-                    context.go('/home');
-                  }
-                }
-              } catch (e) {
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Something went wrong: $e'),
-                      action: SnackBarAction(
-                        label: 'Retry',
-                        onPressed: () => _confirmDelete(context, title),
-                      ),
-                    ),
-                  );
-                }
-              }
-            },
-            child: const Text('Delete', style: TextStyle(color: Colors.white)),
-          ),
-        ],
-      ),
+      title: 'Delete Note?',
+      message: 'Are you sure you want to delete "$title"?',
+      confirmText: 'Delete',
+      isDestructive: true,
     );
+    if (!ok) return;
+    try {
+      await ref.read(noteRepositoryProvider).deleteNote(widget.id);
+      if (context.mounted) {
+        ref.invalidate(allNotesProvider);
+        ref.invalidate(vaultProvider);
+        ref.invalidate(dashboardProvider);
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go('/home');
+        }
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Something went wrong: $e'),
+            action: SnackBarAction(
+              label: 'Retry',
+              onPressed: () => _confirmDelete(context, title),
+            ),
+          ),
+        );
+      }
+    }
   }
 
   @override
@@ -219,23 +197,31 @@ class _NoteViewerScreenState extends ConsumerState<NoteViewerScreen> {
   Widget build(BuildContext context) {
     final noteAsync = ref.watch(noteDetailsProvider(widget.id));
 
-    return Scaffold(
-      appBar: AppBar(
-        titleSpacing: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded),
-          tooltip: 'Back',
-          onPressed: () {
-            if (Navigator.of(context).canPop()) {
-              Navigator.of(context).pop();
-            } else if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/library');
-            }
-          },
+    return AppGlassBackdrop(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppTopBar(
+        title: 'Study Note',
+        leading: Center(
+          child: Padding(
+            padding: const EdgeInsets.only(left: 10),
+            child: AppGlassIconButton(
+              icon: AppIcons.back,
+              size: 36,
+              iconSize: 18,
+              tooltip: 'Back',
+              onPressed: () {
+                if (Navigator.of(context).canPop()) {
+                  Navigator.of(context).pop();
+                } else if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/library');
+                }
+              },
+            ),
+          ),
         ),
-        title: const Text("Study Note"),
         actions: [
           noteAsync.when(
             data: (note) => Row(
@@ -401,6 +387,7 @@ class _NoteViewerScreenState extends ConsumerState<NoteViewerScreen> {
             ],
           );
         },
+      ),
       ),
     );
   }

@@ -2,7 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_vault/core/design/widgets/add_material_sheet.dart';
+import 'package:study_vault/core/design/widgets/app_card.dart';
+import 'package:study_vault/core/design/widgets/app_glass_backdrop.dart';
+import 'package:study_vault/core/design/widgets/app_glass_icon_button.dart';
+import 'package:study_vault/core/design/widgets/app_top_bar.dart';
 import 'package:study_vault/core/design/widgets/contextual_ai_floating_button.dart';
+import 'package:study_vault/core/design/tokens/app_icons.dart';
 import 'package:study_vault/core/providers/database_providers.dart';
 import 'package:study_vault/core/design/tokens/app_colors.dart';
 import 'package:study_vault/features/auth/presentation/providers/auth_provider.dart';
@@ -45,22 +50,31 @@ class _FolderDetailsScreenState extends ConsumerState<FolderDetailsScreen> {
     final folderNameAsync = ref.watch(folderDetailsNameProvider(widget.id));
     final contentAsync = ref.watch(folderContentProvider(widget.id));
 
-    return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded),
-          tooltip: 'Back',
-          onPressed: () {
-            if (Navigator.of(context).canPop()) {
-              Navigator.of(context).pop();
-            } else if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/library');
-            }
-          },
+    return AppGlassBackdrop(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppTopBar(
+        leading: Center(
+          child: Padding(
+            padding: const EdgeInsets.only(left: 10),
+            child: AppGlassIconButton(
+              icon: AppIcons.back,
+              size: 36,
+              iconSize: 18,
+              tooltip: 'Back',
+              onPressed: () {
+                if (Navigator.of(context).canPop()) {
+                  Navigator.of(context).pop();
+                } else if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/library');
+                }
+              },
+            ),
+          ),
         ),
-        title: folderNameAsync.when(
+        titleWidget: folderNameAsync.when(
           data: (name) => Text(name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
           loading: () => const Text("Folder Contents"),
           error: (e, _) => const Text("Folder Contents"),
@@ -178,6 +192,7 @@ class _FolderDetailsScreenState extends ConsumerState<FolderDetailsScreen> {
           ),
         ],
       ),
+      ),
     );
   }
 
@@ -201,8 +216,9 @@ class _FolderDetailsScreenState extends ConsumerState<FolderDetailsScreen> {
   }
 
   Widget _buildNoteTile(BuildContext context, Map<String, dynamic> note) {
-    return Card(
+    return AppCard.standard(
       margin: const EdgeInsets.only(bottom: 10),
+      padding: EdgeInsets.zero,
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         leading: const CircleAvatar(
@@ -223,8 +239,9 @@ class _FolderDetailsScreenState extends ConsumerState<FolderDetailsScreen> {
   }
 
   Widget _buildFileTile(BuildContext context, Map<String, dynamic> file) {
-    return Card(
+    return AppCard.standard(
       margin: const EdgeInsets.only(bottom: 10),
+      padding: EdgeInsets.zero,
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         leading: const CircleAvatar(

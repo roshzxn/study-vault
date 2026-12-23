@@ -71,22 +71,9 @@ class _InviteGroupMemberDialogState extends ConsumerState<InviteGroupMemberDialo
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      backgroundColor: AppColors.adaptiveSurface(context),
-      shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-      title: Row(
-        children: [
-          const Icon(Icons.person_add_alt_1_outlined, color: AppColors.primaryLight, size: 22),
-          const SizedBox(width: AppSpacing.sm),
-          Text(
-            'Invite to Group',
-            style: AppTypography.title.copyWith(
-              fontSize: 18,
-              color: AppColors.adaptiveTextPrimary(context),
-            ),
-          ),
-        ],
-      ),
+    return AppModal(
+      title: 'Invite to Group',
+      icon: Icons.person_add_alt_1_outlined,
       content: SizedBox(
         width: 400,
         child: Column(

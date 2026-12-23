@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
+import 'package:study_vault/core/design/widgets/app_bottom_sheet.dart';
 import 'package:study_vault/features/academic/domain/models/models.dart';
 import 'package:study_vault/features/academic/presentation/providers/academic_workspace_provider.dart';
 import 'package:study_vault/features/auth/presentation/providers/auth_provider.dart';
@@ -39,16 +40,11 @@ class OrganizeSheet extends ConsumerStatefulWidget {
     String? initialSubjectId,
     String? initialFolderId,
   }) {
-    return showModalBottomSheet<OrganizeResult>(
+    return AppBottomSheet.show<OrganizeResult>(
       context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      backgroundColor: AppColors.adaptiveSurface(context),
-      barrierColor: Colors.black.withValues(alpha: 0.48),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (_) => OrganizeSheet(
+      isScrollable: true,
+      padding: EdgeInsets.zero,
+      child: OrganizeSheet(
         title: title,
         initialSubjectId: initialSubjectId,
         initialFolderId: initialFolderId,

@@ -3,13 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/providers/database_providers.dart';
-import 'package:study_vault/core/design/tokens/app_colors.dart';
 import '../../features/dashboard/presentation/providers/dashboard_provider.dart';
 import '../../features/vault/presentation/providers/vault_provider.dart';
 import '../../features/vault/presentation/providers/subject_vault_provider.dart';
 import '../../features/academic/presentation/providers/academic_workspace_provider.dart';
 import '../folders/presentation/providers/folders_provider.dart';
 import 'presentation/providers/notes_provider.dart';
+import 'package:study_vault/core/design/design_system.dart';
 
 class CreateNoteScreen extends ConsumerStatefulWidget {
   final String? initialFolderId;
@@ -147,24 +147,31 @@ class _CreateNoteScreenState extends ConsumerState<CreateNoteScreen> with Single
         ? 0
         : _contentController.text.trim().split(RegExp(r'\s+')).length;
 
-    return Scaffold(
-      backgroundColor: AppColors.adaptiveBackground(context),
-      appBar: AppBar(
-        backgroundColor: AppColors.adaptiveSurface(context),
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new_rounded, color: textPrimary),
-          tooltip: 'Back',
-          onPressed: () {
-            if (Navigator.of(context).canPop()) {
-              Navigator.of(context).pop();
-            } else if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/library');
-            }
-          },
+    return AppGlassBackdrop(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppTopBar(
+        title: 'Create Note',
+        leading: Center(
+          child: Padding(
+            padding: const EdgeInsets.only(left: 10),
+            child: AppGlassIconButton(
+              icon: AppIcons.back,
+              size: 36,
+              iconSize: 18,
+              tooltip: 'Back',
+              onPressed: () {
+                if (Navigator.of(context).canPop()) {
+                  Navigator.of(context).pop();
+                } else if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/library');
+                }
+              },
+            ),
+          ),
         ),
-        title: Text("Create Note", style: TextStyle(color: textPrimary)),
         bottom: TabBar(
           controller: _tabController,
           indicatorColor: AppColors.primary,
@@ -353,6 +360,7 @@ class _CreateNoteScreenState extends ConsumerState<CreateNoteScreen> with Single
             ),
           ),
         ],
+      ),
       ),
     );
   }

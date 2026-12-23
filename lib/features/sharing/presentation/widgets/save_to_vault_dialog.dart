@@ -117,24 +117,9 @@ class _SaveToVaultDialogState extends ConsumerState<SaveToVaultDialog> {
         ? '@${widget.share.ownerUsername!.replaceAll('@', '')}'
         : 'Scholar';
 
-    return AlertDialog(
-      backgroundColor: AppColors.adaptiveSurface(context),
-      shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-      title: Row(
-        children: [
-          const Icon(Icons.save_alt_rounded, color: AppColors.primaryLight, size: 22),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Text(
-              'Save to My Vault',
-              style: AppTypography.title.copyWith(
-                fontSize: 18,
-                color: AppColors.adaptiveTextPrimary(context),
-              ),
-            ),
-          ),
-        ],
-      ),
+    return AppModal(
+      title: 'Save to My Vault',
+      icon: Icons.save_alt_rounded,
       content: SizedBox(
         width: 460,
         child: SingleChildScrollView(

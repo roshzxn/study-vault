@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
+import 'package:study_vault/core/design/widgets/app_glass_surface.dart';
 import 'package:study_vault/features/ai/presentation/providers/chat_provider.dart';
 import 'package:study_vault/features/ai/presentation/widgets/material_attachment_dialog.dart';
 
@@ -30,18 +31,10 @@ class ChatComposer extends ConsumerWidget {
     final hasInput = controller.text.trim().isNotEmpty;
 
     final media = MediaQuery.of(context);
-    final isMobileBarVisible =
-        AppBreakpoints.isMobile(context) && media.viewInsets.bottom == 0;
-    final bottomBarBuffer = isMobileBarVisible ? 14.0 : 0.0;
+    final bottomPadding = media.viewInsets.bottom > 0 ? 6.0 : 8.0;
 
-    return Container(
-      padding: EdgeInsets.fromLTRB(14, 8, 14, 8 + bottomBarBuffer),
-      decoration: BoxDecoration(
-        color: AppColors.adaptiveBackground(context),
-        border: Border(
-          top: BorderSide(color: AppColors.adaptiveBorder(context)),
-        ),
-      ),
+    return Padding(
+      padding: EdgeInsets.fromLTRB(12, 6, 12, bottomPadding),
       child: SafeArea(
         top: false,
         child: Center(
@@ -96,18 +89,13 @@ class ChatComposer extends ConsumerWidget {
                     ),
                   ),
 
-                // Main Composer Pill
-                Container(
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? AppColors.chatComposerDark
-                        : AppColors.chatComposerLight,
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(
-                      color: AppColors.adaptiveBorder(context),
-                      width: 1.0,
-                    ),
-                  ),
+                // Main Liquid Glass Floating Capsule Composer
+                AppGlassSurface(
+                  borderRadius: BorderRadius.circular(28),
+                  variant: AppGlassVariant.chrome,
+                  useBlur: true,
+                  blurSigma: 28,
+                  shadows: AppElevation.floatingCapsule(isDark),
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.end,

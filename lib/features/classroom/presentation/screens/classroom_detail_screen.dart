@@ -2,10 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../core/design/tokens/app_colors.dart';
-import '../../../../core/design/tokens/app_typography.dart';
 import '../providers/classroom_providers.dart';
 import '../../domain/models/models.dart';
+import 'package:study_vault/core/design/design_system.dart';
 
 class ClassroomDetailScreen extends ConsumerStatefulWidget {
   final String classroomId;
@@ -39,26 +38,34 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
   Widget build(BuildContext context) {
     final detailAsync = ref.watch(classroomDetailProvider(widget.classroomId));
 
-    return detailAsync.when(
-      loading: () => Scaffold(
-        backgroundColor: AppColors.adaptiveBackground(context),
-        body: const Center(child: CircularProgressIndicator(color: AppColors.primary)),
+    return AppGlassBackdrop(
+      child: detailAsync.when(
+      loading: () => const Scaffold(
+        backgroundColor: Colors.transparent,
+        body: Center(child: CircularProgressIndicator(color: AppColors.primary)),
       ),
       error: (err, _) => Scaffold(
-        backgroundColor: AppColors.adaptiveBackground(context),
-        appBar: AppBar(
-          backgroundColor: AppColors.adaptiveSurface(context),
-          leading: IconButton(
-            icon: Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.adaptiveTextPrimary(context)),
-            onPressed: () {
-              if (context.canPop()) {
-                context.pop();
-              } else {
-                context.go('/classrooms');
-              }
-            },
+        backgroundColor: Colors.transparent,
+        appBar: AppTopBar(
+          title: 'Error',
+          leading: Center(
+            child: Padding(
+              padding: const EdgeInsets.only(left: 10),
+              child: AppGlassIconButton(
+                icon: AppIcons.back,
+                size: 36,
+                iconSize: 18,
+                tooltip: 'Back',
+                onPressed: () {
+                  if (context.canPop()) {
+                    context.pop();
+                  } else {
+                    context.go('/classrooms');
+                  }
+                },
+              ),
+            ),
           ),
-          title: Text('Error', style: TextStyle(color: AppColors.adaptiveTextPrimary(context))),
         ),
         body: Center(
           child: Column(
@@ -82,28 +89,26 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
       data: (state) {
         final c = state.classroom;
         return Scaffold(
-          backgroundColor: AppColors.adaptiveBackground(context),
-          appBar: AppBar(
-            backgroundColor: AppColors.adaptiveSurface(context),
-            elevation: 0,
-            leading: IconButton(
-              icon: Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.adaptiveTextPrimary(context)),
-              onPressed: () {
-                if (context.canPop()) {
-                  context.pop();
-                } else {
-                  context.go('/classrooms');
-                }
-              },
-            ),
-            title: Text(
-              c.name,
-              style: AppTypography.titleMedium.copyWith(
-                color: AppColors.adaptiveTextPrimary(context),
-                fontWeight: FontWeight.bold,
+          backgroundColor: Colors.transparent,
+          appBar: AppTopBar(
+            title: c.name,
+            leading: Center(
+              child: Padding(
+                padding: const EdgeInsets.only(left: 10),
+                child: AppGlassIconButton(
+                  icon: AppIcons.back,
+                  size: 36,
+                  iconSize: 18,
+                  tooltip: 'Back',
+                  onPressed: () {
+                    if (context.canPop()) {
+                      context.pop();
+                    } else {
+                      context.go('/classrooms');
+                    }
+                  },
+                ),
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
             ),
             actions: [
               IconButton(
@@ -148,6 +153,7 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
           ),
         );
       },
+      ),
     );
   }
 
@@ -736,57 +742,41 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
 
   void _showPostAnnouncementDialog(BuildContext context) {
     final textCtrl = TextEditingController();
-    showDialog(
+    AppModal.show<void>(
       context: context,
-      builder: (dialogCtx) => AlertDialog(
-        backgroundColor: AppColors.adaptiveSurface(dialogCtx),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: AppColors.adaptiveBorder(dialogCtx)),
+      title: 'Post Announcement',
+      content: TextField(
+        controller: textCtrl,
+        autofocus: true,
+        maxLines: 4,
+        style: TextStyle(color: AppColors.adaptiveTextPrimary(context)),
+        decoration: InputDecoration(
+          hintText: 'Share an update, notes, or discussion with your class...',
+          hintStyle: TextStyle(color: AppColors.adaptiveTextMuted(context).withValues(alpha: 0.6)),
         ),
-        title: Text(
-          'Post Announcement',
-          style: AppTypography.titleMedium.copyWith(color: AppColors.adaptiveTextPrimary(dialogCtx)),
-        ),
-        content: TextField(
-          controller: textCtrl,
-          autofocus: true,
-          maxLines: 4,
-          style: TextStyle(color: AppColors.adaptiveTextPrimary(dialogCtx)),
-          decoration: InputDecoration(
-            hintText: 'Share an update, notes, or discussion with your class...',
-            hintStyle: TextStyle(color: AppColors.adaptiveTextMuted(dialogCtx).withValues(alpha: 0.6)),
-            filled: true,
-            fillColor: AppColors.adaptiveSurfaceElevated(dialogCtx),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide(color: AppColors.adaptiveBorder(dialogCtx)),
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogCtx),
-            child: Text('Cancel', style: TextStyle(color: AppColors.adaptiveTextMuted(dialogCtx))),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
-            onPressed: () async {
-              final text = textCtrl.text.trim();
-              if (text.isEmpty) return;
-
-              final userProfile = ref.read(currentUserProfileProvider);
-              Navigator.pop(dialogCtx);
-              await ref.read(classroomDetailProvider(widget.classroomId).notifier).postAnnouncement(
-                    authorId: userProfile.id,
-                    authorName: userProfile.name,
-                    content: text,
-                  );
-            },
-            child: const Text('Post', style: TextStyle(color: Colors.white)),
-          ),
-        ],
       ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text('Cancel', style: TextStyle(color: AppColors.adaptiveTextMuted(context))),
+        ),
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
+          onPressed: () async {
+            final text = textCtrl.text.trim();
+            if (text.isEmpty) return;
+
+            final userProfile = ref.read(currentUserProfileProvider);
+            Navigator.pop(context);
+            await ref.read(classroomDetailProvider(widget.classroomId).notifier).postAnnouncement(
+                  authorId: userProfile.id,
+                  authorName: userProfile.name,
+                  content: text,
+                );
+          },
+          child: const Text('Post', style: TextStyle(color: Colors.white)),
+        ),
+      ],
     );
   }
 }

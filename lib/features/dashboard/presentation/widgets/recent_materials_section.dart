@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
+import 'package:study_vault/core/design/widgets/app_card.dart';
 import 'package:study_vault/core/design/widgets/app_pressable.dart';
 import 'package:study_vault/features/dashboard/domain/models/dashboard_models.dart';
 
@@ -18,13 +19,8 @@ class RecentMaterialsSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasMaterials = materials.isNotEmpty;
 
-    return Container(
+    return AppCard.standard(
       padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.adaptiveSurface(context),
-        borderRadius: AppRadius.card,
-        border: Border.all(color: AppColors.adaptiveBorder(context)),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -99,7 +95,7 @@ class RecentMaterialsSection extends StatelessWidget {
                 }
 
                 return AppPressable(
-                  onTap: () => context.push('/vault/material/${item.id}'),
+                  onTap: () => context.push('/material/${item.id}'),
                   borderRadius: AppRadius.brSm,
                   padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
                   child: Row(

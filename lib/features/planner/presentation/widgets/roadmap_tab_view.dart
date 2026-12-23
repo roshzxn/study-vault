@@ -29,86 +29,84 @@ class _RoadmapTabViewState extends ConsumerState<RoadmapTabView> {
     String? subjectId = _selectedSubjectId;
     var selectedDate = DateTime.now().add(const Duration(days: 7));
 
-    await showDialog<void>(
+    await AppModal.show<void>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('Add Academic Milestone'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: titleCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Milestone Title *',
-                  hintText: 'e.g. Complete Syllabus Unit 3',
-                ),
+      title: 'Add Academic Milestone',
+      content: StatefulBuilder(
+        builder: (ctx, setDialogState) => Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: titleCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Milestone Title *',
+                hintText: 'e.g. Complete Syllabus Unit 3',
               ),
-              const SizedBox(height: 12),
-              if (subjects.isNotEmpty)
-                DropdownButtonFormField<String?>(
-                  initialValue: subjectId,
-                  isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Subject'),
-                  items: [
-                    const DropdownMenuItem(value: null, child: Text('All / Semester')),
-                    ...subjects.map(
-                      (s) => DropdownMenuItem(value: s.id, child: Text(s.name)),
-                    ),
-                  ],
-                  onChanged: (v) => setDialogState(() => subjectId = v),
-                ),
-              const SizedBox(height: 12),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Target Date'),
-                subtitle: Text(
-                  '${selectedDate.day}/${selectedDate.month}/${selectedDate.year}',
-                ),
-                trailing: const Icon(Icons.calendar_today_rounded, size: 18),
-                onTap: () async {
-                  final picked = await showDatePicker(
-                    context: ctx,
-                    initialDate: selectedDate,
-                    firstDate: DateTime(2024),
-                    lastDate: DateTime(2035),
-                  );
-                  if (picked != null) {
-                    setDialogState(() => selectedDate = picked);
-                  }
-                },
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
             ),
-            FilledButton(
-              onPressed: () async {
-                final title = titleCtrl.text.trim();
-                if (title.isEmpty) return;
-                await ref.read(tasksProvider.notifier).addTask(
-                      title: title,
-                      subjectId: subjectId,
-                      taskType: AcademicTaskType.milestone,
-                      priority: AcademicTaskPriority.high,
-                      dueDate: selectedDate,
-                    );
-                await ref.read(academicEventsProvider.notifier).addEvent(
-                      title: title,
-                      eventType: AcademicEventType.milestone,
-                      startDate: selectedDate,
-                      subjectId: subjectId,
-                    );
-                if (ctx.mounted) Navigator.pop(ctx);
+            const SizedBox(height: 12),
+            if (subjects.isNotEmpty)
+              DropdownButtonFormField<String?>(
+                initialValue: subjectId,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Subject'),
+                items: [
+                  const DropdownMenuItem(value: null, child: Text('All / Semester')),
+                  ...subjects.map(
+                    (s) => DropdownMenuItem(value: s.id, child: Text(s.name)),
+                  ),
+                ],
+                onChanged: (v) => setDialogState(() => subjectId = v),
+              ),
+            const SizedBox(height: 12),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Target Date'),
+              subtitle: Text(
+                '${selectedDate.day}/${selectedDate.month}/${selectedDate.year}',
+              ),
+              trailing: const Icon(Icons.calendar_today_rounded, size: 18),
+              onTap: () async {
+                final picked = await showDatePicker(
+                  context: ctx,
+                  initialDate: selectedDate,
+                  firstDate: DateTime(2024),
+                  lastDate: DateTime(2035),
+                );
+                if (picked != null) {
+                  setDialogState(() => selectedDate = picked);
+                }
               },
-              child: const Text('Save Milestone'),
             ),
           ],
         ),
       ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () async {
+            final title = titleCtrl.text.trim();
+            if (title.isEmpty) return;
+            await ref.read(tasksProvider.notifier).addTask(
+                  title: title,
+                  subjectId: subjectId,
+                  taskType: AcademicTaskType.milestone,
+                  priority: AcademicTaskPriority.high,
+                  dueDate: selectedDate,
+                );
+            await ref.read(academicEventsProvider.notifier).addEvent(
+                  title: title,
+                  eventType: AcademicEventType.milestone,
+                  startDate: selectedDate,
+                  subjectId: subjectId,
+                );
+            if (mounted) Navigator.pop(context);
+          },
+          child: const Text('Save Milestone'),
+        ),
+      ],
     );
   }
 
@@ -166,7 +164,12 @@ class _RoadmapTabViewState extends ConsumerState<RoadmapTabView> {
     final filteredEvents = events.where((ev) => inWindow(ev.startDate)).toList();
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        8,
+        16,
+        AppDimensions.bottomNavClearance(context),
+      ),
       children: [
         AppCard.standard(
           padding: const EdgeInsets.all(14),
@@ -192,9 +195,10 @@ class _RoadmapTabViewState extends ConsumerState<RoadmapTabView> {
                 ),
               ),
               FilledButton.tonalIcon(
+                style: FilledButton.styleFrom(shape: const StadiumBorder()),
                 onPressed: _addMilestoneDialog,
-                icon: const Icon(Icons.flag_outlined, size: 17),
-                label: const Text('+ Milestone'),
+                icon: const Icon(Icons.add_rounded, size: 17),
+                label: const Text('Milestone'),
               ),
             ],
           ),
@@ -210,6 +214,7 @@ class _RoadmapTabViewState extends ConsumerState<RoadmapTabView> {
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: ChoiceChip(
+                    shape: const StadiumBorder(),
                     label: Text(_scopeLabel(scope)),
                     selected: _scope == scope,
                     onSelected: (_) => setState(() => _scope = scope),
@@ -313,8 +318,10 @@ class _RoadmapTabViewState extends ConsumerState<RoadmapTabView> {
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 child: Row(
                   children: [
-                    Checkbox(
+                    AppGlassCheckCircle(
                       value: m.isCompleted,
+                      activeColor: AppColors.success,
+                      semanticLabel: m.title,
                       onChanged: (_) => ref.read(tasksProvider.notifier).toggleTask(m),
                     ),
                     Expanded(
@@ -380,6 +387,15 @@ class _RoadmapTabViewState extends ConsumerState<RoadmapTabView> {
                     padding: const EdgeInsets.all(12),
                     child: Row(
                       children: [
+                        AppGlassCheckCircle(
+                          value: t.isCompleted,
+                          size: 22,
+                          activeColor: AppColors.success,
+                          semanticLabel: t.title,
+                          onChanged: (_) =>
+                              ref.read(tasksProvider.notifier).toggleTask(t),
+                        ),
+                        const SizedBox(width: 10),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -388,6 +404,9 @@ class _RoadmapTabViewState extends ConsumerState<RoadmapTabView> {
                                   style: AppTypography.body.copyWith(
                                     color: textPrimary,
                                     fontWeight: FontWeight.w600,
+                                    decoration: t.isCompleted
+                                        ? TextDecoration.lineThrough
+                                        : null,
                                   )),
                               Text(
                                 [

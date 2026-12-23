@@ -20,11 +20,11 @@ class StudentProfilePreviewModal extends StatelessWidget {
     required StudentProfile profile,
     VoidCallback? onShare,
   }) {
-    return showModalBottomSheet(
+    return AppBottomSheet.show(
       context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (_) => StudentProfilePreviewModal(
+      isScrollable: false,
+      padding: EdgeInsets.zero,
+      child: StudentProfilePreviewModal(
         profile: profile,
         onShare: onShare,
       ),

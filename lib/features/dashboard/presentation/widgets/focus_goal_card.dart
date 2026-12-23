@@ -73,7 +73,8 @@ class FocusGoalCard extends ConsumerWidget {
               const SizedBox(width: 12),
               FilledButton.icon(
                 style: FilledButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  shape: const StadiumBorder(),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 ),
                 onPressed: () => context.go('/planner?tab=3'),
                 icon: const Icon(Icons.play_arrow_rounded, size: 18),

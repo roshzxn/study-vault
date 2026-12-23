@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:study_vault/core/design/widgets/app_bottom_sheet.dart';
+import 'package:study_vault/core/design/widgets/app_segmented_control.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -92,11 +94,11 @@ class FlashcardExportService {
     required String topic,
     required List<Map<String, String>> cards,
   }) {
-    return showModalBottomSheet(
+    return AppBottomSheet.show(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => _FlashcardExportModal(topic: topic, cards: cards),
+      isScrollable: false,
+      padding: EdgeInsets.zero,
+      child: _FlashcardExportModal(topic: topic, cards: cards),
     );
   }
 }
@@ -180,28 +182,26 @@ class _FlashcardExportModalState extends State<_FlashcardExportModal> {
           const SizedBox(height: 12),
 
           // Format Segmented Control
-          SegmentedButton<FlashcardExportFormat>(
-            segments: const [
-              ButtonSegment(
+          AppSegmentedControl.scrollable<FlashcardExportFormat>(
+            groupValue: _selectedFormat,
+            items: const [
+              (
                 value: FlashcardExportFormat.ankiTsv,
-                label: Text('Anki (TSV)'),
-                icon: Icon(Icons.file_download_outlined, size: 16),
+                label: 'Anki (TSV)',
+                icon: Icons.file_download_outlined,
               ),
-              ButtonSegment(
+              (
                 value: FlashcardExportFormat.quizlet,
-                label: Text('Quizlet'),
-                icon: Icon(Icons.quiz_outlined, size: 16),
+                label: 'Quizlet',
+                icon: Icons.quiz_outlined,
               ),
-              ButtonSegment(
+              (
                 value: FlashcardExportFormat.markdown,
-                label: Text('Markdown / PDF'),
-                icon: Icon(Icons.description_outlined, size: 16),
+                label: 'Markdown / PDF',
+                icon: Icons.description_outlined,
               ),
             ],
-            selected: {_selectedFormat},
-            onSelectionChanged: (val) {
-              setState(() => _selectedFormat = val.first);
-            },
+            onValueChanged: (val) => setState(() => _selectedFormat = val),
           ),
 
           const SizedBox(height: 16),

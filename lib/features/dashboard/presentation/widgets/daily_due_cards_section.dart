@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_vault/core/database/local_db_service.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
+import 'package:study_vault/core/design/widgets/app_card.dart';
 
 /// Spaced Repetition Daily Active Recall card displayed prominently on the Dashboard.
 ///
@@ -58,21 +59,11 @@ class _DailyDueCardsSectionState extends State<DailyDueCardsSection> {
     }
 
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
 
     if (_dueCount == 0) {
-      return Container(
+      return AppCard.standard(
         key: const ValueKey('daily_due_cards_section_completed'),
-        margin: const EdgeInsets.only(bottom: AppSpacing.lg),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: BoxDecoration(
-          color: AppColors.adaptiveSurface(context),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: AppColors.adaptiveSeparator(context).withValues(alpha: isDark ? 0.65 : 0.45),
-            width: 0.5,
-          ),
-        ),
         child: Row(
           children: [
             Container(
@@ -105,22 +96,9 @@ class _DailyDueCardsSectionState extends State<DailyDueCardsSection> {
       );
     }
 
-    return Container(
+    return AppCard.standard(
       key: const ValueKey('daily_due_cards_section'),
-      margin: const EdgeInsets.only(bottom: AppSpacing.lg),
       padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.adaptiveSurface(context),
-        borderRadius: AppRadius.card,
-        border: Border.all(color: AppColors.adaptiveBorder(context)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.05),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
       child: Row(
         children: [
           Container(
@@ -197,7 +175,7 @@ class _DailyDueCardsSectionState extends State<DailyDueCardsSection> {
               backgroundColor: AppColors.primary,
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              shape: RoundedRectangleBorder(borderRadius: AppRadius.button),
+              shape: const StadiumBorder(),
               elevation: 0,
             ),
             onPressed: () {

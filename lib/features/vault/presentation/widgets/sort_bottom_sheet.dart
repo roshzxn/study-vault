@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
+import 'package:study_vault/core/design/widgets/app_bottom_sheet.dart';
 import '../../domain/models/models.dart';
 
 /// Modal bottom sheet allowing selection of material sorting strategy.
@@ -18,15 +19,11 @@ class SortBottomSheet extends StatelessWidget {
     required MaterialSortOption currentSort,
     required ValueChanged<MaterialSortOption> onSelectSort,
   }) {
-    return showModalBottomSheet(
+    return AppBottomSheet.show(
       context: context,
-      useRootNavigator: true,
-      backgroundColor: AppColors.adaptiveSurface(context),
-      barrierColor: Colors.black.withValues(alpha: 0.48),
-      shape: const RoundedRectangleBorder(
-        borderRadius: AppRadius.bottomSheet,
-      ),
-      builder: (ctx) => SortBottomSheet(
+      isScrollable: false,
+      padding: EdgeInsets.zero,
+      child: SortBottomSheet(
         currentSort: currentSort,
         onSelectSort: onSelectSort,
       ),

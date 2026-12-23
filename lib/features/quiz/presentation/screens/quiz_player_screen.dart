@@ -5,12 +5,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:study_vault/core/design/tokens/tokens.dart';
-import 'package:study_vault/core/design/widgets/app_pressable.dart';
 import 'package:study_vault/core/providers/ai_providers.dart';
 import 'package:study_vault/core/database/local_db_service.dart';
 import 'package:study_vault/features/ai/presentation/widgets/ai_quick_setup_sheet.dart';
 import 'package:study_vault/features/progress/presentation/providers/progress_provider.dart';
+import 'package:study_vault/core/design/design_system.dart';
 
 class QuizPlayerScreen extends ConsumerStatefulWidget {
   final String topic;
@@ -190,8 +189,10 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return Scaffold(
-        appBar: AppBar(title: Text("Quiz • ${widget.topic}")),
+      return AppGlassBackdrop(
+        child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppTopBar(title: 'Quiz • ${widget.topic}'),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -224,6 +225,7 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
             ),
           ),
         ),
+      ),
       );
     }
 
@@ -234,8 +236,10 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
     if (_questions.isEmpty) {
       final hasMaterialScope = widget.materialId != null ||
           (widget.materialIds?.isNotEmpty ?? false);
-      return Scaffold(
-        appBar: AppBar(title: Text("Quiz • ${widget.topic}")),
+      return AppGlassBackdrop(
+        child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppTopBar(title: 'Quiz • ${widget.topic}'),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -284,6 +288,7 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
             ),
           ),
         ),
+      ),
       );
     }
 
@@ -292,9 +297,11 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
     final topicName = widget.topic.isEmpty ? 'General Knowledge' : widget.topic;
     final int correctIdx = (q['correct'] ?? q['correctIndex'] ?? 0) as int;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text("Quiz • $topicName"),
+    return AppGlassBackdrop(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppTopBar(
+        title: 'Quiz • $topicName',
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
@@ -503,6 +510,7 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
           ],
         ),
       ),
+      ),
     );
   }
 
@@ -517,8 +525,10 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
     final percentage = _questions.isNotEmpty ? ((score / _questions.length) * 100).toInt() : 0;
     final topicName = widget.topic.isEmpty ? 'Knowledge' : widget.topic;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text("Quiz Results")),
+    return AppGlassBackdrop(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: const AppTopBar(title: 'Quiz Results'),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(22),
         child: Column(
@@ -633,42 +643,40 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
               final opts = q['options'] as List;
               final correctOptText = corr < opts.length ? opts[corr] : '';
 
-              return Card(
+              return AppCard.standard(
                 margin: const EdgeInsets.only(bottom: 12),
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Icon(
-                            isCorrect ? Icons.check_circle : Icons.cancel,
-                            color: isCorrect ? AppColors.emerald : AppColors.rose,
-                            size: 20,
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          isCorrect ? Icons.check_circle : Icons.cancel,
+                          color: isCorrect ? AppColors.emerald : AppColors.rose,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            q['question'],
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.adaptiveTextPrimary(context)),
                           ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              q['question'],
-                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.adaptiveTextPrimary(context)),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        "Correct: $correctOptText",
-                        style: const TextStyle(color: AppColors.emerald, fontWeight: FontWeight.bold, fontSize: 13),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        q['explanation'] ?? '',
-                        style: TextStyle(color: AppColors.adaptiveTextSecondary(context), fontSize: 12),
-                      ),
-                    ],
-                  ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      "Correct: $correctOptText",
+                      style: const TextStyle(color: AppColors.emerald, fontWeight: FontWeight.bold, fontSize: 13),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      q['explanation'] ?? '',
+                      style: TextStyle(color: AppColors.adaptiveTextSecondary(context), fontSize: 12),
+                    ),
+                  ],
                 ),
               );
             }),
@@ -700,6 +708,7 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

@@ -55,7 +55,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       if (onboardingState.isLoaded && !onboardingState.hasCompletedOnboarding) {
         context.go('/onboarding');
       } else {
-        context.go('/home');
+        context.go(ref.read(appPersonalizationProvider).startTab.route);
       }
     }
   }
@@ -71,7 +71,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         if (onboardingState.isLoaded && !onboardingState.hasCompletedOnboarding) {
           context.go('/onboarding');
         } else {
-          context.go('/home');
+          context.go(ref.read(appPersonalizationProvider).startTab.route);
         }
       }
     }
@@ -80,63 +80,54 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   void _showPasteLinkDialog(BuildContext context) {
     final linkController = TextEditingController();
     final router = GoRouter.maybeOf(context);
-    showDialog(
+    AppModal.show<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.adaptiveSurface(ctx),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: AppColors.adaptiveBorder(ctx)),
-        ),
-        title: Text(
-          'Complete Sign-In',
-          style: AppTypography.title.copyWith(color: AppColors.adaptiveTextPrimary(ctx)),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'If your browser opened with a redirect URL or authorization code, paste it below to finish signing in:',
-              style: AppTypography.bodySmall.copyWith(color: AppColors.adaptiveTextSecondary(ctx)),
+      title: 'Complete Sign-In',
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'If your browser opened with a redirect URL or authorization code, paste it below to finish signing in:',
+            style: AppTypography.bodySmall.copyWith(
+              color: AppColors.adaptiveTextSecondary(context),
             ),
-            AppSpacing.v16,
-            TextField(
-              controller: linkController,
-              decoration: const InputDecoration(
-                hintText: 'http://localhost:... or code',
-                border: OutlineInputBorder(),
-              ),
-              maxLines: 2,
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
           ),
-          ElevatedButton(
-            onPressed: () async {
-              final text = linkController.text.trim();
-              if (text.isEmpty) return;
-              Navigator.of(ctx).pop();
-              final success = await ref
-                  .read(authControllerProvider.notifier)
-                  .completeAuthFromUrlOrCode(text);
-              if (success && mounted) {
-                final onboardingState = ref.read(onboardingProvider);
-                if (onboardingState.isLoaded && !onboardingState.hasCompletedOnboarding) {
-                  router?.go('/onboarding');
-                } else {
-                  router?.go('/home');
-                }
-              }
-            },
-            child: const Text('Complete Sign-In'),
+          AppSpacing.v16,
+          TextField(
+            controller: linkController,
+            decoration: const InputDecoration(
+              hintText: 'http://localhost:... or code',
+            ),
+            maxLines: 2,
           ),
         ],
       ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          onPressed: () async {
+            final text = linkController.text.trim();
+            if (text.isEmpty) return;
+            Navigator.of(context).pop();
+            final success = await ref
+                .read(authControllerProvider.notifier)
+                .completeAuthFromUrlOrCode(text);
+            if (success && mounted) {
+              final onboardingState = ref.read(onboardingProvider);
+              if (onboardingState.isLoaded && !onboardingState.hasCompletedOnboarding) {
+                router?.go('/onboarding');
+              } else {
+                router?.go('/home');
+              }
+            }
+          },
+          child: const Text('Complete Sign-In'),
+        ),
+      ],
     );
   }
 
@@ -287,7 +278,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ref.read(authControllerProvider.notifier).signInAsGuest();
                         final router = GoRouter.maybeOf(context);
                         if (router != null) {
-                          router.go('/home');
+                          router.go(ref.read(appPersonalizationProvider).startTab.route);
                         }
                       },
               ),

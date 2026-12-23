@@ -906,8 +906,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('B.E Computer Science Engineering'), findsOneWidget);
-      expect(find.text('Search notes, PDFs, subjects...'), findsOneWidget);
+      expect(find.text('Search Study Vault...'), findsOneWidget);
+      expect(find.text('Semester 3'), findsOneWidget);
       expect(find.text('Subjects'), findsOneWidget);
       expect(find.text('Operating Systems'), findsOneWidget);
       expect(find.text('CS-301'), findsOneWidget);

@@ -5,12 +5,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:study_vault/core/design/tokens/tokens.dart';
 import 'package:study_vault/core/providers/ai_providers.dart';
 import 'package:study_vault/core/database/local_db_service.dart';
 import 'package:study_vault/core/services/spaced_repetition_service.dart';
 import 'package:study_vault/core/services/flashcard_export_service.dart';
 import 'package:study_vault/features/ai/presentation/widgets/ai_quick_setup_sheet.dart';
+import 'package:study_vault/core/design/design_system.dart';
 
 class FlashcardScreen extends ConsumerStatefulWidget {
   final String topic;
@@ -264,8 +264,10 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
     final topicName = widget.topic.isEmpty || widget.topic == 'general' ? 'Core Concepts' : widget.topic;
 
     if (_isLoading) {
-      return Scaffold(
-        appBar: AppBar(title: Text("Flashcards • $topicName")),
+      return AppGlassBackdrop(
+        child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppTopBar(title: 'Flashcards • $topicName'),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -298,14 +300,17 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
             ),
           ),
         ),
+      ),
       );
     }
 
     if (_isCompleted) {
       final scorePercent = _cards.isNotEmpty ? ((_masteredCount / _cards.length) * 100).toInt() : 0;
 
-      return Scaffold(
-        appBar: AppBar(title: const Text("Flashcard Results")),
+      return AppGlassBackdrop(
+        child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: const AppTopBar(title: 'Flashcard Results'),
         body: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(28.0),
@@ -421,14 +426,17 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
             ),
           ),
         ),
+      ),
       );
     }
 
     if (_cards.isEmpty) {
       final hasMaterialScope = widget.materialId != null ||
           (widget.materialIds?.isNotEmpty ?? false);
-      return Scaffold(
-        appBar: AppBar(title: Text("Flashcards • $topicName")),
+      return AppGlassBackdrop(
+        child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppTopBar(title: 'Flashcards • $topicName'),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -477,15 +485,18 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
             ),
           ),
         ),
+      ),
       );
     }
 
     final card = _cards[_currentIndex];
     final progress = (_currentIndex + 1) / _cards.length;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text("Flashcards • $topicName"),
+    return AppGlassBackdrop(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppTopBar(
+        title: 'Flashcards • $topicName',
         actions: [
           IconButton(
             key: const ValueKey('export_flashcards_button'),
@@ -661,6 +672,7 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
             const SizedBox(height: 12),
           ],
         ),
+      ),
       ),
     );
   }

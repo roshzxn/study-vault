@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
+import 'package:study_vault/core/design/widgets/app_glass_check_circle.dart';
 import 'package:study_vault/features/auth/presentation/providers/auth_provider.dart';
 import 'package:study_vault/features/onboarding/presentation/providers/onboarding_provider.dart';
 import 'package:study_vault/features/profile/presentation/providers/profile_provider.dart';
@@ -298,16 +299,14 @@ class _LogoutConfirmationDialogState extends ConsumerState<LogoutConfirmationDia
                     padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
                     child: Row(
                       children: [
-                        SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: Checkbox(
-                            value: _clearLocalCache,
-                            activeColor: AppColors.destructive,
-                            onChanged: _isLoggingOut
-                                ? null
-                                : (v) => setState(() => _clearLocalCache = v ?? false),
-                          ),
+                        AppGlassCheckCircle(
+                          value: _clearLocalCache,
+                          size: 20,
+                          activeColor: AppColors.destructive,
+                          semanticLabel: 'Wipe local copy on this device (public computer)',
+                          onChanged: _isLoggingOut
+                              ? null
+                              : (v) => setState(() => _clearLocalCache = v),
                         ),
                         const SizedBox(width: 8),
                         Expanded(

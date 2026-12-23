@@ -2,9 +2,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:study_vault/core/design/tokens/tokens.dart';
 import 'package:study_vault/core/services/storage_manager_service.dart';
 import 'package:study_vault/core/services/memory_manager_service.dart';
+import 'package:study_vault/core/design/design_system.dart';
 
 /// Screen offering full visibility into mobile storage, document files,
 /// cache usage, and safe 1-tap memory/cache pruning.
@@ -62,48 +62,15 @@ class _StorageManagementScreenState extends ConsumerState<StorageManagementScree
   }
 
   Future<void> _handleSafeCacheClear() async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await AppModal.confirmCupertino(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.adaptiveSurface(ctx),
-        shape: RoundedRectangleBorder(
-          borderRadius: AppRadius.card,
-          side: BorderSide(color: AppColors.adaptiveBorder(ctx), width: 1.2),
-        ),
-        title: Row(
-          children: [
-            const Icon(Icons.cleaning_services_rounded, color: AppColors.primaryLight, size: 22),
-            const SizedBox(width: 8),
-            Flexible(
-              child: Text(
-                'Clear Temporary Cache?',
-                style: AppTypography.title.copyWith(color: AppColors.adaptiveTextPrimary(ctx)),
-              ),
-            ),
-          ],
-        ),
-        content: Text(
-          'This will safely delete temporary file previews, cloud download caches, and OCR scratchpad files.\n\nYour permanent Vault documents, notes, and study plans will remain 100% safe.',
-          style: AppTypography.bodySmall.copyWith(color: AppColors.adaptiveTextSecondary(ctx), height: 1.4),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Cancel', style: AppTypography.button.copyWith(color: AppColors.adaptiveTextSecondary(ctx))),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-            ),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Clear Cache', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-          ),
-        ],
-      ),
+      title: 'Clear Temporary Cache?',
+      message:
+          'This will safely delete temporary file previews, cloud download caches, and OCR scratchpad files.\n\nYour permanent Vault documents, notes, and study plans remain 100% safe.',
+      confirmText: 'Clear Cache',
     );
 
-    if (confirmed == true && mounted) {
+    if (confirmed && mounted) {
       setState(() => _isCleaning = true);
       final bytesFreed = await StorageManagerService.instance.clearSafeCache();
       MemoryManagerService.instance.trimMemory();
@@ -124,27 +91,27 @@ class _StorageManagementScreenState extends ConsumerState<StorageManagementScree
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.adaptiveBackground(context),
-      appBar: AppBar(
-        backgroundColor: AppColors.adaptiveSurface(context),
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.adaptiveTextPrimary(context)),
-          tooltip: 'Back',
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/profile');
-            }
-          },
-        ),
-        title: Text(
-          'Storage & File Manager',
-          style: AppTypography.title.copyWith(
-            fontWeight: FontWeight.bold,
-            color: AppColors.adaptiveTextPrimary(context),
+    return AppGlassBackdrop(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppTopBar(
+        title: 'Storage & File Manager',
+        leading: Center(
+          child: Padding(
+            padding: const EdgeInsets.only(left: 10),
+            child: AppGlassIconButton(
+              icon: AppIcons.back,
+              size: 36,
+              iconSize: 18,
+              tooltip: 'Back',
+              onPressed: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/profile');
+                }
+              },
+            ),
           ),
         ),
         actions: [
@@ -171,6 +138,7 @@ class _StorageManagementScreenState extends ConsumerState<StorageManagementScree
                 ],
               ),
             ),
+      ),
     );
   }
 
@@ -475,24 +443,15 @@ class _StorageManagementScreenState extends ConsumerState<StorageManagementScree
                     icon: Icon(Icons.delete_outline_rounded, color: AppColors.adaptiveTextMuted(context), size: 20),
                     tooltip: 'Delete file',
                     onPressed: () async {
-                      final confirmed = await showDialog<bool>(
+                      final confirmed = await AppModal.confirmCupertino(
                         context: context,
-                        builder: (ctx) => AlertDialog(
-                          backgroundColor: AppColors.adaptiveSurface(ctx),
-                          title: const Text('Delete File?'),
-                          content: Text('Are you sure you want to delete "$fileName"?'),
-                          actions: [
-                            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-                            ElevatedButton(
-                              style: ElevatedButton.styleFrom(backgroundColor: AppColors.destructive),
-                              onPressed: () => Navigator.pop(ctx, true),
-                              child: const Text('Delete', style: TextStyle(color: Colors.white)),
-                            ),
-                          ],
-                        ),
+                        title: 'Delete File?',
+                        message: 'Are you sure you want to delete "$fileName"?',
+                        confirmText: 'Delete',
+                        isDestructive: true,
                       );
 
-                      if (confirmed == true && file is File) {
+                      if (confirmed && file is File) {
                         await file.delete();
                         await _loadStorageData();
                       }

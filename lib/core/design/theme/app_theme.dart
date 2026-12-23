@@ -182,9 +182,47 @@ class AppTheme {
         space: 1,
       ),
       bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: AppColors.surface,
+        backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: AppRadius.bottomSheet),
+        modalBarrierColor: Color(0x70000000),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.glassSheet)),
+        ),
+        elevation: 0,
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.all(Colors.white),
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return AppColors.success;
+          return Colors.white.withValues(alpha: 0.16);
+        }),
+        trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
+      ),
+      checkboxTheme: CheckboxThemeData(
+        shape: const CircleBorder(),
+        fillColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return AppColors.primaryLight;
+          return Colors.transparent;
+        }),
+        side: BorderSide(color: Colors.white.withValues(alpha: 0.34), width: 1.5),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: const Color(0xE81C2130),
+        contentTextStyle: AppTypography.bodySmall.copyWith(color: AppColors.textPrimary),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(color: Colors.white.withValues(alpha: 0.14), width: 0.75),
+        ),
+        elevation: 12,
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: const Color(0xEE181C28),
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: Colors.white.withValues(alpha: 0.14), width: 0.75),
+        ),
         elevation: 16,
       ),
       datePickerTheme: DatePickerThemeData(
@@ -394,10 +432,48 @@ class AppTheme {
         ),
       ),
       bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: AppColors.lightSurface,
+        backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: AppRadius.bottomSheet),
-        elevation: 16,
+        modalBarrierColor: Color(0x52000000),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.glassSheet)),
+        ),
+        elevation: 0,
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.all(Colors.white),
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return AppColors.success;
+          return Colors.black.withValues(alpha: 0.14);
+        }),
+        trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
+      ),
+      checkboxTheme: CheckboxThemeData(
+        shape: const CircleBorder(),
+        fillColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return AppColors.primary;
+          return Colors.transparent;
+        }),
+        side: BorderSide(color: Colors.black.withValues(alpha: 0.24), width: 1.5),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: const Color(0xEEFFFFFF),
+        contentTextStyle: AppTypography.bodySmall.copyWith(color: AppColors.lightTextPrimary),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(color: AppColors.lightBorder.withValues(alpha: 0.8), width: 0.75),
+        ),
+        elevation: 8,
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: const Color(0xF2FFFFFF),
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: AppColors.lightBorder.withValues(alpha: 0.8), width: 0.75),
+        ),
+        elevation: 10,
       ),
       datePickerTheme: DatePickerThemeData(
         backgroundColor: AppColors.lightSurface,

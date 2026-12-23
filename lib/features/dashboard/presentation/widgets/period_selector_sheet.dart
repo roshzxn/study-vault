@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
+import 'package:study_vault/core/design/widgets/app_bottom_sheet.dart';
 import 'package:study_vault/features/academic/domain/models/models.dart';
 
 /// Modal bottom sheet for browsing and selecting an academic period to view on the dashboard.
@@ -22,15 +23,25 @@ class PeriodSelectorSheet extends StatelessWidget {
     required String selectedPeriodId,
     required ValueChanged<String> onPeriodSelected,
   }) {
-    return showModalBottomSheet<void>(
+    return AppBottomSheet.show<void>(
       context: context,
-      useRootNavigator: true,
-      backgroundColor: AppColors.adaptiveSurface(context),
-      barrierColor: Colors.black.withValues(alpha: 0.48),
-      shape: const RoundedRectangleBorder(
-        borderRadius: AppRadius.bottomSheet,
+      title: 'Select Academic Period',
+      trailing: TextButton(
+        onPressed: () {
+          Navigator.pop(context);
+          context.push('/academic/history');
+        },
+        child: Text(
+          'Full History',
+          style: AppTypography.caption.copyWith(
+            color: AppColors.adaptivePrimary(context),
+            fontWeight: FontWeight.w600,
+          ),
+        ),
       ),
-      builder: (ctx) => PeriodSelectorSheet(
+      isScrollable: true,
+      padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.lg),
+      child: PeriodSelectorSheet(
         history: history,
         selectedPeriodId: selectedPeriodId,
         onPeriodSelected: onPeriodSelected,

@@ -43,21 +43,29 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final realSubjects = ref.watch(academicWorkspaceProvider).subjects;
 
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded),
-          tooltip: 'Back',
-          onPressed: () {
-            if (Navigator.of(context).canPop()) {
-              Navigator.of(context).pop();
-            } else if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/home');
-            }
-          },
+      backgroundColor: Colors.transparent,
+      appBar: AppTopBar(
+        leading: Center(
+          child: Padding(
+            padding: const EdgeInsets.only(left: 10),
+            child: AppGlassIconButton(
+              icon: AppIcons.back,
+              size: 36,
+              iconSize: 18,
+              tooltip: 'Back',
+              onPressed: () {
+                if (Navigator.of(context).canPop()) {
+                  Navigator.of(context).pop();
+                } else if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/home');
+                }
+              },
+            ),
+          ),
         ),
-        title: Container(
+        titleWidget: Container(
           height: 46,
           decoration: BoxDecoration(
             color: AppColors.adaptiveSurfaceElevated(context),
@@ -123,7 +131,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       padding: const EdgeInsets.only(right: 8.0),
                       child: Chip(
                         label: Text(
-                          'Subject Filtered',
+                          realSubjects
+                                  .where((s) => s.id == _filterSubjectId)
+                                  .firstOrNull
+                                  ?.name ??
+                              'Subject Filtered',
                           style: const TextStyle(fontSize: 11, color: AppColors.primaryLight, fontWeight: FontWeight.bold),
                         ),
                         backgroundColor: AppColors.primary.withValues(alpha: 0.15),
@@ -231,10 +243,20 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         if (_filterType == 'Favorites') {
                           return item['is_favorite'] == 1 || item['is_favorite'] == true;
                         }
-                        final String type = item.containsKey('content')
-                            ? 'Notes'
-                            : (item.containsKey('storage_path') || item.containsKey('type') || item.containsKey('file_type') ? 'PDFs' : 'Folders');
-                        return _filterType == type;
+                        final rawType = (item['type'] ?? item['file_type'] ?? '').toString().toLowerCase();
+                        final String category;
+                        if (rawType == 'document_chunk') {
+                          category = 'PDFs';
+                        } else if (rawType == 'note') {
+                          category = 'Notes';
+                        } else if (item.containsKey('original_file_name') || item.containsKey('storage_path') || rawType.isNotEmpty) {
+                          category = 'PDFs';
+                        } else if (item.containsKey('content')) {
+                          category = 'Notes';
+                        } else {
+                          category = 'Folders';
+                        }
+                        return _filterType == category;
                       }).toList();
 
                       final lowerQ = _query.trim().toLowerCase();
@@ -344,21 +366,31 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           }
                           final item = filtered[index - plannerMatches.length];
                           final isChunk = item['type'] == 'document_chunk';
-                          final String type = isChunk
-                              ? 'Page ${item['page_number']} Match'
-                              : (item.containsKey('content') ? 'Note' : (item.containsKey('storage_path') ? 'PDF' : 'Folder'));
+                          final rawType = (item['type'] ?? item['file_type'] ?? '').toString().toUpperCase();
+                          final String type;
+                          if (isChunk) {
+                            type = 'Page ${item['page_number']} Match';
+                          } else if (rawType == 'NOTE') {
+                            type = 'Note';
+                          } else if (rawType.isNotEmpty || item.containsKey('original_file_name') || item.containsKey('storage_path')) {
+                            type = rawType.isNotEmpty ? rawType : 'PDF';
+                          } else if (item.containsKey('content')) {
+                            type = 'Note';
+                          } else {
+                            type = 'Folder';
+                          }
                           final String name = item['title'] ?? item['name'] ?? 'Untitled';
                           
                           final IconData icon = isChunk
                               ? Icons.find_in_page_rounded
                               : (type == 'Note'
                                   ? Icons.note_alt_outlined
-                                  : (type == 'PDF' ? Icons.picture_as_pdf_outlined : Icons.folder_outlined));
+                                  : (type == 'Folder' ? Icons.folder_outlined : Icons.picture_as_pdf_outlined));
                           final Color color = isChunk
                               ? const Color(0xFF6366F1)
                               : (type == 'Note'
                                   ? AppColors.primary
-                                  : (type == 'PDF' ? AppColors.cyan : AppColors.amber));
+                                  : (type == 'Folder' ? AppColors.amber : AppColors.cyan));
 
                           return Container(
                             decoration: BoxDecoration(
@@ -375,9 +407,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                     final matId = item['material_id'] ?? item['id'];
                                     final pageNum = item['page_number'] ?? 1;
                                     final qParam = Uri.encodeComponent(item['query'] ?? _query);
-                                    context.push('/files/$matId?page=$pageNum&highlight=$qParam');
+                                    context.push('/files/$matId?page=$pageNum&query=$qParam');
                                   } else if (item.containsKey('original_file_name') || (item.containsKey('type') && item['type'] != null)) {
-                                    context.push('/vault/material/${item['id']}');
+                                    context.push('/material/${item['id']}');
                                   } else if (type == 'Note') {
                                     context.push('/notes/${item['id']}');
                                   } else if (type == 'PDF') {

@@ -130,24 +130,9 @@ class _ShareFolderDialogState extends ConsumerState<ShareFolderDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      backgroundColor: AppColors.adaptiveSurface(context),
-      shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-      title: Row(
-        children: [
-          const Icon(Icons.folder_shared_outlined, color: AppColors.primaryLight, size: 22),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Text(
-              'Share Folder "${widget.folderName}"',
-              style: AppTypography.title.copyWith(
-                fontSize: 18,
-                color: AppColors.adaptiveTextPrimary(context),
-              ),
-            ),
-          ),
-        ],
-      ),
+    return AppModal(
+      title: 'Share Folder "${widget.folderName}"',
+      icon: Icons.folder_shared_outlined,
       content: SizedBox(
         width: 440,
         child: SingleChildScrollView(

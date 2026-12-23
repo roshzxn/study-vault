@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
+import 'package:study_vault/core/design/widgets/app_bottom_sheet.dart';
 import 'package:study_vault/core/services/file_action_service.dart';
 import 'package:study_vault/features/sharing/presentation/widgets/share_material_dialog.dart';
 import 'package:study_vault/features/sharing/presentation/widgets/share_to_group_dialog.dart';
@@ -46,14 +47,11 @@ class MaterialActionSheet extends StatelessWidget {
     VoidCallback? onRestore,
     VoidCallback? onDelete,
   }) {
-    return showModalBottomSheet<void>(
+    return AppBottomSheet.show<void>(
       context: context,
-      useRootNavigator: true,
-      backgroundColor: Colors.transparent,
-      barrierColor: Colors.black.withValues(alpha: 0.48),
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (_) => MaterialActionSheet(
+      isScrollable: true,
+      padding: EdgeInsets.zero,
+      child: MaterialActionSheet(
         material: material,
         onRename: onRename,
         onMove: onMove,
@@ -78,7 +76,7 @@ class MaterialActionSheet extends StatelessWidget {
 
   void _openDetails(BuildContext context) {
     Navigator.of(context).pop();
-    context.push('/vault/material/${material.id}');
+    context.push('/material/${material.id}');
   }
 
   void _openWith(BuildContext context) {

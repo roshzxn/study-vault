@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
+import 'package:study_vault/core/design/widgets/app_modal.dart';
 
 /// Dialog to create a new folder with non-empty validation.
 class CreateFolderDialog extends StatefulWidget {
@@ -57,23 +58,9 @@ class _CreateFolderDialogState extends State<CreateFolderDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      backgroundColor: AppColors.adaptiveSurface(context),
-      shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-      title: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.12),
-              borderRadius: AppRadius.button,
-            ),
-            child: const Icon(Icons.create_new_folder_outlined, color: AppColors.primaryLight, size: 20),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Text(widget.title, style: AppTypography.title.copyWith(color: AppColors.adaptiveTextPrimary(context))),
-        ],
-      ),
+    return AppModal(
+      title: widget.title,
+      icon: Icons.create_new_folder_outlined,
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,

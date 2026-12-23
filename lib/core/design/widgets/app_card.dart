@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import '../tokens/tokens.dart';
-import 'app_pressable.dart';
+import 'app_glass_surface.dart';
 
 enum AppCardVariant { standard, interactive, selected, subtle }
 
-/// Semantic card component for Study Vault with 4 distinct visual variants.
+/// Liquid Glass card component for Study Vault with 4 semantic variants.
+///
+/// Defaults to fast faux-glass (`useBlur: false`) so scrolling lists stay at
+/// 60 FPS; set [frosted] to `true` only on standalone hero/overlay cards.
 class AppCard extends StatelessWidget {
   final Widget child;
   final AppCardVariant variant;
@@ -14,6 +17,7 @@ class AppCard extends StatelessWidget {
   final BorderRadius? borderRadius;
   final double? width;
   final double? height;
+  final bool frosted;
 
   const AppCard({
     super.key,
@@ -25,6 +29,7 @@ class AppCard extends StatelessWidget {
     this.borderRadius,
     this.width,
     this.height,
+    this.frosted = false,
   });
 
   const AppCard.standard({
@@ -35,6 +40,7 @@ class AppCard extends StatelessWidget {
     this.borderRadius,
     this.width,
     this.height,
+    this.frosted = false,
   })  : variant = AppCardVariant.standard,
         onTap = null;
 
@@ -47,6 +53,7 @@ class AppCard extends StatelessWidget {
     this.borderRadius,
     this.width,
     this.height,
+    this.frosted = false,
   }) : variant = AppCardVariant.interactive;
 
   const AppCard.selected({
@@ -58,6 +65,7 @@ class AppCard extends StatelessWidget {
     this.borderRadius,
     this.width,
     this.height,
+    this.frosted = false,
   }) : variant = AppCardVariant.selected;
 
   const AppCard.subtle({
@@ -69,91 +77,60 @@ class AppCard extends StatelessWidget {
     this.borderRadius,
     this.width,
     this.height,
+    this.frosted = false,
   }) : variant = AppCardVariant.subtle;
 
   @override
   Widget build(BuildContext context) {
-    final effectiveRadius = borderRadius ?? AppRadius.card;
+    final isDark = AppColors.isDark(context);
+    final effectiveRadius =
+        borderRadius ?? BorderRadius.circular(AppRadius.glassCard);
 
-    final effectiveBorder = AppColors.adaptiveBorder(context);
-    Color backgroundColor;
-    Border border;
+    AppGlassVariant glassVariant;
+    Color? borderOverride;
+    double borderWidth = 0.85;
+    Color? tintOverride;
     List<BoxShadow> shadows = AppElevation.none;
 
     switch (variant) {
       case AppCardVariant.standard:
-        backgroundColor = AppColors.adaptiveSurface(context);
-        border = Border.all(color: effectiveBorder, width: AppBorders.subtleWidth);
+        glassVariant = AppGlassVariant.regular;
+        shadows = AppElevation.glassCard(isDark);
         break;
-
       case AppCardVariant.interactive:
-        backgroundColor = AppColors.adaptiveSurface(context);
-        border = Border.all(color: effectiveBorder, width: AppBorders.subtleWidth);
-        shadows = AppElevation.subtle;
+        glassVariant = AppGlassVariant.regular;
+        shadows = AppElevation.glassCard(isDark);
         break;
-
       case AppCardVariant.selected:
-        backgroundColor = AppColors.adaptiveSurfaceSecondary(context);
-        border = AppBorders.allSelected;
+        glassVariant = AppGlassVariant.elevated;
+        tintOverride = AppColors.primary.withValues(alpha: isDark ? 0.20 : 0.12);
+        borderOverride = AppColors.adaptivePrimary(context).withValues(alpha: 0.75);
+        borderWidth = 1.25;
+        shadows = AppElevation.glassCard(isDark);
         break;
-
       case AppCardVariant.subtle:
-        backgroundColor = AppColors.adaptiveSurfaceSecondary(context);
-        border = Border.all(
-          color: AppColors.adaptiveSeparator(context),
-          width: AppBorders.subtleWidth,
-        );
+        glassVariant = AppGlassVariant.subtle;
         break;
     }
 
-    if (onTap != null) {
-      return SizedBox(
-        width: width,
-        height: height,
-        child: AppPressable(
-          onTap: onTap,
-          borderRadius: effectiveRadius,
-          backgroundColor: backgroundColor,
-          border: border,
-          shadows: shadows,
-          padding: padding,
-          margin: margin,
-          child: child,
-        ),
-      );
-    }
-
-    Widget card = Material(
-      color: backgroundColor,
-      shape: RoundedRectangleBorder(
-        borderRadius: effectiveRadius,
-        side: border.top,
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: padding,
+    return AppGlassSurface(
+      width: width,
+      height: height,
+      margin: margin,
+      padding: padding,
+      borderRadius: effectiveRadius,
+      squircle: true,
+      variant: glassVariant,
+      useBlur: frosted,
+      tintColor: tintOverride,
+      borderColorOverride: borderOverride,
+      borderWidth: borderWidth,
+      shadows: shadows,
+      onTap: onTap,
+      child: Material(
+        type: MaterialType.transparency,
         child: child,
       ),
     );
-
-    if (shadows.isNotEmpty) {
-      card = DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: effectiveRadius,
-          boxShadow: shadows,
-        ),
-        child: card,
-      );
-    }
-
-    if (width != null || height != null || margin != null) {
-      return Container(
-        width: width,
-        height: height,
-        margin: margin,
-        child: card,
-      );
-    }
-    return card;
   }
 }

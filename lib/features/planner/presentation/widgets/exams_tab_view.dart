@@ -38,35 +38,36 @@ class _ExamsTabViewState extends ConsumerState<ExamsTabView> {
         }).toList();
 
         return ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+          padding: EdgeInsets.fromLTRB(
+            16,
+            8,
+            16,
+            AppDimensions.bottomNavClearance(context),
+          ),
           children: [
             Row(
               children: [
                 Expanded(
-                  child: SegmentedButton<bool>(
-                    showSelectedIcon: false,
-                    segments: [
-                      ButtonSegment(
-                        value: false,
-                        label: Text('Upcoming (${allExams.where((e) => !e.isCompleted).length})'),
-                      ),
-                      ButtonSegment(
-                        value: true,
-                        label: Text('Completed (${allExams.where((e) => e.isCompleted).length})'),
-                      ),
-                    ],
-                    selected: {_showCompleted},
-                    onSelectionChanged: (s) {
-                      if (s.isNotEmpty) setState(() => _showCompleted = s.first);
+                  child: AppSegmentedControl.fromLabels<bool>(
+                    groupValue: _showCompleted,
+                    labels: {
+                      false: 'Upcoming (${allExams.where((e) => !e.isCompleted).length})',
+                      true: 'Done (${allExams.where((e) => e.isCompleted).length})',
+                    },
+                    onValueChanged: (v) {
+                      if (v != null) setState(() => _showCompleted = v);
                     },
                   ),
                 ),
-                const SizedBox(width: 8),
-                FilledButton.icon(
-                  onPressed: () => context.push('/exam/setup'),
-                  icon: const Icon(Icons.add_rounded, size: 18),
-                  label: const Text('Add Exam'),
-                ),
+                if (filtered.isNotEmpty || _showCompleted) ...[
+                  const SizedBox(width: 8),
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(shape: const StadiumBorder()),
+                    onPressed: () => context.push('/exam/setup'),
+                    icon: const Icon(Icons.add_rounded, size: 18),
+                    label: const Text('Add Exam'),
+                  ),
+                ],
               ],
             ),
             if (subjectNames.length > 1) ...[

@@ -15,8 +15,9 @@ class RemindersScreen extends ConsumerWidget {
     final textPrimary = AppColors.adaptiveTextPrimary(context);
     final textSecondary = AppColors.adaptiveTextSecondary(context);
 
-    return Scaffold(
-      backgroundColor: AppColors.adaptiveBackground(context),
+    return AppGlassBackdrop(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppTopBar(
         title: 'Reminders & Alerts',
         actions: [
@@ -117,6 +118,7 @@ class RemindersScreen extends ConsumerWidget {
             },
           ),
         ),
+      ),
       ),
     );
   }

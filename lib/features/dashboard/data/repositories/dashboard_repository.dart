@@ -216,10 +216,30 @@ class DashboardRepository {
     int limit = 4,
   }) async {
     final inboxItems = <DashboardInboxItem>[];
+    final knownMaterialIds = <String>{};
     int count = 0;
 
     try {
       final db = await _localDb.database;
+
+      // Track all canonical material IDs so legacy `files`/`notes` mirrors
+      // with the same ID are never double-counted in the Inbox preview.
+      try {
+        final allMaterials = await db.query(
+          'materials',
+          columns: ['id'],
+          where: 'user_id = ?',
+          whereArgs: [userId],
+        );
+        for (final row in allMaterials) {
+          final id = row['id'] as String?;
+          if (id != null && id.isNotEmpty) {
+            knownMaterialIds.add(id);
+          }
+        }
+      } catch (e) {
+        debugPrint('Error querying material ids for inbox dedup: $e');
+      }
 
       // 1. Query Phase 7 Inbox materials
       try {
@@ -248,7 +268,7 @@ class DashboardRepository {
         debugPrint('Error querying inbox materials: $e');
       }
 
-      // Unorganized files: subject_id IS NULL AND (folder_id IS NULL OR folder_id = '')
+      // Unorganized legacy files not mirrored by canonical materials
       try {
         final unorganizedFiles = await db.query(
           'files',
@@ -256,9 +276,12 @@ class DashboardRepository {
           whereArgs: [userId],
           orderBy: 'created_at DESC',
         );
+        final legacyFiles = unorganizedFiles
+            .where((row) => !knownMaterialIds.contains(row['id'] as String? ?? ''))
+            .toList();
 
-        count += unorganizedFiles.length;
-        for (final row in unorganizedFiles.take(limit)) {
+        count += legacyFiles.length;
+        for (final row in legacyFiles.take(limit)) {
           final id = row['id'] as String? ?? '';
           final title = row['name'] as String? ?? 'Pending File';
           final type = row['file_type'] as String? ?? 'PDF';
@@ -275,7 +298,7 @@ class DashboardRepository {
         debugPrint('Error querying unorganized files: $e');
       }
 
-      // Unorganized notes: subject_id IS NULL AND (folder_id IS NULL OR folder_id = '')
+      // Unorganized legacy notes not mirrored by canonical materials
       try {
         final unorganizedNotes = await db.query(
           'notes',
@@ -283,9 +306,13 @@ class DashboardRepository {
           whereArgs: [userId],
           orderBy: 'created_at DESC',
         );
+        final legacyNotes = unorganizedNotes
+            .where((row) => !knownMaterialIds.contains(row['id'] as String? ?? ''))
+            .toList();
 
-        count += unorganizedNotes.length;
-        for (final row in unorganizedNotes.take(limit - inboxItems.length)) {
+        count += legacyNotes.length;
+        final remaining = (limit - inboxItems.length).clamp(0, limit);
+        for (final row in legacyNotes.take(remaining)) {
           final id = row['id'] as String? ?? '';
           final title = row['title'] as String? ?? 'Quick Note';
           final createdAt = DateTime.tryParse(row['created_at'] as String? ?? '') ?? DateTime.now();

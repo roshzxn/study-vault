@@ -14,6 +14,12 @@ class AppRadius {
   static const double xl = 20;
   static const double full = 9999;
 
+  // Liquid Glass Geometry Tokens
+  static const double glassCard = 20;
+  static const double glassSheet = 28;
+  static const double glassCapsule = 32;
+  static const double glassModal = 24;
+
   // Radius Tokens
   static const Radius rNone = Radius.zero;
   static const Radius rXs = Radius.circular(xs);

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:study_vault/core/design/widgets/app_glass_backdrop.dart';
+import 'package:study_vault/core/design/widgets/app_top_bar.dart';
 import 'package:study_vault/features/feedback/data/repositories/feedback_repository.dart';
 
 class FeedbackScreen extends ConsumerStatefulWidget {
@@ -26,8 +28,10 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Send Feedback')),
+    return AppGlassBackdrop(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: const AppTopBar(title: 'Send Feedback'),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24.0),
         child: Column(
@@ -88,6 +92,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

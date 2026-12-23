@@ -8,14 +8,22 @@ import 'package:study_vault/features/planner/presentation/providers/planner_prov
 /// Displays upcoming exam countdowns with days remaining & syllabus readiness bar.
 class UpcomingExamsStrip extends ConsumerWidget {
   final bool isCompact;
+  final bool autoHideEmpty;
 
-  const UpcomingExamsStrip({super.key, this.isCompact = false});
+  const UpcomingExamsStrip({
+    super.key,
+    this.isCompact = false,
+    this.autoHideEmpty = false,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final exams = (ref.watch(examsProvider).valueOrNull ?? const [])
         .where((e) => !e.isCompleted)
         .toList();
+    if (autoHideEmpty && exams.isEmpty) {
+      return const SizedBox.shrink();
+    }
     final textPrimary = AppColors.adaptiveTextPrimary(context);
     final textSecondary = AppColors.adaptiveTextSecondary(context);
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
+import 'package:study_vault/core/design/widgets/app_glass_surface.dart';
 
 /// Floating bulk selection toolbar for batch operations.
 class BulkActionBar extends StatelessWidget {
@@ -34,21 +35,15 @@ class BulkActionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final isDark = AppColors.isDark(context);
+    return AppGlassSurface(
       margin: const EdgeInsets.all(AppSpacing.md),
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
-      decoration: BoxDecoration(
-        color: AppColors.adaptiveSurface(context),
-        borderRadius: AppRadius.card,
-        border: Border.all(color: AppColors.adaptiveBorder(context)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.24),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+      pill: true,
+      variant: AppGlassVariant.chrome,
+      useBlur: true,
+      blurSigma: 26,
+      shadows: AppElevation.floatingCapsule(isDark),
       child: Row(
         children: [
           IconButton(

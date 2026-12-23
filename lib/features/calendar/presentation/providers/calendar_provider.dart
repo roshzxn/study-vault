@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:study_vault/features/academic/presentation/providers/academic_workspace_provider.dart';
 import 'package:study_vault/features/planner/presentation/providers/planner_providers.dart';
+import 'package:study_vault/features/planner/presentation/providers/timetable_schedule_provider.dart';
 import 'package:study_vault/features/tasks/presentation/providers/tasks_provider.dart';
 import '../../../planner/domain/models/academic_event.dart';
 import '../../domain/models/calendar_item.dart';
@@ -15,9 +16,11 @@ List<CalendarItem> buildCalendarItemsForDate({
   required List<AcademicTask> tasks,
   required List<AcademicEvent> events,
   Map<String, String> subjectNamesById = const {},
+  int? overrideDaySlot,
+  bool includeTimetable = true,
 }) {
   final items = <CalendarItem>[];
-  final dow = date.weekday;
+  final targetSlot = overrideDaySlot ?? date.weekday;
   final targetDay = DateTime(date.year, date.month, date.day);
 
   // 1. Holidays & Custom Events (check holidays first so user sees breaks clearly)
@@ -45,37 +48,39 @@ List<CalendarItem> buildCalendarItemsForDate({
     );
   }
 
-  // 2. Classes from Timetable for matching weekday (skip if non-recurring & mismatch)
-  for (final cls in timetable) {
-    if (cls.dayOfWeek != dow) continue;
-    if (cls.entryType == TimetableEntryType.breakTime) continue;
-    if (!cls.isRecurring && cls.specificDate != null) {
-      final spec = DateTime.tryParse(cls.specificDate!);
-      if (spec != null &&
-          (spec.year != date.year || spec.month != date.month || spec.day != date.day)) {
-        continue;
+  // 2. Classes from Timetable for matching weekday or active Day-Order slot
+  if (includeTimetable) {
+    for (final cls in timetable) {
+      if (cls.dayOfWeek != targetSlot) continue;
+      if (cls.entryType == TimetableEntryType.breakTime) continue;
+      if (!cls.isRecurring && cls.specificDate != null) {
+        final spec = DateTime.tryParse(cls.specificDate!);
+        if (spec != null &&
+            (spec.year != date.year || spec.month != date.month || spec.day != date.day)) {
+          continue;
+        }
       }
+      final start = targetDay.add(Duration(minutes: cls.startMinutes));
+      final end = targetDay.add(Duration(minutes: cls.endMinutes));
+      items.add(
+        CalendarItem(
+          id: 'tt_${cls.id}_${targetDay.toIso8601String().split('T').first}',
+          sourceId: cls.id,
+          title: cls.title,
+          subtitle: [
+            if (cls.room != null && cls.room!.isNotEmpty) 'Room ${cls.room}',
+            if (cls.teacherName != null && cls.teacherName!.isNotEmpty) cls.teacherName!,
+          ].join(' • '),
+          kind: CalendarItemKind.classSession,
+          dateTime: start,
+          endTime: end,
+          subjectId: cls.subjectId,
+          subjectName: cls.subjectId != null ? subjectNamesById[cls.subjectId!] : null,
+          room: cls.room,
+          colorHex: cls.colorHex,
+        ),
+      );
     }
-    final start = targetDay.add(Duration(minutes: cls.startMinutes));
-    final end = targetDay.add(Duration(minutes: cls.endMinutes));
-    items.add(
-      CalendarItem(
-        id: 'tt_${cls.id}_${targetDay.toIso8601String().split('T').first}',
-        sourceId: cls.id,
-        title: cls.title,
-        subtitle: [
-          if (cls.room != null && cls.room!.isNotEmpty) 'Room ${cls.room}',
-          if (cls.teacherName != null && cls.teacherName!.isNotEmpty) cls.teacherName!,
-        ].join(' • '),
-        kind: CalendarItemKind.classSession,
-        dateTime: start,
-        endTime: end,
-        subjectId: cls.subjectId,
-        subjectName: cls.subjectId != null ? subjectNamesById[cls.subjectId!] : null,
-        room: cls.room,
-        colorHex: cls.colorHex,
-      ),
-    );
   }
 
   // 3. Exams on this date
@@ -167,11 +172,16 @@ class ExamGoalItemRef {
 
 final calendarItemsForDayProvider = Provider.family<List<CalendarItem>, DateTime>((ref, date) {
   final timetable = ref.watch(timetableProvider).valueOrNull ?? const [];
+  final scheduleConfig = ref.watch(timetableScheduleProvider);
   final exams = ref.watch(examsProvider).valueOrNull ?? const [];
   final tasks = ref.watch(tasksProvider).tasks;
   final events = ref.watch(academicEventsProvider).valueOrNull ?? const [];
   final subjects = ref.watch(academicWorkspaceProvider.select((s) => s.subjects));
   final subjectMap = {for (final s in subjects) s.id: s.name};
+
+  final now = DateTime.now();
+  final isToday =
+      date.year == now.year && date.month == now.month && date.day == now.day;
 
   return buildCalendarItemsForDate(
     date: date,
@@ -193,5 +203,8 @@ final calendarItemsForDayProvider = Provider.family<List<CalendarItem>, DateTime
     tasks: tasks,
     events: events,
     subjectNamesById: subjectMap,
+    overrideDaySlot:
+        scheduleConfig.isDayOrder && isToday ? scheduleConfig.clampedActiveDayIndex : null,
+    includeTimetable: !scheduleConfig.isDayOrder || isToday,
   );
 });

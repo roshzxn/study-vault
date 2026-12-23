@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:study_vault/core/design/tokens/tokens.dart';
-import 'package:study_vault/core/design/widgets/app_pressable.dart';
+import 'package:study_vault/core/design/design_system.dart';
 import '../../domain/models/models.dart';
 
 /// Academic folder card displaying name, material and subfolder counts, and context actions.
@@ -22,6 +21,8 @@ class FolderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final accent = PersonalizationScope.of(context).accent.adaptive(context);
+    final isDark = AppColors.isDark(context);
     final contentsParts = <String>[];
     if (folder.materialCount > 0) {
       contentsParts.add('${folder.materialCount} ${folder.materialCount == 1 ? 'material' : 'materials'}');
@@ -31,33 +32,25 @@ class FolderCard extends StatelessWidget {
     }
     final subtitle = contentsParts.isEmpty ? 'Empty folder' : contentsParts.join(' • ');
 
-    return AppPressable(
+    return AppCard.interactive(
       onTap: onTap,
       borderRadius: AppRadius.card,
-      backgroundColor: AppColors.adaptiveSurface(context),
-      border: Border.all(
-        color: AppColors.adaptiveBorder(context),
-        width: AppBorders.subtleWidth,
-      ),
-      shadows: const [
-        BoxShadow(
-          color: Color(0x1F000000),
-          blurRadius: 4,
-          offset: Offset(0, 2),
-        ),
-      ],
       padding: const EdgeInsets.all(AppSpacing.md),
       child: Row(
         children: [
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.12),
+              color: accent.withValues(alpha: isDark ? 0.18 : 0.12),
               borderRadius: AppRadius.button,
+              border: Border.all(
+                color: accent.withValues(alpha: isDark ? 0.28 : 0.20),
+                width: 0.75,
+              ),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.folder_rounded,
-              color: AppColors.primaryLight,
+              color: accent,
               size: 22,
             ),
           ),
@@ -88,58 +81,58 @@ class FolderCard extends StatelessWidget {
             ),
           ),
           PopupMenuButton<String>(
-              icon: Icon(Icons.more_vert_rounded, size: 18, color: AppColors.adaptiveTextMuted(context)),
-              color: AppColors.adaptiveSurface(context),
-              shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-              onSelected: (val) {
-                switch (val) {
-                  case 'rename':
-                    onRename?.call();
-                    break;
-                  case 'move':
-                    onMove?.call();
-                    break;
-                  case 'delete':
-                    onDelete?.call();
-                    break;
-                }
-              },
-              itemBuilder: (ctx) => [
-                PopupMenuItem(
-                  value: 'rename',
-                  child: Row(
-                    children: [
-                      Icon(Icons.edit_outlined, size: 18, color: AppColors.adaptiveTextPrimary(ctx)),
-                      const SizedBox(width: 8),
-                      const Text('Rename Folder'),
-                    ],
-                  ),
+            icon: Icon(Icons.more_vert_rounded, size: 18, color: AppColors.adaptiveTextMuted(context)),
+            color: AppColors.adaptiveSurface(context),
+            shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
+            onSelected: (val) {
+              switch (val) {
+                case 'rename':
+                  onRename?.call();
+                  break;
+                case 'move':
+                  onMove?.call();
+                  break;
+                case 'delete':
+                  onDelete?.call();
+                  break;
+              }
+            },
+            itemBuilder: (ctx) => [
+              PopupMenuItem(
+                value: 'rename',
+                child: Row(
+                  children: [
+                    Icon(Icons.edit_outlined, size: 18, color: AppColors.adaptiveTextPrimary(ctx)),
+                    const SizedBox(width: 8),
+                    const Text('Rename Folder'),
+                  ],
                 ),
-                PopupMenuItem(
-                  value: 'move',
-                  child: Row(
-                    children: [
-                      Icon(Icons.drive_file_move_outlined, size: 18, color: AppColors.adaptiveTextPrimary(ctx)),
-                      const SizedBox(width: 8),
-                      const Text('Move Folder'),
-                    ],
-                  ),
+              ),
+              PopupMenuItem(
+                value: 'move',
+                child: Row(
+                  children: [
+                    Icon(Icons.drive_file_move_outlined, size: 18, color: AppColors.adaptiveTextPrimary(ctx)),
+                    const SizedBox(width: 8),
+                    const Text('Move Folder'),
+                  ],
                 ),
-                const PopupMenuDivider(),
-                PopupMenuItem(
-                  value: 'delete',
-                  child: Row(
-                    children: [
-                      const Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.error),
-                      const SizedBox(width: 8),
-                      Text('Delete Folder', style: TextStyle(color: AppColors.error)),
-                    ],
-                  ),
+              ),
+              const PopupMenuDivider(),
+              const PopupMenuItem(
+                value: 'delete',
+                child: Row(
+                  children: [
+                    Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.error),
+                    SizedBox(width: 8),
+                    Text('Delete Folder', style: TextStyle(color: AppColors.error)),
+                  ],
                 ),
-              ],
-            ),
-          ],
-        ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

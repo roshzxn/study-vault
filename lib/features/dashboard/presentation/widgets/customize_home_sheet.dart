@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
 import 'package:study_vault/core/design/widgets/widgets.dart';
 import 'package:study_vault/features/academic/presentation/providers/academic_workspace_provider.dart';
@@ -8,18 +9,30 @@ import '../providers/home_customization_provider.dart';
 
 /// Apple HIG modal bottom sheet allowing full Home Dashboard customization:
 /// - Education / Mode Presets
-/// - Compact vs Detailed Density
-/// - Drag-to-reorder & Visibility Toggles per section
-/// - Pin Quick Actions & Favorite Subjects
+/// - Header Style & Toggles
+/// - Compact vs Detailed Density & Auto-hide Empty Cards
+/// - Drag-to-reorder & Visibility Toggles for all 13 sections
+/// - Toggle & Drag-Reorder Quick Actions + Pin Favorite Subjects
+/// - Direct shortcut to the full Appearance Studio
 class CustomizeHomeSheet extends ConsumerWidget {
-  const CustomizeHomeSheet({super.key});
+  final bool showHeader;
+  const CustomizeHomeSheet({super.key, this.showHeader = true});
 
   static Future<void> show(BuildContext context) {
-    return showModalBottomSheet<void>(
+    return AppBottomSheet.show<void>(
       context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (_) => const CustomizeHomeSheet(),
+      title: 'Customize Home',
+      isScrollable: true,
+      maxHeightFactor: 0.92,
+      padding: const EdgeInsets.all(AppSpacing.md),
+      trailing: Consumer(
+        builder: (context, ref, _) => TextButton(
+          onPressed: () =>
+              ref.read(homeCustomizationProvider.notifier).resetToDefault(),
+          child: const Text('Reset'),
+        ),
+      ),
+      child: const CustomizeHomeSheet(showHeader: false),
     );
   }
 
@@ -27,217 +40,346 @@ class CustomizeHomeSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final config = ref.watch(homeCustomizationProvider);
     final notifier = ref.read(homeCustomizationProvider.notifier);
-    final subjects = ref.watch(academicWorkspaceProvider.select((s) => s.subjects));
+    final subjects =
+        ref.watch(academicWorkspaceProvider.select((s) => s.subjects));
     final textPrimary = AppColors.adaptiveTextPrimary(context);
     final textSecondary = AppColors.adaptiveTextSecondary(context);
 
-    return DraggableScrollableSheet(
-      initialChildSize: 0.86,
-      minChildSize: 0.55,
-      maxChildSize: 0.96,
-      expand: false,
-      builder: (context, scrollController) {
-        return Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 12, 8),
-              child: Column(
-                children: [
-                  Container(
-                    width: 36,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: AppColors.adaptiveBorder(context),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Customize Home',
-                              style: AppTypography.title.copyWith(
-                                color: textPrimary,
-                                fontSize: 18,
-                              ),
-                            ),
-                            Text(
-                              'Reorder sections, pin subjects & choose a layout mode',
-                              style: AppTypography.caption.copyWith(color: textSecondary),
-                            ),
-                          ],
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () => notifier.resetToDefault(),
-                        child: const Text('Reset'),
-                      ),
-                      IconButton(
-                        tooltip: 'Done',
-                        icon: const Icon(Icons.close_rounded),
-                        onPressed: () => Navigator.of(context).pop(),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            Divider(color: AppColors.adaptiveSeparator(context), height: 1),
-            Expanded(
-              child: ListView(
-                controller: scrollController,
-                padding: const EdgeInsets.all(AppSpacing.md),
-                children: [
-                  Text(
-                    'LAYOUT PRESETS',
-                    style: AppTypography.sectionHeader.copyWith(color: textSecondary),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      HomePreset.school,
-                      HomePreset.college,
-                      HomePreset.university,
-                      HomePreset.examCrunch,
-                      HomePreset.minimal,
-                    ].map((preset) {
-                      final selected = config.preset == preset;
-                      return ChoiceChip(
-                        label: Text(preset.label),
-                        selected: selected,
-                        onSelected: (_) => notifier.applyPreset(preset),
-                      );
-                    }).toList(),
-                  ),
-                  const SizedBox(height: 20),
-
-                  Text(
-                    'CARD DENSITY',
-                    style: AppTypography.sectionHeader.copyWith(color: textSecondary),
-                  ),
-                  const SizedBox(height: 8),
-                  SegmentedButton<HomeCardDensity>(
-                    segments: HomeCardDensity.values
-                        .map((d) => ButtonSegment(value: d, label: Text(d.label)))
-                        .toList(),
-                    selected: {config.density},
-                    onSelectionChanged: (set) {
-                      if (set.isNotEmpty) notifier.setDensity(set.first);
-                    },
-                  ),
-                  const SizedBox(height: 20),
-
-                  Text(
-                    'SECTIONS (DRAG TO REORDER & TOGGLE)',
-                    style: AppTypography.sectionHeader.copyWith(color: textSecondary),
-                  ),
-                  const SizedBox(height: 8),
-                  AppCard.standard(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: ReorderableListView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      buildDefaultDragHandles: false,
-                      itemCount: config.orderedWidgets.length,
-                      onReorderItem: notifier.reorderWidgets,
-                      itemBuilder: (context, index) {
-                        final widgetId = config.orderedWidgets[index];
-                        final visible = config.isVisible(widgetId);
-                        return ListTile(
-                          key: ValueKey('custom_widget_${widgetId.id}'),
-                          dense: true,
-                          leading: ReorderableDragStartListener(
-                            index: index,
-                            child: Icon(
-                              Icons.drag_handle_rounded,
-                              color: textSecondary,
-                            ),
-                          ),
-                          title: Text(
-                            widgetId.label,
-                            style: AppTypography.body.copyWith(
-                              color: visible ? textPrimary : textSecondary,
-                              fontWeight: visible ? FontWeight.w600 : FontWeight.w400,
-                            ),
-                          ),
-                          trailing: Switch.adaptive(
-                            value: visible,
-                            onChanged: (_) => notifier.toggleWidgetVisibility(widgetId),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-
-                  Text(
-                    'PIN QUICK ACTIONS',
-                    style: AppTypography.sectionHeader.copyWith(color: textSecondary),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: QuickActionId.values.map((action) {
-                      final active = config.pinnedQuickActions.contains(action);
-                      return FilterChip(
-                        label: Text(action.label),
-                        selected: active,
-                        onSelected: (_) => notifier.toggleQuickAction(action),
-                      );
-                    }).toList(),
-                  ),
-
-                  if (subjects.isNotEmpty) ...[
-                    const SizedBox(height: 20),
+    final content = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (showHeader) ...[
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      'PIN FAVORITE SUBJECTS',
-                      style: AppTypography.sectionHeader.copyWith(color: textSecondary),
+                      'Customize Home',
+                      style: AppTypography.title.copyWith(
+                        color: textPrimary,
+                        fontSize: 18,
+                      ),
                     ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: subjects.map((subject) {
-                        final pinned = config.pinnedSubjectIds.contains(subject.id);
-                        return FilterChip(
-                          avatar: Container(
-                            width: 10,
-                            height: 10,
-                            decoration: BoxDecoration(
-                              color: AppColors.colorForSubject(
-                                hex: subject.colorHex,
-                                name: subject.name,
-                              ),
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          label: Text(subject.name),
-                          selected: pinned,
-                          onSelected: (_) => notifier.togglePinnedSubject(subject.id),
-                        );
-                      }).toList(),
+                    Text(
+                      'Header style, section order, quick actions & appearance',
+                      style:
+                          AppTypography.caption.copyWith(color: textSecondary),
                     ),
                   ],
-
-                  const SizedBox(height: 28),
-                  AppButton.primary(
-                    text: 'Done Customizing',
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                  const SizedBox(height: 12),
-                ],
+                ),
               ),
+              TextButton(
+                onPressed: () => notifier.resetToDefault(),
+                child: const Text('Reset'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+        ],
+
+        // Shortcut to Appearance Studio
+        AppCard.interactive(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          onTap: () {
+            final nav = Navigator.maybeOf(context);
+            final router = GoRouter.maybeOf(context);
+            if (router != null) {
+              if (!showHeader && nav != null && nav.canPop()) {
+                nav.pop();
+              }
+              router.push('/settings/appearance');
+            }
+          },
+          child: Row(
+            children: [
+              const Icon(Icons.palette_outlined,
+                  color: AppColors.primaryLight, size: 20),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Appearance Studio',
+                      style: AppTypography.body.copyWith(
+                        color: textPrimary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      'Colors, moods, glass, text size, nav bar & + button',
+                      style: AppTypography.caption.copyWith(
+                        color: textSecondary,
+                        fontSize: 11.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: textSecondary, size: 20),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+
+        Text(
+          'LAYOUT PRESETS',
+          style: AppTypography.sectionHeader.copyWith(color: textSecondary),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            HomePreset.school,
+            HomePreset.college,
+            HomePreset.university,
+            HomePreset.examCrunch,
+            HomePreset.minimal,
+          ].map((preset) {
+            final selected = config.preset == preset;
+            return ChoiceChip(
+              shape: const StadiumBorder(),
+              label: Text(preset.label),
+              selected: selected,
+              onSelected: (_) => notifier.applyPreset(preset),
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 20),
+
+        Text(
+          'HEADER STYLE',
+          style: AppTypography.sectionHeader.copyWith(color: textSecondary),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          child: AppSegmentedControl.fromLabels<HomeHeaderStyle>(
+            groupValue: config.headerStyle,
+            labels: {
+              for (final s in HomeHeaderStyle.values) s: s.label,
+            },
+            onValueChanged: (s) {
+              if (s != null) notifier.setHeaderStyle(s);
+            },
+          ),
+        ),
+        const SizedBox(height: 8),
+        AppCard.standard(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Column(
+            children: [
+              SwitchListTile.adaptive(
+                dense: true,
+                title: Text(
+                  'Show Greeting Line',
+                  style: AppTypography.body.copyWith(color: textPrimary),
+                ),
+                value: config.showGreeting,
+                onChanged: notifier.setShowGreeting,
+              ),
+              SwitchListTile.adaptive(
+                dense: true,
+                title: Text(
+                  'Show Sync Status Dot',
+                  style: AppTypography.body.copyWith(color: textPrimary),
+                ),
+                value: config.showSyncDot,
+                onChanged: notifier.setShowSyncDot,
+              ),
+              SwitchListTile.adaptive(
+                dense: true,
+                title: Text(
+                  'Workspace Pill Inside Search',
+                  style: AppTypography.body.copyWith(color: textPrimary),
+                ),
+                value: config.showWorkspacePill,
+                onChanged: notifier.setShowWorkspacePill,
+              ),
+              SwitchListTile.adaptive(
+                dense: true,
+                title: Text(
+                  'Auto-hide Empty Cards',
+                  style: AppTypography.body.copyWith(color: textPrimary),
+                ),
+                subtitle: Text(
+                  'Hide classrooms, exams, or inbox when empty',
+                  style: AppTypography.caption.copyWith(color: textSecondary),
+                ),
+                value: config.autoHideEmpty,
+                onChanged: notifier.setAutoHideEmpty,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+
+        Text(
+          'CARD DENSITY',
+          style: AppTypography.sectionHeader.copyWith(color: textSecondary),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          child: AppSegmentedControl.fromLabels<HomeCardDensity>(
+            groupValue: config.density,
+            labels: {
+              for (final d in HomeCardDensity.values) d: d.label,
+            },
+            onValueChanged: (d) {
+              if (d != null) notifier.setDensity(d);
+            },
+          ),
+        ),
+        const SizedBox(height: 20),
+
+        Text(
+          'SECTIONS (DRAG TO REORDER & TOGGLE)',
+          style: AppTypography.sectionHeader.copyWith(color: textSecondary),
+        ),
+        const SizedBox(height: 8),
+        AppCard.standard(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: ReorderableListView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            buildDefaultDragHandles: false,
+            itemCount: config.orderedWidgets.length,
+            onReorderItem: notifier.reorderWidgets,
+            itemBuilder: (context, index) {
+              final widgetId = config.orderedWidgets[index];
+              final visible = config.isVisible(widgetId);
+              return ListTile(
+                key: ValueKey('custom_widget_${widgetId.id}'),
+                dense: true,
+                leading: ReorderableDragStartListener(
+                  index: index,
+                  child: Icon(
+                    Icons.drag_handle_rounded,
+                    color: textSecondary,
+                  ),
+                ),
+                title: Text(
+                  widgetId.label,
+                  style: AppTypography.body.copyWith(
+                    color: visible ? textPrimary : textSecondary,
+                    fontWeight: visible ? FontWeight.w600 : FontWeight.w400,
+                  ),
+                ),
+                trailing: Switch.adaptive(
+                  value: visible,
+                  onChanged: (_) => notifier.toggleWidgetVisibility(widgetId),
+                ),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 20),
+
+        Text(
+          'PIN QUICK ACTIONS',
+          style: AppTypography.sectionHeader.copyWith(color: textSecondary),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: QuickActionId.values.map((action) {
+            final active = config.pinnedQuickActions.contains(action);
+            return FilterChip(
+              shape: const StadiumBorder(),
+              label: Text(action.label),
+              selected: active,
+              onSelected: (_) => notifier.toggleQuickAction(action),
+            );
+          }).toList(),
+        ),
+        if (config.pinnedQuickActions.length > 1) ...[
+          const SizedBox(height: 10),
+          AppCard.standard(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: ReorderableListView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              buildDefaultDragHandles: false,
+              itemCount: config.pinnedQuickActions.length,
+              onReorderItem: notifier.reorderQuickActions,
+              itemBuilder: (context, index) {
+                final action = config.pinnedQuickActions[index];
+                return ListTile(
+                  key: ValueKey('custom_qa_${action.id}'),
+                  dense: true,
+                  visualDensity: VisualDensity.compact,
+                  leading: ReorderableDragStartListener(
+                    index: index,
+                    child: Icon(Icons.drag_handle_rounded,
+                        size: 18, color: textSecondary),
+                  ),
+                  title: Text(
+                    action.label,
+                    style: AppTypography.caption.copyWith(
+                      color: textPrimary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                );
+              },
             ),
-          ],
-        );
-      },
+          ),
+        ],
+
+        if (subjects.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          Text(
+            'PIN FAVORITE SUBJECTS',
+            style: AppTypography.sectionHeader.copyWith(color: textSecondary),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: subjects.map((subject) {
+              final pinned = config.pinnedSubjectIds.contains(subject.id);
+              return FilterChip(
+                shape: const StadiumBorder(),
+                avatar: Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(
+                    color: AppColors.colorForSubject(
+                      hex: subject.colorHex,
+                      name: subject.name,
+                    ),
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                label: Text(subject.name),
+                selected: pinned,
+                onSelected: (_) => notifier.togglePinnedSubject(subject.id),
+              );
+            }).toList(),
+          ),
+        ],
+
+        const SizedBox(height: 24),
+        AppButton.primary(
+          text: 'Done Customizing',
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        const SizedBox(height: 12),
+      ],
+    );
+
+    if (!showHeader) return content;
+
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: content,
     );
   }
 }

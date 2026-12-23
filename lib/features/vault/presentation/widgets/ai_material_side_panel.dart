@@ -21,18 +21,13 @@ class AiMaterialSidePanel extends ConsumerStatefulWidget {
   });
 
   static Future<void> showModal(BuildContext context, MaterialItem material) {
-    return showModalBottomSheet(
+    return AppBottomSheet.show(
       context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      barrierColor: Colors.black.withValues(alpha: 0.48),
-      builder: (ctx) => AppBottomSheet(
-        padding: EdgeInsets.zero,
-        child: SizedBox(
-          height: MediaQuery.of(ctx).size.height * 0.72,
-          child: AiMaterialSidePanel(material: material),
-        ),
+      isScrollable: false,
+      padding: EdgeInsets.zero,
+      child: SizedBox(
+        height: MediaQuery.of(context).size.height * 0.72,
+        child: AiMaterialSidePanel(material: material),
       ),
     );
   }
@@ -376,13 +371,9 @@ class _AiMaterialSidePanelState extends ConsumerState<AiMaterialSidePanel> {
     required VoidCallback? onTap,
   }) {
     return Builder(
-      builder: (context) => Card(
+      builder: (context) => AppCard.standard(
         margin: const EdgeInsets.only(bottom: AppSpacing.sm),
-        color: AppColors.adaptiveSurfaceSecondary(context),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: AppColors.adaptiveBorder(context), width: 0.5),
-        ),
+        padding: EdgeInsets.zero,
         child: ListTile(
           leading: CircleAvatar(
             backgroundColor: AppColors.primary.withValues(alpha: 0.12),

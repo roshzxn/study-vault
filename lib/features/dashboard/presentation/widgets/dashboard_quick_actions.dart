@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
+import 'package:study_vault/core/design/widgets/app_glass_surface.dart';
 import '../../domain/models/home_layout_config.dart';
 import '../providers/home_customization_provider.dart';
 
@@ -39,6 +40,15 @@ class DashboardQuickActions extends ConsumerWidget {
               ),
             );
           }),
+          if (!config.pinnedQuickActions.contains(QuickActionId.vault)) ...[
+            _QuickActionPill(
+              icon: Icons.folder_copy_outlined,
+              label: 'Vault',
+              accentColor: AppColors.primaryLight,
+              onTap: () => context.push('/library'),
+            ),
+            const SizedBox(width: AppSpacing.xs),
+          ],
           _QuickActionPill(
             icon: Icons.add_rounded,
             label: isPersonalLearning ? 'Add Topic' : 'Add Subject',
@@ -95,14 +105,14 @@ class DashboardQuickActions extends ConsumerWidget {
           icon: Icons.auto_awesome_rounded,
           label: 'Ask AI',
           color: AppColors.primary,
-          onTap: () => context.go('/ai'),
+          onTap: () => context.push('/ai'),
         );
       case QuickActionId.flashcards:
         return (
           icon: Icons.style_outlined,
           label: 'Flashcards',
           color: const Color(0xFFBF5AF2),
-          onTap: () => context.go('/tools'),
+          onTap: () => context.push('/tools'),
         );
       case QuickActionId.attendance:
         return (
@@ -110,6 +120,34 @@ class DashboardQuickActions extends ConsumerWidget {
           label: 'Attendance',
           color: AppColors.success,
           onTap: () => context.go('/planner?tab=4'),
+        );
+      case QuickActionId.vault:
+        return (
+          icon: Icons.folder_copy_outlined,
+          label: 'Vault',
+          color: AppColors.primaryLight,
+          onTap: () => context.push('/library'),
+        );
+      case QuickActionId.studyTools:
+        return (
+          icon: Icons.school_outlined,
+          label: 'Study Tools',
+          color: const Color(0xFF64D2FF),
+          onTap: () => context.push('/tools'),
+        );
+      case QuickActionId.calendar:
+        return (
+          icon: Icons.calendar_month_outlined,
+          label: 'Calendar',
+          color: AppColors.info,
+          onTap: () => context.go('/calendar'),
+        );
+      case QuickActionId.exams:
+        return (
+          icon: Icons.event_note_outlined,
+          label: 'Exams',
+          color: AppColors.warning,
+          onTap: () => context.go('/planner?tab=2'),
         );
     }
   }
@@ -133,41 +171,34 @@ class _QuickActionPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = AppColors.isDark(context);
-    final bgColor = isPrimary
-        ? accentColor.withValues(alpha: isDark ? 0.22 : 0.14)
-        : AppColors.adaptiveSurface(context);
-    final borderColor = isPrimary
-        ? accentColor.withValues(alpha: isDark ? 0.50 : 0.35)
-        : AppColors.adaptiveBorder(context);
     final fgColor = AppColors.adaptiveTextPrimary(context);
 
-    return Material(
-      color: bgColor,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
-        side: BorderSide(color: borderColor, width: 0.9),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 17, color: accentColor),
-              const SizedBox(width: 7),
-              Text(
-                label,
-                style: AppTypography.caption.copyWith(
-                  color: fgColor,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13,
-                ),
-              ),
-            ],
+    return AppGlassSurface(
+      pill: true,
+      variant: isPrimary ? AppGlassVariant.elevated : AppGlassVariant.regular,
+      tintColor: isPrimary
+          ? accentColor.withValues(alpha: isDark ? 0.24 : 0.14)
+          : null,
+      borderColorOverride: isPrimary
+          ? accentColor.withValues(alpha: isDark ? 0.55 : 0.38)
+          : null,
+      borderWidth: isPrimary ? 1.0 : 0.8,
+      onTap: onTap,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 17, color: accentColor),
+          const SizedBox(width: 7),
+          Text(
+            label,
+            style: AppTypography.caption.copyWith(
+              color: fgColor,
+              fontWeight: FontWeight.w600,
+              fontSize: 13,
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

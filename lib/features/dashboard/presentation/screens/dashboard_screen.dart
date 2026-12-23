@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
 import 'package:study_vault/core/design/widgets/add_material_sheet.dart';
 import 'package:study_vault/core/design/widgets/app_loading_state.dart';
+import 'package:study_vault/core/design/widgets/app_status_bar_scrim.dart';
 import 'package:study_vault/features/academic/presentation/providers/academic_workspace_provider.dart';
 import 'package:study_vault/features/academic/presentation/widgets/personal_topic_edit_dialog.dart';
 import 'package:study_vault/features/academic/presentation/widgets/subject_edit_dialog.dart';
@@ -12,6 +13,7 @@ import 'package:study_vault/features/dashboard/presentation/providers/home_custo
 import 'package:study_vault/features/gamification/presentation/providers/gamification_provider.dart';
 import 'package:study_vault/features/planner/domain/models/timetable_entry.dart';
 import 'package:study_vault/features/planner/presentation/providers/planner_providers.dart';
+import 'package:study_vault/features/planner/presentation/providers/timetable_schedule_provider.dart';
 import 'package:study_vault/features/tasks/presentation/providers/tasks_provider.dart';
 import 'package:study_vault/features/vault/presentation/providers/vault_provider.dart';
 import '../widgets/ai_insights_card.dart';
@@ -32,8 +34,9 @@ import '../widgets/today_tasks_card.dart';
 import '../widgets/up_next_class_card.dart';
 import '../widgets/upcoming_exams_strip.dart';
 
-/// Redesigned Apple HIG Student Academic Planner Dashboard.
-/// Customizable modular Bento layout with presets, visibility toggles, and drag ordering.
+/// Ultra-clean Apple HIG Student Academic Planner Dashboard.
+/// Customizable modular Bento layout with 2-row header, status-bar scrim,
+/// 13 reorderable sections, presets, and auto-hide empty cards.
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
 
@@ -70,114 +73,111 @@ class DashboardScreen extends ConsumerWidget {
     final notifier = ref.read(dashboardProvider.notifier);
     final config = ref.watch(homeCustomizationProvider);
 
+    final hasMultipleWorkspaces = state.workspaces.length > 1;
+    final hasPeriods = !state.isPersonalLearning && state.history.isNotEmpty;
+    final showInlineContextPill = config.showWorkspacePill &&
+        config.headerStyle != HomeHeaderStyle.classic &&
+        (hasMultipleWorkspaces || hasPeriods);
+    final inlineContextLabel = hasPeriods
+        ? state.selectedPeriodName
+        : (hasMultipleWorkspaces ? state.activeWorkspace?.name : null);
+
     return Scaffold(
-      backgroundColor: AppColors.adaptiveBackground(context),
-      body: RefreshIndicator(
-        onRefresh: () => _refreshAll(ref),
-        child: CustomScrollView(
-          physics: const AlwaysScrollableScrollPhysics(
-            parent: BouncingScrollPhysics(),
-          ),
-          slivers: [
-            SliverSafeArea(
-              bottom: false,
-              sliver: SliverPadding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.md,
-                  AppSpacing.md,
-                  AppSpacing.md,
-                  104,
-                ),
-                sliver: SliverToBoxAdapter(
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        maxWidth: AppDimensions.contentMaxWidth,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          DashboardAcademicHeader(
-                            state: state,
-                            onWorkspaceSelected: notifier.selectWorkspace,
-                            onPeriodSelected: notifier.selectPeriod,
+      backgroundColor: Colors.transparent,
+      body: Stack(
+        children: [
+          RefreshIndicator(
+            onRefresh: () => _refreshAll(ref),
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: BouncingScrollPhysics(),
+              ),
+              slivers: [
+                SliverSafeArea(
+                  bottom: false,
+                  sliver: SliverPadding(
+                    padding: EdgeInsets.fromLTRB(
+                      AppSpacing.md,
+                      AppSpacing.sm,
+                      AppSpacing.md,
+                      AppDimensions.bottomNavClearance(context),
+                    ),
+                    sliver: SliverToBoxAdapter(
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            maxWidth: AppDimensions.contentMaxWidth,
                           ),
-                          const SizedBox(height: AppSpacing.md),
-
-                          if (state.isViewingHistoricalPeriod) ...[
-                            HistoricalPeriodBanner(
-                              periodName: state.selectedPeriodName,
-                              currentPeriodName: state.currentPeriodName,
-                              onSwitchToCurrent: () => notifier.selectPeriod(
-                                state.currentPeriod?.id ?? '',
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              DashboardAcademicHeader(
+                                state: state,
+                                onWorkspaceSelected: notifier.selectWorkspace,
+                                onPeriodSelected: notifier.selectPeriod,
                               ),
-                            ),
-                            const SizedBox(height: AppSpacing.md),
-                          ],
+                              const SizedBox(height: 12),
 
-                          const DashboardSearchBar(),
-                          const SizedBox(height: AppSpacing.md),
+                              if (state.isViewingHistoricalPeriod) ...[
+                                HistoricalPeriodBanner(
+                                  periodName: state.selectedPeriodName,
+                                  currentPeriodName: state.currentPeriodName,
+                                  onSwitchToCurrent: () => notifier.selectPeriod(
+                                    state.currentPeriod?.id ?? '',
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                              ],
 
-                          if (state.isLoading && state.subjects.isEmpty) ...[
-                            const AppLoadingState(
-                              message: 'Loading your academic planner...',
-                            ),
-                          ] else ...[
-                            _buildCustomizableFeed(context, ref, state, config),
-                            const SizedBox(height: AppSpacing.md),
-                            LayoutBuilder(
-                              builder: (context, constraints) {
-                                final isWide = constraints.maxWidth >= 720;
-                                final recentWidget = RecentMaterialsSection(
-                                  materials: state.recentMaterials,
-                                );
-                                final inboxWidget = InboxPreviewSection(
-                                  items: state.inboxItems,
-                                  totalCount: state.inboxTotalCount,
-                                  onAddMaterial: () => AddMaterialSheet.show(context),
-                                );
-                                if (isWide) {
-                                  return Row(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Expanded(child: recentWidget),
-                                      const SizedBox(width: AppSpacing.md),
-                                      Expanded(child: inboxWidget),
-                                    ],
-                                  );
-                                }
-                                return Column(
-                                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                                  children: [
-                                    recentWidget,
-                                    const SizedBox(height: AppSpacing.md),
-                                    inboxWidget,
-                                  ],
-                                );
-                              },
-                            ),
-                            const SizedBox(height: AppSpacing.md),
-                            const DailyDueCardsSection(),
-                            const SizedBox(height: AppSpacing.md),
-                            const RecentConversationsSection(),
-                            const SizedBox(height: AppSpacing.lg),
-                            Center(
-                              child: TextButton.icon(
-                                onPressed: () => CustomizeHomeSheet.show(context),
-                                icon: const Icon(Icons.tune_rounded, size: 17),
-                                label: const Text('Customize Home Layout'),
+                              DashboardSearchBar(
+                                contextLabel:
+                                    showInlineContextPill ? inlineContextLabel : null,
+                                isHistorical: state.isViewingHistoricalPeriod,
+                                onContextTap: showInlineContextPill
+                                    ? () => showWorkspaceAndPeriodSheet(
+                                          context: context,
+                                          state: state,
+                                          onWorkspaceSelected:
+                                              notifier.selectWorkspace,
+                                          onPeriodSelected: notifier.selectPeriod,
+                                        )
+                                    : null,
                               ),
-                            ),
-                          ],
-                        ],
+                              const SizedBox(height: AppSpacing.md),
+
+                              if (state.isLoading && state.subjects.isEmpty) ...[
+                                const AppLoadingState(
+                                  message: 'Loading your academic planner...',
+                                ),
+                              ] else ...[
+                                _buildCustomizableFeed(
+                                  context,
+                                  ref,
+                                  state,
+                                  config,
+                                ),
+                                const SizedBox(height: AppSpacing.lg),
+                                Center(
+                                  child: TextButton.icon(
+                                    onPressed: () =>
+                                        CustomizeHomeSheet.show(context),
+                                    icon: const Icon(Icons.tune_rounded, size: 17),
+                                    label: const Text('Customize Home Layout'),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
+              ],
             ),
-          ],
-        ),
+          ),
+          const AppStatusBarScrim(),
+        ],
       ),
     );
   }
@@ -195,12 +195,26 @@ class DashboardScreen extends ConsumerWidget {
       builder: (context, constraints) {
         final isWide = constraints.maxWidth >= 820;
         if (!isWide) {
+          final items = <Widget>[];
+          for (final id in visible) {
+            final widget = _buildSectionWidget(
+              context,
+              ref,
+              state,
+              id,
+              isCompact,
+              config.autoHideEmpty,
+            );
+            if (widget != null) {
+              items.add(widget);
+            }
+          }
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (int i = 0; i < visible.length; i++) ...[
-                _buildSectionWidget(context, ref, state, visible[i], isCompact),
-                if (i < visible.length - 1) const SizedBox(height: AppSpacing.md),
+              for (int i = 0; i < items.length; i++) ...[
+                items[i],
+                if (i < items.length - 1) const SizedBox(height: AppSpacing.md),
               ],
             ],
           );
@@ -213,48 +227,43 @@ class DashboardScreen extends ConsumerWidget {
           HomeWidgetId.quickActions,
           HomeWidgetId.pinnedSubjects,
           HomeWidgetId.upcomingExams,
+          HomeWidgetId.dueFlashcards,
         };
+        final resolved = <(HomeWidgetId, Widget)>[];
+        for (final id in visible) {
+          final w = _buildSectionWidget(
+            context,
+            ref,
+            state,
+            id,
+            isCompact,
+            config.autoHideEmpty,
+          );
+          if (w != null) resolved.add((id, w));
+        }
+
         int idx = 0;
-        while (idx < visible.length) {
-          final current = visible[idx];
-          if (!fullWidthSet.contains(current) &&
-              idx + 1 < visible.length &&
-              !fullWidthSet.contains(visible[idx + 1])) {
-            final next = visible[idx + 1];
+        while (idx < resolved.length) {
+          final (currentId, currentWidget) = resolved[idx];
+          if (!fullWidthSet.contains(currentId) &&
+              idx + 1 < resolved.length &&
+              !fullWidthSet.contains(resolved[idx + 1].$1)) {
             children.add(
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: _buildSectionWidget(
-                      context,
-                      ref,
-                      state,
-                      current,
-                      isCompact,
-                    ),
-                  ),
+                  Expanded(child: currentWidget),
                   const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: _buildSectionWidget(
-                      context,
-                      ref,
-                      state,
-                      next,
-                      isCompact,
-                    ),
-                  ),
+                  Expanded(child: resolved[idx + 1].$2),
                 ],
               ),
             );
             idx += 2;
           } else {
-            children.add(
-              _buildSectionWidget(context, ref, state, current, isCompact),
-            );
+            children.add(currentWidget);
             idx += 1;
           }
-          if (idx < visible.length) {
+          if (idx < resolved.length) {
             children.add(const SizedBox(height: AppSpacing.md));
           }
         }
@@ -266,20 +275,23 @@ class DashboardScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildSectionWidget(
+  Widget? _buildSectionWidget(
     BuildContext context,
     WidgetRef ref,
     DashboardState state,
     HomeWidgetId id,
     bool isCompact,
+    bool autoHideEmpty,
   ) {
     switch (id) {
       case HomeWidgetId.overviewStats:
         final now = DateTime.now();
         final timetable = ref.watch(timetableProvider).valueOrNull ?? const [];
+        final scheduleConfig = ref.watch(timetableScheduleProvider);
+        final todaySlot = scheduleConfig.effectiveTodaySlot(now);
         final todayClasses = timetable
             .where((e) =>
-                e.dayOfWeek == now.weekday &&
+                e.dayOfWeek == todaySlot &&
                 e.entryType != TimetableEntryType.breakTime)
             .length;
         final tasks = ref.watch(tasksProvider).pendingTasks;
@@ -310,7 +322,10 @@ class DashboardScreen extends ConsumerWidget {
       case HomeWidgetId.todayTasks:
         return TodayTasksCard(isCompact: isCompact);
       case HomeWidgetId.upcomingExams:
-        return UpcomingExamsStrip(isCompact: isCompact);
+        return UpcomingExamsStrip(
+          isCompact: isCompact,
+          autoHideEmpty: autoHideEmpty,
+        );
       case HomeWidgetId.focusGoal:
         return FocusGoalCard(isCompact: isCompact);
       case HomeWidgetId.quickActions:
@@ -329,7 +344,24 @@ class DashboardScreen extends ConsumerWidget {
       case HomeWidgetId.aiTutorPrompt:
         return AiInsightsCard(isCompact: isCompact);
       case HomeWidgetId.classrooms:
-        return const DashboardClassroomsCard();
+        return DashboardClassroomsCard(
+          autoHideEmpty: autoHideEmpty,
+          isCompact: isCompact,
+        );
+      case HomeWidgetId.recentMaterials:
+        if (autoHideEmpty && state.recentMaterials.isEmpty) return null;
+        return RecentMaterialsSection(materials: state.recentMaterials);
+      case HomeWidgetId.inboxPreview:
+        if (autoHideEmpty && state.inboxItems.isEmpty) return null;
+        return InboxPreviewSection(
+          items: state.inboxItems,
+          totalCount: state.inboxTotalCount,
+          onAddMaterial: () => AddMaterialSheet.show(context),
+        );
+      case HomeWidgetId.dueFlashcards:
+        return const DailyDueCardsSection();
+      case HomeWidgetId.recentChats:
+        return const RecentConversationsSection();
     }
   }
 }

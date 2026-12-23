@@ -3,11 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
 import 'package:study_vault/core/design/widgets/widgets.dart';
-import 'package:study_vault/features/academic/presentation/providers/academic_workspace_provider.dart';
-import 'package:study_vault/features/planner/domain/models/academic_event.dart';
 import 'package:study_vault/features/planner/presentation/providers/planner_providers.dart';
 import '../../domain/models/calendar_item.dart';
 import '../providers/calendar_provider.dart';
+import '../widgets/calendar_event_editor_sheet.dart';
 
 enum CalendarViewMode { month, week, day }
 
@@ -39,140 +38,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     }
   }
 
-  Future<void> _showAddEventSheet() async {
-    final subjects = ref.read(academicWorkspaceProvider).subjects;
-    final titleCtrl = TextEditingController();
-    final notesCtrl = TextEditingController();
-    var type = AcademicEventType.event;
-    var date = _selectedDate;
-    var isAllDay = true;
-    var addReminder = true;
-    String? subjectId;
-
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheetState) => Padding(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            16,
-            20,
-            MediaQuery.viewInsetsOf(ctx).bottom + 20,
-          ),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'New Calendar Event',
-                  style: AppTypography.title.copyWith(fontSize: 18),
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    AcademicEventType.event,
-                    AcademicEventType.holiday,
-                    AcademicEventType.milestone,
-                  ].map((t) {
-                    return ChoiceChip(
-                      label: Text(t.label),
-                      selected: type == t,
-                      onSelected: (_) => setSheetState(() => type = t),
-                    );
-                  }).toList(),
-                ),
-                const SizedBox(height: 12),
-                AppTextField(
-                  label: 'Title *',
-                  hint: type == AcademicEventType.holiday
-                      ? 'e.g. Spring Break'
-                      : 'e.g. Science Symposium',
-                  controller: titleCtrl,
-                ),
-                const SizedBox(height: 12),
-                if (subjects.isNotEmpty) ...[
-                  DropdownButtonFormField<String?>(
-                    initialValue: subjectId,
-                    isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'Subject (optional)'),
-                    items: [
-                      const DropdownMenuItem(value: null, child: Text('None / Campus-wide')),
-                      ...subjects.map(
-                        (s) => DropdownMenuItem(value: s.id, child: Text(s.name)),
-                      ),
-                    ],
-                    onChanged: (v) => setSheetState(() => subjectId = v),
-                  ),
-                  const SizedBox(height: 10),
-                ],
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Date'),
-                  subtitle: Text('${date.day}/${date.month}/${date.year}'),
-                  trailing: const Icon(Icons.calendar_today_rounded, size: 18),
-                  onTap: () async {
-                    final picked = await showDatePicker(
-                      context: ctx,
-                      initialDate: date,
-                      firstDate: DateTime(2024),
-                      lastDate: DateTime(2035),
-                    );
-                    if (picked != null) setSheetState(() => date = picked);
-                  },
-                ),
-                Row(
-                  children: [
-                    Checkbox(
-                      value: isAllDay,
-                      onChanged: (v) => setSheetState(() => isAllDay = v ?? true),
-                    ),
-                    const Text('All-day event'),
-                    const Spacer(),
-                    Checkbox(
-                      value: addReminder,
-                      onChanged: (v) => setSheetState(() => addReminder = v ?? true),
-                    ),
-                    const Text('Remind me'),
-                  ],
-                ),
-                AppTextField(
-                  label: 'Notes (optional)',
-                  hint: 'Location or details',
-                  controller: notesCtrl,
-                  maxLines: 2,
-                ),
-                const SizedBox(height: 16),
-                AppButton.primary(
-                  text: 'Save to Calendar',
-                  onPressed: () async {
-                    final title = titleCtrl.text.trim();
-                    if (title.isEmpty) return;
-                    await ref.read(academicEventsProvider.notifier).addEvent(
-                          title: title,
-                          eventType: type,
-                          startDate: date,
-                          isAllDay: isAllDay,
-                          subjectId: subjectId,
-                          reminderAt: addReminder
-                              ? date.subtract(const Duration(hours: 2))
-                              : null,
-                          notes: notesCtrl.text.trim().isEmpty ? null : notesCtrl.text.trim(),
-                        );
-                    if (ctx.mounted) Navigator.pop(ctx);
-                  },
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Future<void> _showAddEventSheet() => CalendarEventEditorSheet.show(
+        context,
+        initialDate: _selectedDate,
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -182,42 +51,52 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final textSecondary = AppColors.adaptiveTextSecondary(context);
 
     return Scaffold(
-      backgroundColor: AppColors.adaptiveBackground(context),
-      body: SafeArea(
-        bottom: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: AppDimensions.contentMaxWidth),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
+      backgroundColor: Colors.transparent,
+      body: Stack(
+        children: [
+          SafeArea(
+            bottom: false,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: AppDimensions.contentMaxWidth),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
                 AppLargeHeader(
                   title: _monthName(_focusedMonth.month, _focusedMonth.year),
-                  subtitle: 'Classes, exams, deadlines & holidays',
+                  subtitle: 'Classes, exams & deadlines',
                   actions: [
-                    IconButton(
+                    AppGlassIconButton(
+                      icon: Icons.add_rounded,
                       tooltip: 'Add Event or Holiday',
                       onPressed: _showAddEventSheet,
-                      icon: const Icon(Icons.add_rounded),
                     ),
-                    IconButton(
+                    const SizedBox(width: 8),
+                    AppGlassIconButton(
+                      icon: Icons.notifications_none_rounded,
                       tooltip: 'Reminders',
+                      badgeCount: unreadReminders,
                       onPressed: () => context.push('/reminders'),
-                      icon: Badge(
-                        isLabelVisible: unreadReminders > 0,
-                        label: Text('$unreadReminders'),
-                        child: const Icon(Icons.notifications_none_rounded),
-                      ),
                     ),
+                    const SizedBox(width: 8),
                     Tooltip(
                       message: 'Profile & Study Spaces',
                       child: InkWell(
-                        borderRadius: BorderRadius.circular(18),
+                        borderRadius: BorderRadius.circular(20),
                         onTap: () => context.push('/profile'),
-                        child: const CircleAvatar(
-                          radius: 17,
-                          backgroundColor: AppColors.primary,
-                          child: Icon(Icons.person_rounded, size: 19, color: Colors.white),
+                        child: Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: AppColors.primaryGradient,
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.42),
+                              width: 1.0,
+                            ),
+                            boxShadow: AppElevation.subtle,
+                          ),
+                          child: const Icon(Icons.person_rounded, size: 19, color: Colors.white),
                         ),
                       ),
                     ),
@@ -225,23 +104,30 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: SegmentedButton<CalendarViewMode>(
-                    showSelectedIcon: false,
-                    segments: const [
-                      ButtonSegment(value: CalendarViewMode.month, label: Text('Month')),
-                      ButtonSegment(value: CalendarViewMode.week, label: Text('Week')),
-                      ButtonSegment(value: CalendarViewMode.day, label: Text('Day')),
-                    ],
-                    selected: {_mode},
-                    onSelectionChanged: (s) {
-                      if (s.isNotEmpty) setState(() => _mode = s.first);
-                    },
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: AppSegmentedControl.fromLabels<CalendarViewMode>(
+                      groupValue: _mode,
+                      labels: const {
+                        CalendarViewMode.month: 'Month',
+                        CalendarViewMode.week: 'Week',
+                        CalendarViewMode.day: 'Day',
+                      },
+                      onValueChanged: (m) {
+                        if (m != null) setState(() => _mode = m);
+                      },
+                    ),
                   ),
                 ),
                 const SizedBox(height: 10),
                 Expanded(
                   child: ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
+                    padding: EdgeInsets.fromLTRB(
+                      16,
+                      4,
+                      16,
+                      AppDimensions.bottomNavClearance(context),
+                    ),
                     children: [
                       if (_mode == CalendarViewMode.month) _buildMonthGrid(context),
                       if (_mode == CalendarViewMode.week) _buildWeekStrip(context),
@@ -271,12 +157,49 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                       ),
                       const SizedBox(height: 6),
                       if (dayItems.isEmpty)
-                        AppEmptyState(
-                          icon: Icons.event_available_rounded,
-                          title: 'Nothing scheduled on this day',
-                          description: 'Add a class, task, exam, or holiday to keep everything organized.',
-                          actionText: 'Add Event / Holiday',
-                          onAction: _showAddEventSheet,
+                        AppCard.standard(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.event_available_rounded,
+                                size: 28,
+                                color: AppColors.adaptivePrimary(context),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'Nothing scheduled on this day',
+                                style: AppTypography.body.copyWith(
+                                  color: textPrimary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Add a class, task, exam, or holiday to keep organized.',
+                                textAlign: TextAlign.center,
+                                style: AppTypography.caption.copyWith(color: textSecondary),
+                              ),
+                              const SizedBox(height: 12),
+                              FilledButton.icon(
+                                onPressed: _showAddEventSheet,
+                                icon: const Icon(Icons.add_rounded, size: 17),
+                                label: const Text('Add Event / Holiday'),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: AppColors.primary,
+                                  foregroundColor: Colors.white,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 18,
+                                    vertical: 10,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         )
                       else
                         ...dayItems.map(
@@ -293,6 +216,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             ),
           ),
         ),
+      ),
+          const AppStatusBarScrim(),
+        ],
       ),
     );
   }
@@ -359,7 +285,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 final cellIndex = row * 7 + col;
                 final dayNumber = cellIndex - leadingBlanks + 1;
                 if (dayNumber < 1 || dayNumber > daysInMonth) {
-                  return const Expanded(child: SizedBox(height: 44));
+                  return const Expanded(child: SizedBox(height: 39));
                 }
                 final date = DateTime(_focusedMonth.year, _focusedMonth.month, dayNumber);
                 final isSelected = date.year == _selectedDate.year &&
@@ -373,16 +299,28 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 return Expanded(
                   child: GestureDetector(
                     onTap: () => setState(() => _selectedDate = date),
-                    child: Container(
-                      height: 44,
+                    child: AnimatedContainer(
+                      duration: AppAnimations.fast,
+                      curve: AppAnimations.appleEaseOut,
+                      height: 39,
                       margin: const EdgeInsets.all(2),
                       decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: isSelected ? AppColors.primaryGradient : null,
                         color: isSelected
-                            ? AppColors.primary
+                            ? null
                             : (isToday
-                                ? AppColors.primary.withValues(alpha: 0.14)
+                                ? AppColors.primary.withValues(alpha: 0.16)
                                 : Colors.transparent),
-                        borderRadius: BorderRadius.circular(10),
+                        border: isToday && !isSelected
+                            ? Border.all(
+                                color: AppColors.adaptivePrimary(context).withValues(alpha: 0.55),
+                                width: 1.0,
+                              )
+                            : null,
+                        boxShadow: isSelected
+                            ? AppElevation.glassOrb(AppColors.primary, AppColors.isDark(context))
+                            : null,
                       ),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -447,11 +385,17 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           return Expanded(
             child: GestureDetector(
               onTap: () => setState(() => _selectedDate = day),
-              child: Container(
+              child: AnimatedContainer(
+                duration: AppAnimations.fast,
+                curve: AppAnimations.appleEaseOut,
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 decoration: BoxDecoration(
-                  color: isSelected ? AppColors.primary : Colors.transparent,
-                  borderRadius: BorderRadius.circular(10),
+                  gradient: isSelected ? AppColors.primaryGradient : null,
+                  color: isSelected ? null : Colors.transparent,
+                  borderRadius: BorderRadius.circular(14),
+                  boxShadow: isSelected
+                      ? AppElevation.glassOrb(AppColors.primary, AppColors.isDark(context))
+                      : null,
                 ),
                 child: Column(
                   children: [

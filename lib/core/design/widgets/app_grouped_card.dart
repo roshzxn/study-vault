@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../tokens/tokens.dart';
+import 'app_glass_surface.dart';
 
-/// Authentic iOS Inset Grouped Card container.
+/// Authentic iOS 26 Liquid Glass Inset Grouped Card container.
 /// Automatically places subtle indented hairline dividers between children.
 class AppGroupedCard extends StatelessWidget {
   final List<Widget> children;
@@ -10,6 +11,7 @@ class AppGroupedCard extends StatelessWidget {
   final BorderRadius? borderRadius;
   final Color? backgroundColor;
   final double dividerIndent;
+  final bool frosted;
 
   const AppGroupedCard({
     super.key,
@@ -18,13 +20,16 @@ class AppGroupedCard extends StatelessWidget {
     this.borderRadius,
     this.backgroundColor,
     this.dividerIndent = 54.0,
+    this.frosted = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    final effectiveRadius = borderRadius ?? BorderRadius.circular(16);
+    final effectiveRadius = borderRadius ?? BorderRadius.circular(20);
     final isDark = AppColors.isDark(context);
-    final sepColor = AppColors.adaptiveSeparator(context).withValues(alpha: isDark ? 0.85 : 0.6);
+    final sepColor = isDark
+        ? Colors.white.withValues(alpha: 0.09)
+        : AppColors.lightBorder.withValues(alpha: 0.72);
 
     final items = <Widget>[];
     for (int i = 0; i < children.length; i++) {
@@ -43,30 +48,22 @@ class AppGroupedCard extends StatelessWidget {
       }
     }
 
-    final borderSide = BorderSide(
-      color: isDark
-          ? const Color(0x1EFFFFFF)
-          : AppColors.lightBorder.withValues(alpha: 0.55),
-      width: 0.5,
-    );
-
-    final card = Material(
-      color: backgroundColor ?? AppColors.adaptiveSurface(context),
-      shape: RoundedRectangleBorder(
-        borderRadius: effectiveRadius,
-        side: borderSide,
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: items,
+    return AppGlassSurface(
+      margin: margin,
+      borderRadius: effectiveRadius,
+      squircle: true,
+      variant: AppGlassVariant.regular,
+      useBlur: frosted,
+      tintColor: backgroundColor,
+      shadows: AppElevation.glassCard(isDark),
+      child: Material(
+        type: MaterialType.transparency,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: items,
+        ),
       ),
     );
-
-    if (margin != null) {
-      return Padding(padding: margin!, child: card);
-    }
-    return card;
   }
 }
 
@@ -105,8 +102,13 @@ class AppGroupedTile extends StatelessWidget {
         width: 30,
         height: 30,
         decoration: BoxDecoration(
-          color: iconBackgroundColor ?? (isDestructive ? AppColors.destructive : AppColors.primary),
-          borderRadius: BorderRadius.circular(7),
+          color: iconBackgroundColor ??
+              (isDestructive ? AppColors.destructive : AppColors.primary),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.25),
+            width: 0.5,
+          ),
         ),
         child: Center(
           child: Icon(
@@ -118,7 +120,7 @@ class AppGroupedTile extends StatelessWidget {
       );
     }
 
-    Widget trailingWidget = trailing ??
+    final trailingWidget = trailing ??
         (onTap != null && showChevron
             ? Icon(
                 AppIcons.chevronRight,
@@ -128,6 +130,8 @@ class AppGroupedTile extends StatelessWidget {
             : const SizedBox.shrink());
 
     final isDark = AppColors.isDark(context);
+    final textPrimary = AppColors.adaptiveTextPrimary(context);
+    final textMuted = AppColors.adaptiveTextMuted(context);
 
     return Material(
       color: Colors.transparent,
@@ -148,37 +152,36 @@ class AppGroupedTile extends StatelessWidget {
             children: [
               if (leadingWidget != null) ...[
                 leadingWidget,
-                const SizedBox(width: 14),
+                const SizedBox(width: 12),
               ],
               Expanded(
                 child: Column(
-                  mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
                       title,
                       style: AppTypography.body.copyWith(
-                        fontWeight: FontWeight.w500,
                         fontSize: 15,
+                        fontWeight: FontWeight.w500,
                         letterSpacing: -0.2,
-                        color: isDestructive
-                            ? (isDark ? AppColors.destructiveLight : AppColors.destructive)
-                            : AppColors.adaptiveTextPrimary(context),
+                        color: isDestructive ? AppColors.destructive : textPrimary,
                       ),
                     ),
-                    if (subtitle != null) ...[
+                    if (subtitle != null && subtitle!.isNotEmpty) ...[
                       const SizedBox(height: 2),
                       Text(
                         subtitle!,
                         style: AppTypography.caption.copyWith(
-                          fontSize: 12,
-                          color: AppColors.adaptiveTextMuted(context),
+                          fontSize: 12.5,
+                          color: textMuted,
                         ),
                       ),
                     ],
                   ],
                 ),
               ),
+              const SizedBox(width: 8),
               trailingWidget,
             ],
           ),

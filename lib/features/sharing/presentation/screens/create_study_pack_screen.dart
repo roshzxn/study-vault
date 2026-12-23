@@ -101,28 +101,29 @@ class _CreateStudyPackScreenState extends ConsumerState<CreateStudyPackScreen> {
         ? allMaterials
         : allMaterials.where((m) => m.title.toLowerCase().contains(_searchQuery.toLowerCase())).toList();
 
-    return Scaffold(
-      backgroundColor: AppColors.adaptiveBackground(context),
-      appBar: AppBar(
-        backgroundColor: AppColors.adaptiveSurface(context),
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.adaptiveTextPrimary(context)),
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/shared');
-            }
-          },
-        ),
-        title: Text(
-          'Create Study Pack',
-          style: AppTypography.subtitle.copyWith(
-            fontWeight: FontWeight.bold,
-            color: AppColors.adaptiveTextPrimary(context),
+    return AppGlassBackdrop(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppTopBar(
+          title: 'Create Study Pack',
+          leading: Center(
+            child: Padding(
+              padding: const EdgeInsets.only(left: 10),
+              child: AppGlassIconButton(
+                icon: AppIcons.back,
+                size: 36,
+                iconSize: 18,
+                tooltip: 'Back',
+                onPressed: () {
+                  if (context.canPop()) {
+                    context.pop();
+                  } else {
+                    context.go('/shared');
+                  }
+                },
+              ),
+            ),
           ),
-        ),
       ),
       bottomNavigationBar: SafeArea(
         top: false,
@@ -299,9 +300,8 @@ class _CreateStudyPackScreenState extends ConsumerState<CreateStudyPackScreen> {
                       ),
                     )
                   else
-                    Card(
-                      color: AppColors.adaptiveSurface(context),
-                      shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
+                    AppCard.standard(
+                      padding: EdgeInsets.zero,
                       child: ListView.separated(
                         shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),
@@ -346,6 +346,7 @@ class _CreateStudyPackScreenState extends ConsumerState<CreateStudyPackScreen> {
             ),
           ),
         ),
+      ),
       ),
     );
   }

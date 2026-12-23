@@ -5,6 +5,7 @@ import 'package:study_vault/core/design/tokens/tokens.dart';
 import 'package:study_vault/core/design/widgets/widgets.dart';
 import 'package:study_vault/features/planner/domain/models/attendance_record.dart';
 import 'package:study_vault/features/planner/presentation/providers/planner_providers.dart';
+import 'package:study_vault/features/planner/presentation/providers/timetable_schedule_provider.dart';
 
 /// Displays the live or next scheduled class with 1-tap attendance logging.
 class UpNextClassCard extends ConsumerWidget {
@@ -16,6 +17,13 @@ class UpNextClassCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final nextClass = ref.watch(nextUpcomingClassProvider);
     final entries = ref.watch(timetableProvider).valueOrNull ?? const [];
+    final scheduleConfig = ref.watch(timetableScheduleProvider);
+    final activeDayLabel = scheduleConfig.isDayOrder
+        ? scheduleConfig.labelForDay(
+            scheduleConfig.clampedActiveDayIndex,
+            short: true,
+          )
+        : null;
     final textPrimary = AppColors.adaptiveTextPrimary(context);
     final textSecondary = AppColors.adaptiveTextSecondary(context);
 
@@ -38,6 +46,13 @@ class UpNextClassCard extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (activeDayLabel != null) ...[
+                    AppStatusPill(
+                      label: activeDayLabel,
+                      color: AppColors.adaptivePrimary(context),
+                    ),
+                    const SizedBox(height: 6),
+                  ],
                   Text(
                     entries.isEmpty ? 'Set Up Your Timetable' : 'Done for Today',
                     style: AppTypography.title.copyWith(color: textPrimary, fontSize: 15),
@@ -46,7 +61,9 @@ class UpNextClassCard extends ConsumerWidget {
                   Text(
                     entries.isEmpty
                         ? 'Add classes manually or import PDF/photo'
-                        : 'All scheduled classes for today have finished.',
+                        : activeDayLabel != null
+                            ? 'All scheduled classes for $activeDayLabel have finished.'
+                            : 'All scheduled classes for today have finished.',
                     style: AppTypography.caption.copyWith(color: textSecondary),
                   ),
                 ],
@@ -73,6 +90,14 @@ class UpNextClassCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (activeDayLabel != null) ...[
+            AppStatusPill(
+              label: activeDayLabel,
+              color: accent,
+              icon: Icons.repeat_rounded,
+            ),
+            const SizedBox(height: 8),
+          ],
           Row(
             children: [
               Container(

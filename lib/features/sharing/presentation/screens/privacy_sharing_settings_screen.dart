@@ -84,29 +84,30 @@ class _PrivacySharingSettingsScreenState extends ConsumerState<PrivacySharingSet
     final settings = ref.watch(sharingPrivacySettingsProvider);
     final settingsNotifier = ref.read(sharingPrivacySettingsProvider.notifier);
 
-    return Scaffold(
-      backgroundColor: AppColors.adaptiveBackground(context),
-      appBar: AppBar(
-        backgroundColor: AppColors.adaptiveSurface(context),
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.adaptiveTextPrimary(context)),
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/profile');
-            }
-          },
-        ),
-        title: Text(
-          'Privacy & Sharing',
-          style: AppTypography.subtitle.copyWith(
-            fontWeight: FontWeight.bold,
-            color: AppColors.adaptiveTextPrimary(context),
+    return AppGlassBackdrop(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppTopBar(
+          title: 'Privacy & Sharing',
+          leading: Center(
+            child: Padding(
+              padding: const EdgeInsets.only(left: 10),
+              child: AppGlassIconButton(
+                icon: AppIcons.back,
+                size: 36,
+                iconSize: 18,
+                tooltip: 'Back',
+                onPressed: () {
+                  if (context.canPop()) {
+                    context.pop();
+                  } else {
+                    context.go('/profile');
+                  }
+                },
+              ),
+            ),
           ),
         ),
-      ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(AppSpacing.md),
@@ -171,40 +172,36 @@ class _PrivacySharingSettingsScreenState extends ConsumerState<PrivacySharingSet
                   ),
                   const SizedBox(height: AppSpacing.sm),
 
-                  Card(
-                    color: AppColors.adaptiveSurface(context),
-                    shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-                    child: Padding(
-                      padding: const EdgeInsets.all(AppSpacing.md),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: TextField(
-                                  controller: _usernameController,
-                                  decoration: const InputDecoration(
-                                    prefixText: '@ ',
-                                    labelText: 'Public Username',
-                                    border: OutlineInputBorder(borderRadius: AppRadius.button),
-                                  ),
+                  AppCard.standard(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: _usernameController,
+                                decoration: const InputDecoration(
+                                  prefixText: '@ ',
+                                  labelText: 'Public Username',
+                                  border: OutlineInputBorder(borderRadius: AppRadius.button),
                                 ),
                               ),
-                              const SizedBox(width: 8),
-                              AppButton(
-                                text: 'Save',
-                                isLoading: _isSavingUsername,
-                                onPressed: _isSavingUsername ? null : _handleSaveUsername,
-                              ),
-                            ],
-                          ),
-                          if (_usernameError != null) ...[
-                            const SizedBox(height: 6),
-                            Text(_usernameError!, style: const TextStyle(color: AppColors.error, fontSize: 12)),
+                            ),
+                            const SizedBox(width: 8),
+                            AppButton(
+                              text: 'Save',
+                              isLoading: _isSavingUsername,
+                              onPressed: _isSavingUsername ? null : _handleSaveUsername,
+                            ),
                           ],
+                        ),
+                        if (_usernameError != null) ...[
+                          const SizedBox(height: 6),
+                          Text(_usernameError!, style: const TextStyle(color: AppColors.error, fontSize: 12)),
                         ],
-                      ),
+                      ],
                     ),
                   ),
 
@@ -219,9 +216,8 @@ class _PrivacySharingSettingsScreenState extends ConsumerState<PrivacySharingSet
                   ),
                   const SizedBox(height: AppSpacing.sm),
 
-                  Card(
-                    color: AppColors.adaptiveSurface(context),
-                    shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
+                  AppCard.standard(
+                    padding: EdgeInsets.zero,
                     child: Column(
                       children: [
                         SwitchListTile(
@@ -251,6 +247,7 @@ class _PrivacySharingSettingsScreenState extends ConsumerState<PrivacySharingSet
             ),
           ),
         ),
+      ),
       ),
     );
   }

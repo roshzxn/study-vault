@@ -13,19 +13,28 @@ class ProgressScreen extends ConsumerWidget {
     final statsAsync = ref.watch(topicProgressProvider);
     final generalStats = ref.watch(studyStatsProvider);
 
-    return Scaffold(
-      backgroundColor: AppColors.adaptiveBackground(context),
+    return AppGlassBackdrop(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppTopBar(
         title: 'Study Analytics & Mastery',
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.adaptiveTextPrimary(context)),
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/profile');
-            }
-          },
+        leading: Center(
+          child: Padding(
+            padding: const EdgeInsets.only(left: 10),
+            child: AppGlassIconButton(
+              icon: AppIcons.back,
+              size: 36,
+              iconSize: 18,
+              tooltip: 'Back',
+              onPressed: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/profile');
+                }
+              },
+            ),
+          ),
         ),
       ),
       body: SingleChildScrollView(
@@ -160,6 +169,7 @@ class ProgressScreen extends ConsumerWidget {
                   ),
           ],
         ),
+      ),
       ),
     );
   }

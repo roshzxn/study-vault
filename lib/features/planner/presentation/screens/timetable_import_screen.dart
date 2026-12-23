@@ -189,8 +189,9 @@ class _TimetableImportScreenState extends ConsumerState<TimetableImportScreen> {
     final textPrimary = AppColors.adaptiveTextPrimary(context);
     final textSecondary = AppColors.adaptiveTextSecondary(context);
 
-    return Scaffold(
-      backgroundColor: AppColors.adaptiveBackground(context),
+    return AppGlassBackdrop(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: const AppTopBar(title: 'Import Timetable'),
       body: _isProcessing
           ? AppLoadingState(
@@ -277,6 +278,7 @@ class _TimetableImportScreenState extends ConsumerState<TimetableImportScreen> {
                 ),
               ),
             ),
+      ),
     );
   }
 }

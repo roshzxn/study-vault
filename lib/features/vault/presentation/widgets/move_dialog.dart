@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
+import 'package:study_vault/core/design/widgets/app_modal.dart';
 import 'package:study_vault/features/academic/domain/models/models.dart';
 import '../../domain/models/models.dart';
 
@@ -94,10 +95,8 @@ class _MoveDialogState extends State<MoveDialog> {
       return true;
     }).toList();
 
-    return AlertDialog(
-      backgroundColor: AppColors.adaptiveSurface(context),
-      shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-      title: Text(widget.title, style: AppTypography.title.copyWith(color: AppColors.adaptiveTextPrimary(context))),
+    return AppModal(
+      title: widget.title,
       content: SizedBox(
         width: double.maxFinite,
         child: SingleChildScrollView(

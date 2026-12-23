@@ -117,22 +117,9 @@ class _ShareToGroupDialogState extends ConsumerState<ShareToGroupDialog> {
     final groupsState = ref.watch(studyGroupsProvider);
     final vaultState = ref.watch(vaultProvider);
 
-    return AlertDialog(
-      backgroundColor: AppColors.adaptiveSurface(context),
-      shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-      title: Row(
-        children: [
-          const Icon(Icons.group_outlined, color: AppColors.primaryLight, size: 22),
-          const SizedBox(width: AppSpacing.sm),
-          Text(
-            'Share to Study Group',
-            style: AppTypography.title.copyWith(
-              fontSize: 18,
-              color: AppColors.adaptiveTextPrimary(context),
-            ),
-          ),
-        ],
-      ),
+    return AppModal(
+      title: 'Share to Study Group',
+      icon: Icons.group_outlined,
       content: SizedBox(
         width: 440,
         child: SingleChildScrollView(

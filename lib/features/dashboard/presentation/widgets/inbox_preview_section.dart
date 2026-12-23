@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
+import 'package:study_vault/core/design/widgets/app_card.dart';
 import 'package:study_vault/core/design/widgets/app_pressable.dart';
 import 'package:study_vault/features/dashboard/domain/models/dashboard_models.dart';
 
@@ -21,20 +22,14 @@ class InboxPreviewSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasItems = items.isNotEmpty;
-    final surfaceColor = AppColors.adaptiveSurface(context);
     final borderColor = AppColors.adaptiveBorder(context);
     final textPrimary = AppColors.adaptiveTextPrimary(context);
     final textSecondary = AppColors.adaptiveTextSecondary(context);
     final textMuted = AppColors.adaptiveTextMuted(context);
     final accentColor = AppColors.isDark(context) ? AppColors.primaryLight : AppColors.primary;
 
-    return Container(
+    return AppCard.standard(
       padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: surfaceColor,
-        borderRadius: AppRadius.card,
-        border: Border.all(color: borderColor),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

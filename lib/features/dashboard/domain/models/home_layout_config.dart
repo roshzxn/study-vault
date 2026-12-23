@@ -10,7 +10,11 @@ enum HomeWidgetId {
   pinnedSubjects('pinned_subjects', 'Subjects & Attendance'),
   quickActions('quick_actions', 'Quick Actions'),
   aiTutorPrompt('ai_tutor_prompt', 'AI Study Insights'),
-  classrooms('classrooms', 'Google Classrooms');
+  classrooms('classrooms', 'Google Classrooms'),
+  recentMaterials('recent_materials', 'Recent Materials'),
+  inboxPreview('inbox_preview', 'Inbox Preview'),
+  dueFlashcards('due_flashcards', 'Daily Flashcard Drill'),
+  recentChats('recent_chats', 'Recent AI Chats');
 
   final String id;
   final String label;
@@ -21,6 +25,24 @@ enum HomeWidgetId {
       if (v.id == raw) return v;
     }
     return null;
+  }
+}
+
+/// Home header layout style.
+enum HomeHeaderStyle {
+  simple('simple', 'Simple'),
+  minimal('minimal', 'Name Only'),
+  classic('classic', 'Classic');
+
+  final String id;
+  final String label;
+  const HomeHeaderStyle(this.id, this.label);
+
+  static HomeHeaderStyle fromId(String? raw) {
+    for (final v in values) {
+      if (v.id == raw) return v;
+    }
+    return HomeHeaderStyle.simple;
   }
 }
 
@@ -71,7 +93,11 @@ enum QuickActionId {
   scanDoc('scan_doc', 'Scan Doc'),
   askAi('ask_ai', 'Ask AI'),
   flashcards('flashcards', 'Flashcards'),
-  attendance('attendance', 'Attendance');
+  attendance('attendance', 'Attendance'),
+  vault('vault', 'Vault'),
+  studyTools('study_tools', 'Study Tools'),
+  calendar('calendar', 'Calendar'),
+  exams('exams', 'Exams');
 
   final String id;
   final String label;
@@ -89,6 +115,11 @@ enum QuickActionId {
 class HomeLayoutConfig {
   final HomePreset preset;
   final HomeCardDensity density;
+  final HomeHeaderStyle headerStyle;
+  final bool showGreeting;
+  final bool showSyncDot;
+  final bool showWorkspacePill;
+  final bool autoHideEmpty;
   final List<HomeWidgetId> orderedWidgets;
   final Set<HomeWidgetId> hiddenWidgets;
   final List<String> pinnedSubjectIds;
@@ -97,6 +128,11 @@ class HomeLayoutConfig {
   const HomeLayoutConfig({
     this.preset = HomePreset.college,
     this.density = HomeCardDensity.detailed,
+    this.headerStyle = HomeHeaderStyle.simple,
+    this.showGreeting = true,
+    this.showSyncDot = true,
+    this.showWorkspacePill = true,
+    this.autoHideEmpty = false,
     this.orderedWidgets = const [
       HomeWidgetId.overviewStats,
       HomeWidgetId.upNextClass,
@@ -107,6 +143,10 @@ class HomeLayoutConfig {
       HomeWidgetId.pinnedSubjects,
       HomeWidgetId.aiTutorPrompt,
       HomeWidgetId.classrooms,
+      HomeWidgetId.recentMaterials,
+      HomeWidgetId.inboxPreview,
+      HomeWidgetId.dueFlashcards,
+      HomeWidgetId.recentChats,
     ],
     this.hiddenWidgets = const {},
     this.pinnedSubjectIds = const [],
@@ -116,6 +156,7 @@ class HomeLayoutConfig {
       QuickActionId.importTimetable,
       QuickActionId.quickNote,
       QuickActionId.askAi,
+      QuickActionId.vault,
     ],
   });
 
@@ -133,6 +174,7 @@ class HomeLayoutConfig {
         return HomeLayoutConfig(
           preset: HomePreset.school,
           density: HomeCardDensity.detailed,
+          headerStyle: HomeHeaderStyle.simple,
           orderedWidgets: const [
             HomeWidgetId.overviewStats,
             HomeWidgetId.upNextClass,
@@ -141,7 +183,11 @@ class HomeLayoutConfig {
             HomeWidgetId.focusGoal,
             HomeWidgetId.upcomingExams,
             HomeWidgetId.quickActions,
+            HomeWidgetId.recentMaterials,
+            HomeWidgetId.inboxPreview,
+            HomeWidgetId.dueFlashcards,
             HomeWidgetId.aiTutorPrompt,
+            HomeWidgetId.recentChats,
             HomeWidgetId.classrooms,
           ],
           hiddenWidgets: const {},
@@ -159,6 +205,7 @@ class HomeLayoutConfig {
         return HomeLayoutConfig(
           preset: preset,
           density: HomeCardDensity.detailed,
+          headerStyle: HomeHeaderStyle.simple,
           orderedWidgets: const [
             HomeWidgetId.overviewStats,
             HomeWidgetId.upNextClass,
@@ -169,6 +216,10 @@ class HomeLayoutConfig {
             HomeWidgetId.pinnedSubjects,
             HomeWidgetId.aiTutorPrompt,
             HomeWidgetId.classrooms,
+            HomeWidgetId.recentMaterials,
+            HomeWidgetId.inboxPreview,
+            HomeWidgetId.dueFlashcards,
+            HomeWidgetId.recentChats,
           ],
           hiddenWidgets: const {},
           pinnedSubjectIds: pinnedSubjectIds,
@@ -178,28 +229,38 @@ class HomeLayoutConfig {
             QuickActionId.importTimetable,
             QuickActionId.attendance,
             QuickActionId.askAi,
+            QuickActionId.vault,
           ],
         );
       case HomePreset.examCrunch:
         return HomeLayoutConfig(
           preset: HomePreset.examCrunch,
           density: HomeCardDensity.detailed,
+          headerStyle: HomeHeaderStyle.simple,
           orderedWidgets: const [
             HomeWidgetId.upcomingExams,
             HomeWidgetId.focusGoal,
             HomeWidgetId.todayTasks,
+            HomeWidgetId.dueFlashcards,
             HomeWidgetId.overviewStats,
             HomeWidgetId.upNextClass,
             HomeWidgetId.quickActions,
             HomeWidgetId.pinnedSubjects,
+            HomeWidgetId.recentMaterials,
             HomeWidgetId.aiTutorPrompt,
+            HomeWidgetId.recentChats,
+            HomeWidgetId.inboxPreview,
             HomeWidgetId.classrooms,
           ],
-          hiddenWidgets: const {HomeWidgetId.classrooms},
+          hiddenWidgets: const {
+            HomeWidgetId.classrooms,
+            HomeWidgetId.inboxPreview,
+          },
           pinnedSubjectIds: pinnedSubjectIds,
           pinnedQuickActions: const [
             QuickActionId.focusTimer,
             QuickActionId.flashcards,
+            QuickActionId.exams,
             QuickActionId.askAi,
             QuickActionId.addTask,
           ],
@@ -208,6 +269,9 @@ class HomeLayoutConfig {
         return HomeLayoutConfig(
           preset: HomePreset.minimal,
           density: HomeCardDensity.compact,
+          headerStyle: HomeHeaderStyle.minimal,
+          showSyncDot: false,
+          autoHideEmpty: true,
           orderedWidgets: const [
             HomeWidgetId.overviewStats,
             HomeWidgetId.upNextClass,
@@ -216,13 +280,18 @@ class HomeLayoutConfig {
             HomeWidgetId.focusGoal,
             HomeWidgetId.quickActions,
             HomeWidgetId.pinnedSubjects,
+            HomeWidgetId.recentMaterials,
+            HomeWidgetId.inboxPreview,
+            HomeWidgetId.dueFlashcards,
             HomeWidgetId.aiTutorPrompt,
+            HomeWidgetId.recentChats,
             HomeWidgetId.classrooms,
           ],
           hiddenWidgets: const {
             HomeWidgetId.aiTutorPrompt,
             HomeWidgetId.classrooms,
             HomeWidgetId.quickActions,
+            HomeWidgetId.recentChats,
           },
           pinnedSubjectIds: pinnedSubjectIds,
           pinnedQuickActions: const [
@@ -242,6 +311,11 @@ class HomeLayoutConfig {
   HomeLayoutConfig copyWith({
     HomePreset? preset,
     HomeCardDensity? density,
+    HomeHeaderStyle? headerStyle,
+    bool? showGreeting,
+    bool? showSyncDot,
+    bool? showWorkspacePill,
+    bool? autoHideEmpty,
     List<HomeWidgetId>? orderedWidgets,
     Set<HomeWidgetId>? hiddenWidgets,
     List<String>? pinnedSubjectIds,
@@ -250,6 +324,11 @@ class HomeLayoutConfig {
     return HomeLayoutConfig(
       preset: preset ?? this.preset,
       density: density ?? this.density,
+      headerStyle: headerStyle ?? this.headerStyle,
+      showGreeting: showGreeting ?? this.showGreeting,
+      showSyncDot: showSyncDot ?? this.showSyncDot,
+      showWorkspacePill: showWorkspacePill ?? this.showWorkspacePill,
+      autoHideEmpty: autoHideEmpty ?? this.autoHideEmpty,
       orderedWidgets: orderedWidgets ?? this.orderedWidgets,
       hiddenWidgets: hiddenWidgets ?? this.hiddenWidgets,
       pinnedSubjectIds: pinnedSubjectIds ?? this.pinnedSubjectIds,
@@ -260,6 +339,11 @@ class HomeLayoutConfig {
   String toJsonString() => jsonEncode({
         'preset': preset.id,
         'density': density.id,
+        'headerStyle': headerStyle.id,
+        'showGreeting': showGreeting,
+        'showSyncDot': showSyncDot,
+        'showWorkspacePill': showWorkspacePill,
+        'autoHideEmpty': autoHideEmpty,
         'orderedWidgets': orderedWidgets.map((w) => w.id).toList(),
         'hiddenWidgets': hiddenWidgets.map((w) => w.id).toList(),
         'pinnedSubjectIds': pinnedSubjectIds,
@@ -302,6 +386,11 @@ class HomeLayoutConfig {
       return HomeLayoutConfig(
         preset: HomePreset.fromId(decoded['preset'] as String?),
         density: HomeCardDensity.fromId(decoded['density'] as String?),
+        headerStyle: HomeHeaderStyle.fromId(decoded['headerStyle'] as String?),
+        showGreeting: decoded['showGreeting'] as bool? ?? true,
+        showSyncDot: decoded['showSyncDot'] as bool? ?? true,
+        showWorkspacePill: decoded['showWorkspacePill'] as bool? ?? true,
+        autoHideEmpty: decoded['autoHideEmpty'] as bool? ?? false,
         orderedWidgets: ordered,
         hiddenWidgets: hidden,
         pinnedSubjectIds: pinnedSubjects,

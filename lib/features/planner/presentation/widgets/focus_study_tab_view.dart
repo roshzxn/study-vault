@@ -20,7 +20,7 @@ class FocusStudyTabView extends ConsumerStatefulWidget {
 }
 
 class _FocusStudyTabViewState extends ConsumerState<FocusStudyTabView> {
-  static const _presets = [25, 45, 50, 15, 5];
+  static const _presets = [5, 15, 25, 45, 50];
 
   Timer? _timer;
   int _plannedMinutes = 25;
@@ -134,11 +134,16 @@ class _FocusStudyTabViewState extends ConsumerState<FocusStudyTabView> {
     final maxBar = weekMinutes.fold<int>(goalMinutes, (a, b) => a > b ? a : b);
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        8,
+        16,
+        AppDimensions.bottomNavClearance(context),
+      ),
       children: [
         // Pomodoro Card
         AppCard.standard(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(16),
           child: Column(
             children: [
               Wrap(
@@ -147,23 +152,27 @@ class _FocusStudyTabViewState extends ConsumerState<FocusStudyTabView> {
                 alignment: WrapAlignment.center,
                 children: _presets.map((mins) {
                   return ChoiceChip(
+                    shape: const StadiumBorder(),
                     label: Text(mins == 5 ? '5m Break' : '${mins}m'),
                     selected: _plannedMinutes == mins,
                     onSelected: (_) => _selectDuration(mins),
                   );
                 }).toList(),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
               SizedBox(
-                width: 170,
-                height: 170,
+                width: 156,
+                height: 156,
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
                     CircularProgressIndicator(
                       value: timerProgress,
                       strokeWidth: 9,
-                      backgroundColor: AppColors.adaptiveSurfaceSecondary(context),
+                      strokeCap: StrokeCap.round,
+                      backgroundColor: AppColors.isDark(context)
+                          ? Colors.white.withValues(alpha: 0.09)
+                          : Colors.black.withValues(alpha: 0.07),
                     ),
                     Center(
                       child: Column(
@@ -173,7 +182,7 @@ class _FocusStudyTabViewState extends ConsumerState<FocusStudyTabView> {
                             _formatTimer(_remainingSeconds),
                             style: AppTypography.tabularMetric.copyWith(
                               color: textPrimary,
-                              fontSize: 38,
+                              fontSize: 34,
                             ),
                           ),
                           Text(
@@ -186,7 +195,7 @@ class _FocusStudyTabViewState extends ConsumerState<FocusStudyTabView> {
                   ],
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
               TextField(
                 controller: _titleCtrl,
                 decoration: const InputDecoration(
@@ -238,11 +247,25 @@ class _FocusStudyTabViewState extends ConsumerState<FocusStudyTabView> {
                 runSpacing: 8,
                 children: [
                   FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                    ),
                     onPressed: _toggleTimer,
                     icon: Icon(_isRunning ? Icons.pause_rounded : Icons.play_arrow_rounded),
                     label: Text(_isRunning ? 'Pause' : 'Start Focus'),
                   ),
                   OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                    ),
                     onPressed: () => _logSession(completedFull: false),
                     icon: const Icon(Icons.check_rounded, size: 18),
                     label: const Text('Log Now'),

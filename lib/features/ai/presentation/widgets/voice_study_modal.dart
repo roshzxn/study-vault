@@ -6,6 +6,7 @@ import 'package:study_vault/core/providers/ai_providers.dart';
 import 'package:study_vault/core/services/speech_service.dart';
 import 'package:study_vault/core/services/text_to_speech_service.dart';
 import 'package:study_vault/features/ai/presentation/widgets/voice_study_orb.dart';
+import 'package:study_vault/core/design/design_system.dart';
 
 /// Hands-Free Voice Study Mode Modal
 ///
@@ -30,14 +31,11 @@ class VoiceStudyModal extends ConsumerStatefulWidget {
     String? initialContext,
     String? topicOrSubject,
   }) {
-    return showModalBottomSheet(
+    return AppBottomSheet.show(
       context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Colors.transparent,
-      barrierColor: Colors.black.withValues(alpha: 0.48),
-      builder: (context) => VoiceStudyModal(
+      isScrollable: false,
+      padding: EdgeInsets.zero,
+      child: VoiceStudyModal(
         initialContext: initialContext,
         topicOrSubject: topicOrSubject,
       ),
@@ -271,37 +269,34 @@ ${widget.initialContext != null ? 'Reference Notes: ${widget.initialContext}' : 
       _orbState = VoiceOrbState.idle;
     });
 
-    showDialog(
+    AppModal.show<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Type to Voice Tutor'),
-        content: TextField(
-          controller: _textFallbackController,
-          autofocus: true,
-          decoration: const InputDecoration(
-            hintText: 'Type your question or thought...',
-            border: OutlineInputBorder(),
-          ),
-          maxLines: 2,
+      title: 'Type to Voice Tutor',
+      content: TextField(
+        controller: _textFallbackController,
+        autofocus: true,
+        decoration: const InputDecoration(
+          hintText: 'Type your question or thought...',
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              final query = _textFallbackController.text.trim();
-              if (query.isNotEmpty) {
-                Navigator.pop(ctx);
-                _textFallbackController.clear();
-                _processUserSpeech(query);
-              }
-            },
-            child: const Text('Send'),
-          ),
-        ],
+        maxLines: 2,
       ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          onPressed: () {
+            final query = _textFallbackController.text.trim();
+            if (query.isNotEmpty) {
+              Navigator.pop(context);
+              _textFallbackController.clear();
+              _processUserSpeech(query);
+            }
+          },
+          child: const Text('Send'),
+        ),
+      ],
     );
   }
 

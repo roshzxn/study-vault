@@ -21,13 +21,15 @@ class StudentSearchSheet extends ConsumerStatefulWidget {
     BuildContext context, {
     String title = 'Search Student',
   }) {
-    return showModalBottomSheet<StudentProfile>(
+    return AppBottomSheet.show<StudentProfile>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => StudentSearchSheet(
-        title: title,
-        onSelectStudent: (student) => Navigator.pop(ctx, student),
+      isScrollable: false,
+      padding: EdgeInsets.zero,
+      child: Builder(
+        builder: (ctx) => StudentSearchSheet(
+          title: title,
+          onSelectStudent: (student) => Navigator.pop(ctx, student),
+        ),
       ),
     );
   }

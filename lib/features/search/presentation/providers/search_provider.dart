@@ -84,11 +84,23 @@ final searchProvider = FutureProvider.family<List<Map<String, dynamic>>, String>
     debugPrint('SearchProvider document_chunks query note: $e');
   }
 
+  // Deduplicate legacy `notes`/`files` mirrors that share an `id` with `materials`.
+  final seenMaterialIds = localMaterials
+      .map((m) => m['id']?.toString() ?? '')
+      .where((id) => id.isNotEmpty)
+      .toSet();
+  final dedupedNotes = localNotes
+      .where((n) => !seenMaterialIds.contains(n['id']?.toString() ?? ''))
+      .toList();
+  final dedupedFiles = localFiles
+      .where((f) => !seenMaterialIds.contains(f['id']?.toString() ?? ''))
+      .toList();
+
   final List<Map<String, dynamic>> results = [
     ...localMaterials,
     ...localFolders,
-    ...localNotes,
-    ...localFiles,
+    ...dedupedNotes,
+    ...dedupedFiles,
     ...chunkResults,
   ];
 

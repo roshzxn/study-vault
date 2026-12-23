@@ -16,13 +16,22 @@ class AppDimensions {
   // Component Heights
   static const double topBarHeight = 56.0;
   static const double bottomNavHeight = 64.0;
+  static const double bottomNavFloatingMarginH = 16.0;
+  static const double bottomNavFloatingMarginBottom = 12.0;
+  static const double bottomNavRadius = 32.0;
   static const double sidebarWidth = 240.0;
   static const double navRailWidth = 72.0;
 
-  // Dynamic Clearance Helper for bottom scroll content behind frosted iOS bar
+  // Dynamic Clearance Helper for bottom scroll content behind floating Liquid Glass capsule
   static double bottomNavClearance(BuildContext context) {
     final safeBottom = MediaQuery.maybePaddingOf(context)?.bottom ?? 0.0;
-    return bottomNavHeight + safeBottom + 24.0;
+    return bottomNavHeight + bottomNavFloatingMarginBottom + safeBottom + 24.0;
+  }
+
+  // Clearance for secondary routes where the mobile floating capsule is hidden
+  static double safeBottomClearance(BuildContext context, {double extra = 24.0}) {
+    final safeBottom = MediaQuery.maybePaddingOf(context)?.bottom ?? 0.0;
+    return safeBottom + extra;
   }
 
   // Max Readable Widths

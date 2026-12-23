@@ -185,26 +185,9 @@ class _ShareMaterialDialogState extends ConsumerState<ShareMaterialDialog> {
         ? 'Share $_itemCount Materials'
         : 'Share "${widget.resourceTitle ?? 'Material'}"';
 
-    return AlertDialog(
-      backgroundColor: AppColors.adaptiveSurface(context),
-      shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-      title: Row(
-        children: [
-          const Icon(Icons.share_outlined, color: AppColors.primaryLight, size: 22),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Text(
-              titleText,
-              style: AppTypography.title.copyWith(
-                fontSize: 18,
-                color: AppColors.adaptiveTextPrimary(context),
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
-      ),
+    return AppModal(
+      title: titleText,
+      icon: Icons.share_outlined,
       content: SizedBox(
         width: 460,
         child: SingleChildScrollView(

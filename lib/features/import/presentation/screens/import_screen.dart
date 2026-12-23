@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:study_vault/core/design/tokens/tokens.dart';
-import 'package:study_vault/core/design/widgets/app_empty_state.dart';
 import 'package:study_vault/features/inbox/presentation/providers/inbox_provider.dart';
 import '../../domain/models/import_item.dart';
 import '../providers/import_provider.dart';
 import '../widgets/organize_sheet.dart';
+import 'package:study_vault/core/design/design_system.dart';
 
 /// Screen presenting incoming or staged study materials ready for ingestion.
 /// Provides 1-tap Quick Save to Inbox, Save & Organize, duplicate handling, and progress feedback.
@@ -44,64 +43,52 @@ class ImportScreen extends ConsumerWidget {
     final match = item.duplicateMatch;
     final location = match != null ? match.locationSubtitle : 'Library';
 
-    showDialog(
+    AppModal.show<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.adaptiveSurface(ctx),
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-        title: Row(
-          children: [
-            const Icon(Icons.warning_amber_rounded, color: AppColors.warning, size: 24),
-            const SizedBox(width: AppSpacing.sm),
-            Text(
-              'Duplicate Material',
-              style: AppTypography.title.copyWith(color: AppColors.adaptiveTextPrimary(ctx)),
-            ),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'This material may already exist in your Vault.',
-              style: AppTypography.body.copyWith(
-                fontWeight: FontWeight.w600,
-                color: AppColors.adaptiveTextPrimary(ctx),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              item.title,
-              style: AppTypography.body.copyWith(color: AppColors.primaryLight),
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              'Existing location: $location',
-              style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextSecondary(ctx)),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              ref.read(importProvider.notifier).removeItem(item.id);
-            },
-            child: Text(
-              'Keep Existing',
-              style: AppTypography.button.copyWith(color: AppColors.adaptiveTextSecondary(ctx)),
+      title: 'Duplicate Material',
+      icon: Icons.warning_amber_rounded,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'This material may already exist in your Vault.',
+            style: AppTypography.body.copyWith(
+              fontWeight: FontWeight.w600,
+              color: AppColors.adaptiveTextPrimary(context),
             ),
           ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              ref.read(importProvider.notifier).allowDuplicateImport(item.id);
-            },
-            child: const Text('Import Anyway'),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            item.title,
+            style: AppTypography.body.copyWith(color: AppColors.primaryLight),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            'Existing location: $location',
+            style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextSecondary(context)),
           ),
         ],
       ),
+      actions: [
+        TextButton(
+          onPressed: () {
+            Navigator.pop(context);
+            ref.read(importProvider.notifier).removeItem(item.id);
+          },
+          child: Text(
+            'Keep Existing',
+            style: AppTypography.button.copyWith(color: AppColors.adaptiveTextSecondary(context)),
+          ),
+        ),
+        ElevatedButton(
+          onPressed: () {
+            Navigator.pop(context);
+            ref.read(importProvider.notifier).allowDuplicateImport(item.id);
+          },
+          child: const Text('Import Anyway'),
+        ),
+      ],
     );
   }
 
@@ -109,27 +96,28 @@ class ImportScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(importProvider);
 
-    return Scaffold(
-      backgroundColor: AppColors.adaptiveBackground(context),
-      appBar: AppBar(
-        backgroundColor: AppColors.adaptiveSurface(context),
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.adaptiveTextPrimary(context)),
-          onPressed: () {
-            ref.read(importProvider.notifier).clear();
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/home');
-            }
-          },
-        ),
-        title: Text(
-          'Add to Study Vault',
-          style: AppTypography.subtitle.copyWith(
-            fontWeight: FontWeight.w700,
-            color: AppColors.adaptiveTextPrimary(context),
+    return AppGlassBackdrop(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppTopBar(
+        title: 'Add to Study Vault',
+        leading: Center(
+          child: Padding(
+            padding: const EdgeInsets.only(left: 10),
+            child: AppGlassIconButton(
+              icon: AppIcons.back,
+              size: 36,
+              iconSize: 18,
+              tooltip: 'Back',
+              onPressed: () {
+                ref.read(importProvider.notifier).clear();
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/home');
+                }
+              },
+            ),
           ),
         ),
         actions: [
@@ -175,6 +163,7 @@ class ImportScreen extends ConsumerWidget {
                 : state.isComplete
                     ? _buildSuccessView(context, ref, state)
                     : _buildStagingView(context, ref, state),
+      ),
       ),
     );
   }
