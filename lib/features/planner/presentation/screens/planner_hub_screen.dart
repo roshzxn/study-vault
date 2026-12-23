@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_vault/core/design/design_system.dart';
+import 'package:study_vault/core/tutorials/tutorial_models.dart';
+import 'package:study_vault/core/tutorials/tutorial_overlay_sheet.dart';
 import 'package:study_vault/features/planner/presentation/providers/planner_providers.dart';
 import 'package:study_vault/features/profile/presentation/providers/profile_provider.dart';
 import '../widgets/attendance_tab_view.dart';
@@ -56,12 +58,7 @@ class _PlannerHubScreenState extends ConsumerState<PlannerHubScreen> {
   @override
   Widget build(BuildContext context) {
     final unreadReminders = ref.watch(unreadReminderCountProvider);
-    final prefs = PersonalizationScope.of(context);
     final profile = ref.watch(profileDataProvider).valueOrNull;
-    final fullName = profile?['full_name']?.toString().trim();
-    final initial = (fullName != null && fullName.isNotEmpty)
-        ? fullName[0].toUpperCase()
-        : 'S';
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -86,57 +83,34 @@ class _PlannerHubScreenState extends ConsumerState<PlannerHubScreen> {
                       onPressed: () => context.push('/reminders'),
                     ),
                     const SizedBox(width: 8),
-                    Tooltip(
-                      message: 'Profile & Study Spaces',
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(20),
-                        onTap: () => context.push('/profile'),
-                        child: Container(
-                          width: 38,
-                          height: 38,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: prefs.accent.gradient,
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.42),
-                              width: 1.0,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: prefs.accent.primary.withValues(alpha: 0.28),
-                                blurRadius: 10,
-                                offset: const Offset(0, 3),
-                              ),
-                            ],
-                          ),
-                          child: Center(
-                            child: Text(
-                              initial,
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
+                    AppProfileAvatarButton(
+                      fullName: profile?['full_name']?.toString(),
+                      onTap: () => context.push('/profile'),
                     ),
                   ],
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-                  child: AppSegmentedControl.scrollable<int>(
-                    groupValue: _tabIndex,
-                    items: List.generate(
-                      _tabs.length,
-                      (i) => (
-                        value: i,
-                        label: _tabs[i].label,
-                        icon: _tabs[i].icon,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const TutorialInlineBanner(
+                        tourId: TutorialId.planner,
+                        promptLabel: 'New: Day Order timetable guide',
                       ),
-                    ),
-                    onValueChanged: (idx) => setState(() => _tabIndex = idx),
+                      AppSegmentedControl.scrollable<int>(
+                        groupValue: _tabIndex,
+                        items: List.generate(
+                          _tabs.length,
+                          (i) => (
+                            value: i,
+                            label: _tabs[i].label,
+                            icon: _tabs[i].icon,
+                          ),
+                        ),
+                        onValueChanged: (idx) => setState(() => _tabIndex = idx),
+                      ),
+                    ],
                   ),
                 ),
                 Expanded(

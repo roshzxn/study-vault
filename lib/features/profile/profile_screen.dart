@@ -588,6 +588,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       onTap: () => context.push('/settings'),
                     ),
                     AppGroupedTile(
+                      icon: CupertinoIcons.question_circle_fill,
+                      iconBackgroundColor: accentColor,
+                      title: 'Help & Tutorials',
+                      subtitle: '8 interactive feature guides, Skip All & reset',
+                      onTap: () => context.push('/settings/tutorials'),
+                    ),
+                    AppGroupedTile(
                       icon: CupertinoIcons.info_circle_fill,
                       iconBackgroundColor: textSecondary,
                       title: 'About Study Vault',

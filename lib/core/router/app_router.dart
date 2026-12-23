@@ -22,6 +22,7 @@ import '../../features/profile/profile_screen.dart';
 import '../../features/profile/account_settings_screen.dart';
 import '../../features/profile/ai_settings_screen.dart';
 import '../../features/profile/appearance_studio_screen.dart';
+import '../../features/profile/tutorials_hub_screen.dart';
 import '../../features/progress/presentation/screens/progress_screen.dart';
 import '../../features/vault/presentation/screens/vault_screen.dart';
 import '../../features/vault/presentation/screens/material_detail_screen.dart';
@@ -307,6 +308,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/settings', builder: (context, state) => const AccountSettingsScreen()),
       GoRoute(path: '/settings/appearance', builder: (context, state) => const AppearanceStudioScreen()),
+      GoRoute(path: '/settings/tutorials', builder: (context, state) => const TutorialsHubScreen()),
       GoRoute(path: '/ai/settings', builder: (context, state) => const AiSettingsScreen()),
       GoRoute(path: '/settings/storage-sync', builder: (context, state) => const StorageSyncScreen()),
       GoRoute(path: '/profile/storage', builder: (context, state) => const StorageManagementScreen()),

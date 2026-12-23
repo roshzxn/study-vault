@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_vault/core/design/design_system.dart';
+import 'package:study_vault/core/tutorials/tutorial_models.dart';
+import 'package:study_vault/core/tutorials/tutorial_overlay_sheet.dart';
 import 'package:study_vault/features/academic/presentation/providers/academic_workspace_provider.dart';
 import '../../domain/models/models.dart';
 import '../../domain/models/vault_preferences.dart';
@@ -420,6 +422,14 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
                     ),
 
                     const SizedBox(height: AppSpacing.xs),
+
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                      child: TutorialInlineBanner(
+                        tourId: TutorialId.vault,
+                        promptLabel: 'Guide: Organizing Vault & AI badges',
+                      ),
+                    ),
 
                     // 3. Top-Level Tabs: stadium Liquid Glass pills honoring visibleTabs
                     SingleChildScrollView(

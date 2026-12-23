@@ -4,6 +4,8 @@ import 'package:study_vault/core/design/tokens/tokens.dart';
 import 'package:study_vault/core/design/widgets/add_material_sheet.dart';
 import 'package:study_vault/core/design/widgets/app_loading_state.dart';
 import 'package:study_vault/core/design/widgets/app_status_bar_scrim.dart';
+import 'package:study_vault/core/tutorials/tutorial_models.dart';
+import 'package:study_vault/core/tutorials/tutorial_overlay_sheet.dart';
 import 'package:study_vault/features/academic/presentation/providers/academic_workspace_provider.dart';
 import 'package:study_vault/features/academic/presentation/widgets/personal_topic_edit_dialog.dart';
 import 'package:study_vault/features/academic/presentation/widgets/subject_edit_dialog.dart';
@@ -144,6 +146,11 @@ class DashboardScreen extends ConsumerWidget {
                                     : null,
                               ),
                               const SizedBox(height: AppSpacing.md),
+
+                              const TutorialInlineBanner(
+                                tourId: TutorialId.home,
+                                promptLabel: 'Welcome! Quick guide to Home & Semesters',
+                              ),
 
                               if (state.isLoading && state.subjects.isEmpty) ...[
                                 const AppLoadingState(

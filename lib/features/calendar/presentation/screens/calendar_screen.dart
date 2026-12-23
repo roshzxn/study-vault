@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_vault/core/design/design_system.dart';
+import 'package:study_vault/core/tutorials/tutorial_models.dart';
+import 'package:study_vault/core/tutorials/tutorial_overlay_sheet.dart';
 import 'package:study_vault/features/planner/presentation/providers/planner_providers.dart';
 import 'package:study_vault/features/profile/presentation/providers/profile_provider.dart';
 import '../../domain/models/calendar_item.dart';
@@ -51,10 +53,6 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final accent = prefs.accent;
     final adaptiveAccent = accent.adaptive(context);
     final profile = ref.watch(profileDataProvider).valueOrNull;
-    final fullName = profile?['full_name']?.toString().trim();
-    final initial = (fullName != null && fullName.isNotEmpty)
-        ? fullName[0].toUpperCase()
-        : 'S';
     final textPrimary = AppColors.adaptiveTextPrimary(context);
     final textSecondary = AppColors.adaptiveTextSecondary(context);
 
@@ -87,41 +85,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                       onPressed: () => context.push('/reminders'),
                     ),
                     const SizedBox(width: 8),
-                    Tooltip(
-                      message: 'Profile & Study Spaces',
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(20),
-                        onTap: () => context.push('/profile'),
-                        child: Container(
-                          width: 38,
-                          height: 38,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: accent.gradient,
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.42),
-                              width: 1.0,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: accent.primary.withValues(alpha: 0.28),
-                                blurRadius: 10,
-                                offset: const Offset(0, 3),
-                              ),
-                            ],
-                          ),
-                          child: Center(
-                            child: Text(
-                              initial,
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
+                    AppProfileAvatarButton(
+                      fullName: profile?['full_name']?.toString(),
+                      onTap: () => context.push('/profile'),
                     ),
                   ],
                 ),
@@ -152,6 +118,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                       AppDimensions.bottomNavClearance(context),
                     ),
                     children: [
+                      const TutorialInlineBanner(
+                        tourId: TutorialId.calendarTasks,
+                        promptLabel: 'Quick guide: Calendar & Tasks',
+                      ),
                       if (_mode == CalendarViewMode.month) _buildMonthGrid(context),
                       if (_mode == CalendarViewMode.week) _buildWeekStrip(context),
                       if (_mode != CalendarViewMode.day) const SizedBox(height: 14),
