@@ -11,6 +11,7 @@ import '../../domain/models/outbox_operation.dart';
 import '../../domain/models/sync_state.dart';
 import '../repositories/outbox_repository.dart';
 import 'remote_sync_service.dart';
+import 'supabase_sync_service.dart';
 
 /// Central Synchronization Engine for Study Vault.
 /// Coordinates the local database, outbox queue, remote backend, and storage sync.
@@ -144,6 +145,7 @@ class SyncEngine {
       status: SyncStatus.syncing,
       isOnline: true,
       clearError: true,
+      clearSchemaWarning: true,
     ));
 
     try {
@@ -471,6 +473,16 @@ class SyncEngine {
           }
         }
       } catch (e) {
+        if (e is SchemaMismatchException ||
+            e.toString().contains('PGRST205') ||
+            e.toString().contains('PGRST204')) {
+          final msg = e is SchemaMismatchException ? e.toString() :
+              'Supabase schema needs update ($e). Run migrations/fix_missing_academic_sync_schema.sql in Supabase SQL Editor.';
+          debugPrint('[SyncEngine] Schema mismatch on ${op.entityType}: $msg');
+          _notify(_state.copyWith(schemaWarning: msg));
+          await _outboxRepo.markFailed(op.id, error: msg);
+          continue;
+        }
         debugPrint('[SyncEngine] Failed pushing ${op.entityType} ${op.entityId}: $e');
         await _outboxRepo.markFailed(op.id, error: e.toString());
       }

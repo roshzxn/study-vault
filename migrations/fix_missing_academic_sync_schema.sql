@@ -1,12 +1,55 @@
 -- ============================================================================
--- STUDY VAULT — Idempotent Sync Schema Patch
+-- STUDY VAULT — Complete Idempotent Academic & Vault Sync Schema Patch
 -- Fixes PostgREST errors observed on live device:
 --   PGRST205: public.academic_periods / public.academic_subjects missing
 --   PGRST204: folders.academic_period_id / materials.academic_period_id missing
 --
+-- Also ensures every column sent by SupabaseSyncService exists across all
+-- 9 synced tables: workspaces, academic_years, academic_periods,
+-- academic_subjects, folders, materials, labels, material_labels,
+-- personal_topics.
+--
 -- Safe to run multiple times in Supabase SQL Editor.
 -- ============================================================================
 
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+-- 1. Workspaces
+CREATE TABLE IF NOT EXISTS public.workspaces (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    purpose TEXT NOT NULL DEFAULT 'college',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    deleted_at TIMESTAMPTZ
+);
+ALTER TABLE IF EXISTS public.workspaces
+    ADD COLUMN IF NOT EXISTS purpose TEXT DEFAULT 'college',
+    ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
+CREATE INDEX IF NOT EXISTS idx_workspaces_user_updated
+    ON public.workspaces(user_id, updated_at);
+
+-- 2. Academic Years
+CREATE TABLE IF NOT EXISTS public.academic_years (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    workspace_id UUID NOT NULL REFERENCES public.workspaces(id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    year_name TEXT NOT NULL,
+    is_current BOOLEAN DEFAULT false,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    deleted_at TIMESTAMPTZ
+);
+ALTER TABLE IF EXISTS public.academic_years
+    ADD COLUMN IF NOT EXISTS is_current BOOLEAN DEFAULT false,
+    ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
+CREATE INDEX IF NOT EXISTS idx_academic_years_user_updated
+    ON public.academic_years(user_id, updated_at);
+
+-- 3. Academic Periods (Semesters / Classes)
 CREATE TABLE IF NOT EXISTS public.academic_periods (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     workspace_id UUID NOT NULL REFERENCES public.workspaces(id) ON DELETE CASCADE,
@@ -19,9 +62,14 @@ CREATE TABLE IF NOT EXISTS public.academic_periods (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     deleted_at TIMESTAMPTZ
 );
+ALTER TABLE IF EXISTS public.academic_periods
+    ADD COLUMN IF NOT EXISTS is_current BOOLEAN DEFAULT false,
+    ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
 CREATE INDEX IF NOT EXISTS idx_academic_periods_user_updated
     ON public.academic_periods(user_id, updated_at);
 
+-- 4. Academic Subjects
 CREATE TABLE IF NOT EXISTS public.academic_subjects (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     academic_structure_id UUID,
@@ -32,19 +80,80 @@ CREATE TABLE IF NOT EXISTS public.academic_subjects (
     description TEXT,
     order_index INTEGER DEFAULT 0,
     is_archived BOOLEAN DEFAULT false,
+    teacher_name TEXT,
+    room TEXT,
+    color_hex TEXT,
+    target_attendance_percent INTEGER DEFAULT 75,
+    credits INTEGER DEFAULT 0,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     deleted_at TIMESTAMPTZ
 );
+ALTER TABLE IF EXISTS public.academic_subjects
+    ADD COLUMN IF NOT EXISTS academic_structure_id UUID,
+    ADD COLUMN IF NOT EXISTS academic_period_id UUID REFERENCES public.academic_periods(id) ON DELETE SET NULL,
+    ADD COLUMN IF NOT EXISTS code TEXT,
+    ADD COLUMN IF NOT EXISTS description TEXT,
+    ADD COLUMN IF NOT EXISTS order_index INTEGER DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS is_archived BOOLEAN DEFAULT false,
+    ADD COLUMN IF NOT EXISTS teacher_name TEXT,
+    ADD COLUMN IF NOT EXISTS room TEXT,
+    ADD COLUMN IF NOT EXISTS color_hex TEXT,
+    ADD COLUMN IF NOT EXISTS target_attendance_percent INTEGER DEFAULT 75,
+    ADD COLUMN IF NOT EXISTS credits INTEGER DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
 CREATE INDEX IF NOT EXISTS idx_academic_subjects_user_updated
     ON public.academic_subjects(user_id, updated_at);
 
-ALTER TABLE public.folders
-    ADD COLUMN IF NOT EXISTS academic_period_id UUID REFERENCES public.academic_periods(id) ON DELETE SET NULL;
+-- 5. Folders
+ALTER TABLE IF EXISTS public.folders
+    ADD COLUMN IF NOT EXISTS workspace_id UUID REFERENCES public.workspaces(id) ON DELETE CASCADE,
+    ADD COLUMN IF NOT EXISTS academic_period_id UUID REFERENCES public.academic_periods(id) ON DELETE SET NULL,
+    ADD COLUMN IF NOT EXISTS subject_id UUID REFERENCES public.academic_subjects(id) ON DELETE CASCADE,
+    ADD COLUMN IF NOT EXISTS order_index INTEGER DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS is_archived BOOLEAN DEFAULT false,
+    ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
 
-ALTER TABLE public.materials
-    ADD COLUMN IF NOT EXISTS academic_period_id UUID REFERENCES public.academic_periods(id) ON DELETE SET NULL;
+-- 6. Materials
+ALTER TABLE IF EXISTS public.materials
+    ADD COLUMN IF NOT EXISTS workspace_id UUID REFERENCES public.workspaces(id) ON DELETE SET NULL,
+    ADD COLUMN IF NOT EXISTS academic_period_id UUID REFERENCES public.academic_periods(id) ON DELETE SET NULL,
+    ADD COLUMN IF NOT EXISTS subject_id UUID,
+    ADD COLUMN IF NOT EXISTS folder_id UUID REFERENCES public.folders(id) ON DELETE SET NULL,
+    ADD COLUMN IF NOT EXISTS description TEXT,
+    ADD COLUMN IF NOT EXISTS original_file_name TEXT,
+    ADD COLUMN IF NOT EXISTS storage_path TEXT,
+    ADD COLUMN IF NOT EXISTS mime_type TEXT,
+    ADD COLUMN IF NOT EXISTS file_size BIGINT DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS remote_url TEXT,
+    ADD COLUMN IF NOT EXISTS is_favorite BOOLEAN DEFAULT false,
+    ADD COLUMN IF NOT EXISTS is_archived BOOLEAN DEFAULT false,
+    ADD COLUMN IF NOT EXISTS is_inbox BOOLEAN DEFAULT false,
+    ADD COLUMN IF NOT EXISTS source TEXT DEFAULT 'Manual',
+    ADD COLUMN IF NOT EXISTS import_status TEXT DEFAULT 'imported',
+    ADD COLUMN IF NOT EXISTS content_hash TEXT,
+    ADD COLUMN IF NOT EXISTS indexing_status TEXT DEFAULT 'NOT_INDEXED',
+    ADD COLUMN IF NOT EXISTS indexing_error TEXT,
+    ADD COLUMN IF NOT EXISTS indexed_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS last_opened_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
 
+-- 7. Labels, Material Labels, Personal Topics soft-delete safety
+ALTER TABLE IF EXISTS public.labels
+    ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
+
+ALTER TABLE IF EXISTS public.material_labels
+    ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
+
+ALTER TABLE IF EXISTS public.personal_topics
+    ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
+
+-- 8. Row Level Security policies (idempotent)
 ALTER TABLE public.academic_periods ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.academic_subjects ENABLE ROW LEVEL SECURITY;
 

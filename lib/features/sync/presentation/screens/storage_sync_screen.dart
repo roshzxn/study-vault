@@ -259,6 +259,58 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
             child: ListView(
               padding: const EdgeInsets.all(AppSpacing.md),
               children: [
+                if (syncState.schemaWarning != null) ...[
+                  Container(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    decoration: BoxDecoration(
+                      color: AppColors.warning.withValues(alpha: 0.14),
+                      borderRadius: AppRadius.brMd,
+                      border: Border.all(
+                        color: AppColors.warning.withValues(alpha: 0.45),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.schema_outlined, color: AppColors.warning, size: 19),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Supabase Schema Update Required',
+                                style: AppTypography.bodySmall.copyWith(
+                                  color: AppColors.adaptiveTextPrimary(context),
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          syncState.schemaWarning!,
+                          style: AppTypography.caption.copyWith(
+                            color: AppColors.adaptiveTextSecondary(context),
+                            height: 1.4,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton.icon(
+                            onPressed: syncState.isSyncing
+                                ? null
+                                : () => ref.read(syncProvider.notifier).syncNow(),
+                            icon: const Icon(Icons.refresh_rounded, size: 16),
+                            label: const Text('Retry Sync'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                ],
                 _buildSyncStatusCard(syncState, currentUser?.email),
                 const SizedBox(height: AppSpacing.md),
                 _buildOutboxSection(pendingCount, failedCount, syncingCount, syncState.isSyncing),

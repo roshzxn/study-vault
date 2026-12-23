@@ -37,7 +37,7 @@ class LocalDbService {
     String path = _customPath ?? join(await getDatabasesPath(), 'study_vault_local.db');
     return await openDatabase(
       path,
-      version: 8,
+      version: 9,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
       onOpen: _onOpen,
@@ -287,6 +287,15 @@ class LocalDbService {
     if (oldVersion < 8) {
       await _upgradeToVersion8(db);
     }
+
+    if (oldVersion < 9) {
+      await _upgradeToVersion9(db);
+    }
+  }
+
+  Future<void> _upgradeToVersion9(Database db) async {
+    // Align academic_years with Supabase LWW timestamp column
+    await _safeExecute(db, 'ALTER TABLE academic_years ADD COLUMN updated_at TEXT');
   }
 
   Future<void> _upgradeToVersion7(Database db) async {

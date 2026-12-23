@@ -4,6 +4,26 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../domain/models/outbox_operation.dart';
 import 'remote_sync_service.dart';
 
+/// Raised when the remote Supabase database is missing a required table or
+/// column (PostgREST `PGRST205` / `PGRST204`), indicating a migration patch
+/// needs to be executed in the Supabase SQL Editor.
+class SchemaMismatchException implements Exception {
+  final String table;
+  final String code;
+  final String details;
+
+  const SchemaMismatchException({
+    required this.table,
+    required this.code,
+    required this.details,
+  });
+
+  @override
+  String toString() =>
+      'Supabase schema needs update ($code on "$table"): $details. '
+      'Run migrations/fix_missing_academic_sync_schema.sql in Supabase SQL Editor.';
+}
+
 /// Implementation of RemoteSyncService using Supabase database and storage.
 class SupabaseSyncService implements RemoteSyncService {
   final SupabaseClient? customClient;
@@ -11,6 +31,51 @@ class SupabaseSyncService implements RemoteSyncService {
   SupabaseSyncService({this.customClient});
 
   SupabaseClient get client => customClient ?? Supabase.instance.client;
+
+  /// Explicit remote column allowlist per table so local-only or newer SQLite
+  /// columns never cause PostgREST `PGRST204` upsert failures.
+  static const Map<String, Set<String>> _remoteColumnsByTable = {
+    'workspaces': {
+      'id', 'user_id', 'name', 'purpose', 'created_at', 'updated_at', 'deleted_at',
+    },
+    'academic_years': {
+      'id', 'workspace_id', 'user_id', 'year_name', 'is_current',
+      'created_at', 'updated_at', 'deleted_at',
+    },
+    'academic_periods': {
+      'id', 'workspace_id', 'academic_year_id', 'user_id', 'name', 'period_type',
+      'is_current', 'created_at', 'updated_at', 'deleted_at',
+    },
+    'academic_subjects': {
+      'id', 'academic_structure_id', 'academic_period_id', 'user_id', 'name',
+      'code', 'description', 'order_index', 'is_archived',
+      'teacher_name', 'room', 'color_hex', 'target_attendance_percent', 'credits',
+      'created_at', 'updated_at', 'deleted_at',
+    },
+    'folders': {
+      'id', 'user_id', 'workspace_id', 'academic_period_id', 'subject_id',
+      'parent_id', 'name', 'order_index', 'is_archived',
+      'created_at', 'updated_at', 'deleted_at',
+    },
+    'materials': {
+      'id', 'user_id', 'workspace_id', 'academic_period_id', 'subject_id',
+      'folder_id', 'title', 'description', 'original_file_name', 'type',
+      'content', 'file_path', 'storage_path', 'mime_type', 'file_size',
+      'remote_url', 'is_favorite', 'is_archived', 'is_inbox', 'source',
+      'import_status', 'content_hash', 'indexing_status', 'indexing_error',
+      'indexed_at', 'last_opened_at', 'created_at', 'updated_at', 'deleted_at',
+    },
+    'labels': {
+      'id', 'user_id', 'name', 'color_hex', 'created_at', 'updated_at', 'deleted_at',
+    },
+    'material_labels': {
+      'material_id', 'label_id', 'created_at', 'deleted_at',
+    },
+    'personal_topics': {
+      'id', 'workspace_id', 'user_id', 'name', 'description', 'order_index',
+      'created_at', 'updated_at', 'deleted_at',
+    },
+  };
 
   String _mapEntityTypeToTable(String entityType) {
     switch (entityType.toLowerCase()) {
@@ -47,6 +112,12 @@ class SupabaseSyncService implements RemoteSyncService {
     data.remove('sync_status');
     data.remove('remote_updated_at');
 
+    // Keep only columns defined in the remote schema allowlist
+    final allowed = _remoteColumnsByTable[table];
+    if (allowed != null) {
+      data.removeWhere((key, _) => !allowed.contains(key));
+    }
+
     // Convert empty string foreign keys/dates to null for Postgres types
     for (final key in data.keys.toList()) {
       if (data[key] == '') {
@@ -60,6 +131,9 @@ class SupabaseSyncService implements RemoteSyncService {
       'is_archived',
       'is_favorite',
       'is_inbox',
+      'is_completed',
+      'is_recurring',
+      'is_all_day',
     ];
     for (final field in boolFields) {
       if (data.containsKey(field) && data[field] is int) {
@@ -109,7 +183,18 @@ class SupabaseSyncService implements RemoteSyncService {
     } else {
       // Create or Update -> Upsert for idempotency
       final normalized = _normalizePayloadForRemote(table, payload);
-      await client.from(table).upsert(normalized);
+      try {
+        await client.from(table).upsert(normalized);
+      } on PostgrestException catch (e) {
+        if (e.code == 'PGRST205' || e.code == 'PGRST204') {
+          throw SchemaMismatchException(
+            table: table,
+            code: e.code ?? 'SCHEMA',
+            details: e.message,
+          );
+        }
+        rethrow;
+      }
     }
   }
 
@@ -174,6 +259,16 @@ class SupabaseSyncService implements RemoteSyncService {
         );
       }
       return [];
+    } on PostgrestException catch (e) {
+      if (e.code == 'PGRST205' || e.code == 'PGRST204') {
+        throw SchemaMismatchException(
+          table: table,
+          code: e.code ?? 'SCHEMA',
+          details: e.message,
+        );
+      }
+      debugPrint('Error pulling remote entities for $table: $e');
+      rethrow;
     } catch (e) {
       debugPrint('Error pulling remote entities for $table: $e');
       rethrow;

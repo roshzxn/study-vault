@@ -17,6 +17,7 @@ class SyncState {
   final int failedCount;
   final int syncedFilesCount;
   final String? errorMessage;
+  final String? schemaWarning;
   final bool isOnline;
   final int localStorageBytes;
   final int cloudStorageBytes;
@@ -28,6 +29,7 @@ class SyncState {
     this.failedCount = 0,
     this.syncedFilesCount = 0,
     this.errorMessage,
+    this.schemaWarning,
     this.isOnline = true,
     this.localStorageBytes = 0,
     this.cloudStorageBytes = 0,
@@ -52,10 +54,12 @@ class SyncState {
     int? failedCount,
     int? syncedFilesCount,
     String? errorMessage,
+    String? schemaWarning,
     bool? isOnline,
     int? localStorageBytes,
     int? cloudStorageBytes,
     bool clearError = false,
+    bool clearSchemaWarning = false,
   }) {
     return SyncState(
       status: status ?? this.status,
@@ -64,6 +68,7 @@ class SyncState {
       failedCount: failedCount ?? this.failedCount,
       syncedFilesCount: syncedFilesCount ?? this.syncedFilesCount,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+      schemaWarning: clearSchemaWarning ? null : (schemaWarning ?? this.schemaWarning),
       isOnline: isOnline ?? this.isOnline,
       localStorageBytes: localStorageBytes ?? this.localStorageBytes,
       cloudStorageBytes: cloudStorageBytes ?? this.cloudStorageBytes,
