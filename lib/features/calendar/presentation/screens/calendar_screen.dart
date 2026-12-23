@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:study_vault/core/design/tokens/tokens.dart';
-import 'package:study_vault/core/design/widgets/widgets.dart';
+import 'package:study_vault/core/design/design_system.dart';
 import 'package:study_vault/features/planner/presentation/providers/planner_providers.dart';
+import 'package:study_vault/features/profile/presentation/providers/profile_provider.dart';
 import '../../domain/models/calendar_item.dart';
 import '../providers/calendar_provider.dart';
 import '../widgets/calendar_event_editor_sheet.dart';
@@ -47,6 +47,14 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   Widget build(BuildContext context) {
     final dayItems = ref.watch(calendarItemsForDayProvider(_selectedDate));
     final unreadReminders = ref.watch(unreadReminderCountProvider);
+    final prefs = PersonalizationScope.of(context);
+    final accent = prefs.accent;
+    final adaptiveAccent = accent.adaptive(context);
+    final profile = ref.watch(profileDataProvider).valueOrNull;
+    final fullName = profile?['full_name']?.toString().trim();
+    final initial = (fullName != null && fullName.isNotEmpty)
+        ? fullName[0].toUpperCase()
+        : 'S';
     final textPrimary = AppColors.adaptiveTextPrimary(context);
     final textSecondary = AppColors.adaptiveTextSecondary(context);
 
@@ -89,14 +97,29 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                           height: 38,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            gradient: AppColors.primaryGradient,
+                            gradient: accent.gradient,
                             border: Border.all(
                               color: Colors.white.withValues(alpha: 0.42),
                               width: 1.0,
                             ),
-                            boxShadow: AppElevation.subtle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: accent.primary.withValues(alpha: 0.28),
+                                blurRadius: 10,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
                           ),
-                          child: const Icon(Icons.person_rounded, size: 19, color: Colors.white),
+                          child: Center(
+                            child: Text(
+                              initial,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -151,6 +174,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                                 _focusedMonth = DateTime(now.year, now.month, 1);
                               });
                             },
+                            style: TextButton.styleFrom(foregroundColor: adaptiveAccent),
                             child: const Text('Today'),
                           ),
                         ],
@@ -165,7 +189,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                               Icon(
                                 Icons.event_available_rounded,
                                 size: 28,
-                                color: AppColors.adaptivePrimary(context),
+                                color: adaptiveAccent,
                               ),
                               const SizedBox(height: 8),
                               Text(
@@ -187,7 +211,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                                 icon: const Icon(Icons.add_rounded, size: 17),
                                 label: const Text('Add Event / Holiday'),
                                 style: FilledButton.styleFrom(
-                                  backgroundColor: AppColors.primary,
+                                  backgroundColor: accent.primary,
                                   foregroundColor: Colors.white,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(999),
@@ -231,6 +255,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final rows = (totalCells / 7).ceil();
     final today = DateTime.now();
     final colorScheme = Theme.of(context).colorScheme;
+    final accent = PersonalizationScope.of(context).accent;
+    final adaptiveAccent = accent.adaptive(context);
+    final isDark = AppColors.isDark(context);
     final textPrimary = AppColors.adaptiveTextPrimary(context);
     final textSecondary = AppColors.adaptiveTextSecondary(context);
 
@@ -306,20 +333,20 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                       margin: const EdgeInsets.all(2),
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        gradient: isSelected ? AppColors.primaryGradient : null,
+                        gradient: isSelected ? accent.gradient : null,
                         color: isSelected
                             ? null
                             : (isToday
-                                ? AppColors.primary.withValues(alpha: 0.16)
+                                ? accent.primary.withValues(alpha: 0.16)
                                 : Colors.transparent),
                         border: isToday && !isSelected
                             ? Border.all(
-                                color: AppColors.adaptivePrimary(context).withValues(alpha: 0.55),
+                                color: adaptiveAccent.withValues(alpha: 0.55),
                                 width: 1.0,
                               )
                             : null,
                         boxShadow: isSelected
-                            ? AppElevation.glassOrb(AppColors.primary, AppColors.isDark(context))
+                            ? AppElevation.glassOrb(accent.primary, isDark)
                             : null,
                       ),
                       child: Column(
@@ -369,6 +396,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   Widget _buildWeekStrip(BuildContext context) {
     final monday =
         _selectedDate.subtract(Duration(days: _selectedDate.weekday - 1));
+    final accent = PersonalizationScope.of(context).accent;
+    final adaptiveAccent = accent.adaptive(context);
     final textPrimary = AppColors.adaptiveTextPrimary(context);
     final textSecondary = AppColors.adaptiveTextSecondary(context);
 
@@ -390,11 +419,11 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 curve: AppAnimations.appleEaseOut,
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 decoration: BoxDecoration(
-                  gradient: isSelected ? AppColors.primaryGradient : null,
+                  gradient: isSelected ? accent.gradient : null,
                   color: isSelected ? null : Colors.transparent,
                   borderRadius: BorderRadius.circular(14),
                   boxShadow: isSelected
-                      ? AppElevation.glassOrb(AppColors.primary, AppColors.isDark(context))
+                      ? AppElevation.glassOrb(accent.primary, AppColors.isDark(context))
                       : null,
                 ),
                 child: Column(
@@ -419,7 +448,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                       count > 0 ? '•$count' : '',
                       style: TextStyle(
                         fontSize: 10,
-                        color: isSelected ? Colors.white : AppColors.primaryLight,
+                        color: isSelected ? Colors.white : adaptiveAccent,
                       ),
                     ),
                   ],

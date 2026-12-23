@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:study_vault/core/design/tokens/tokens.dart';
-import 'package:study_vault/core/design/widgets/widgets.dart';
+import 'package:study_vault/core/design/design_system.dart';
 import 'package:study_vault/features/academic/presentation/providers/academic_workspace_provider.dart';
 import 'package:study_vault/features/planner/presentation/providers/planner_providers.dart';
+import 'package:study_vault/features/profile/presentation/providers/profile_provider.dart';
 import '../../domain/models/academic_task.dart';
 import '../providers/tasks_provider.dart';
 import '../widgets/task_editor_sheet.dart';
@@ -55,6 +55,12 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
     final subjects = ref.watch(academicWorkspaceProvider.select((s) => s.subjects));
     final insights = ref.watch(academicInsightsProvider);
     final unreadReminders = ref.watch(unreadReminderCountProvider);
+    final prefs = PersonalizationScope.of(context);
+    final profile = ref.watch(profileDataProvider).valueOrNull;
+    final fullName = profile?['full_name']?.toString().trim();
+    final initial = (fullName != null && fullName.isNotEmpty)
+        ? fullName[0].toUpperCase()
+        : 'S';
     final subjectNames = {for (final s in subjects) s.id: s.name};
 
     final textPrimary = AppColors.adaptiveTextPrimary(context);
@@ -114,14 +120,29 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                           height: 38,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            gradient: AppColors.primaryGradient,
+                            gradient: prefs.accent.gradient,
                             border: Border.all(
                               color: Colors.white.withValues(alpha: 0.42),
                               width: 1.0,
                             ),
-                            boxShadow: AppElevation.subtle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: prefs.accent.primary.withValues(alpha: 0.28),
+                                blurRadius: 10,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
                           ),
-                          child: const Icon(Icons.person_rounded, size: 19, color: Colors.white),
+                          child: Center(
+                            child: Text(
+                              initial,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -312,7 +333,10 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                     runSpacing: 6,
                     children: [
                       AppStatusPill(label: task.priority.label, color: prioColor),
-                      AppStatusPill(label: task.taskType.label, color: AppColors.primaryLight),
+                      AppStatusPill(
+                        label: task.taskType.label,
+                        color: PersonalizationScope.of(context).accent.adaptive(context),
+                      ),
                       if (subjectName != null)
                         AppStatusPill(
                           label: subjectName,

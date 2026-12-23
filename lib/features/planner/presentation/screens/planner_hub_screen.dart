@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:study_vault/core/design/tokens/tokens.dart';
-import 'package:study_vault/core/design/widgets/widgets.dart';
+import 'package:study_vault/core/design/design_system.dart';
 import 'package:study_vault/features/planner/presentation/providers/planner_providers.dart';
+import 'package:study_vault/features/profile/presentation/providers/profile_provider.dart';
 import '../widgets/attendance_tab_view.dart';
 import '../widgets/exams_tab_view.dart';
 import '../widgets/focus_study_tab_view.dart';
@@ -56,6 +56,12 @@ class _PlannerHubScreenState extends ConsumerState<PlannerHubScreen> {
   @override
   Widget build(BuildContext context) {
     final unreadReminders = ref.watch(unreadReminderCountProvider);
+    final prefs = PersonalizationScope.of(context);
+    final profile = ref.watch(profileDataProvider).valueOrNull;
+    final fullName = profile?['full_name']?.toString().trim();
+    final initial = (fullName != null && fullName.isNotEmpty)
+        ? fullName[0].toUpperCase()
+        : 'S';
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -90,14 +96,29 @@ class _PlannerHubScreenState extends ConsumerState<PlannerHubScreen> {
                           height: 38,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            gradient: AppColors.primaryGradient,
+                            gradient: prefs.accent.gradient,
                             border: Border.all(
                               color: Colors.white.withValues(alpha: 0.42),
                               width: 1.0,
                             ),
-                            boxShadow: AppElevation.subtle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: prefs.accent.primary.withValues(alpha: 0.28),
+                                blurRadius: 10,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
                           ),
-                          child: const Icon(Icons.person_rounded, size: 19, color: Colors.white),
+                          child: Center(
+                            child: Text(
+                              initial,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ),

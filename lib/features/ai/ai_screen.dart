@@ -3,8 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:study_vault/core/design/tokens/tokens.dart';
-import 'package:study_vault/core/design/widgets/widgets.dart';
+import 'package:study_vault/core/design/design_system.dart';
 import 'package:study_vault/core/services/speech_service.dart';
 import 'package:study_vault/core/services/text_to_speech_service.dart';
 import 'package:study_vault/features/ai/data/repositories/ai_conversation_repository.dart';
@@ -831,18 +830,19 @@ class _AIScreenState extends ConsumerState<AIScreen> {
       ('quiz', 'Practice Quiz'),
     ];
 
+    final accent = PersonalizationScope.of(context).accent;
     return modes.map((m) {
       final isSelected = currentMode == m.$1;
       return Padding(
         padding: const EdgeInsets.only(right: 6),
         child: ChoiceChip(
           selected: isSelected,
-          selectedColor: AppColors.primary,
+          selectedColor: accent.primary,
           checkmarkColor: Colors.white,
           backgroundColor: AppColors.adaptiveSurfaceElevated(context),
           side: BorderSide(
             color: isSelected
-                ? AppColors.primary
+                ? accent.primary
                 : AppColors.adaptiveBorder(context),
           ),
           label: Text(

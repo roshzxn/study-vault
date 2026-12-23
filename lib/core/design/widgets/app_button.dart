@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../theme/app_personalization_provider.dart';
 import '../tokens/tokens.dart';
 
 enum AppButtonVariant { primary, secondary, tertiary, destructive }
@@ -137,6 +138,7 @@ class AppButton extends StatelessWidget {
       );
     }
 
+    final accent = PersonalizationScope.of(context).accent;
     Widget buttonWidget;
     switch (variant) {
       case AppButtonVariant.primary:
@@ -144,9 +146,9 @@ class AppButton extends StatelessWidget {
           onPressed: effectiveOnPressed,
           style: ElevatedButton.styleFrom(
             elevation: 0,
-            backgroundColor: AppColors.primary,
+            backgroundColor: accent.primary,
             foregroundColor: Colors.white,
-            disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.35),
+            disabledBackgroundColor: accent.primary.withValues(alpha: 0.35),
             shape: RoundedRectangleBorder(borderRadius: AppRadius.button),
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
           ),

@@ -98,27 +98,17 @@ class MaterialListRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    material.title,
-                    maxLines: isCompact ? 1 : 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.body.copyWith(
-                      fontWeight: FontWeight.w600,
-                      fontSize: isCompact ? 13.5 : 14.5,
-                      color: textPrimary,
-                    ),
-                  ),
-                  SizedBox(height: isCompact ? 1 : 3),
                   Row(
                     children: [
                       Expanded(
                         child: Text(
-                          metaParts.join(' · '),
-                          maxLines: 1,
+                          material.title,
+                          maxLines: isCompact ? 1 : 2,
                           overflow: TextOverflow.ellipsis,
-                          style: AppTypography.caption.tabular.copyWith(
-                            color: textSecondary,
-                            fontSize: isCompact ? 11 : 12,
+                          style: AppTypography.body.copyWith(
+                            fontWeight: FontWeight.w600,
+                            fontSize: isCompact ? 13.5 : 14.5,
+                            color: textPrimary,
                           ),
                         ),
                       ),
@@ -144,6 +134,16 @@ class MaterialListRow extends StatelessWidget {
                         ),
                       ],
                     ],
+                  ),
+                  SizedBox(height: isCompact ? 1 : 3),
+                  Text(
+                    metaParts.join(' · '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.caption.tabular.copyWith(
+                      color: textSecondary,
+                      fontSize: isCompact ? 11 : 12,
+                    ),
                   ),
                   if (!isCompact && showTags && material.labels.isNotEmpty) ...[
                     const SizedBox(height: 5),

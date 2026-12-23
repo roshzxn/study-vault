@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_personalization_provider.dart';
 import '../tokens/tokens.dart';
 
 /// Interactive filter chip component for categories and tags.
@@ -19,14 +20,16 @@ class AppChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = AppColors.isDark(context);
+    final accent = PersonalizationScope.of(context).accent;
+    final adaptiveAccent = accent.adaptive(context);
     final backgroundColor = isSelected
-        ? AppColors.primary.withValues(alpha: isDark ? 0.24 : 0.14)
+        ? accent.primary.withValues(alpha: isDark ? 0.24 : 0.14)
         : AppColors.adaptiveGlassRegular(context);
     final borderColor = isSelected
-        ? AppColors.adaptivePrimary(context).withValues(alpha: 0.72)
+        ? adaptiveAccent.withValues(alpha: 0.72)
         : AppColors.adaptiveGlassRimTop(context).withValues(alpha: 0.55);
     final textColor = isSelected
-        ? AppColors.adaptivePrimary(context)
+        ? adaptiveAccent
         : AppColors.adaptiveTextSecondary(context);
 
     return Material(

@@ -147,7 +147,8 @@ class SyncEngine {
     ));
 
     try {
-      // 2. Enqueue all local unsynced entities and push mutations (Outbox)
+      // 2. Collapse any pre-existing duplicate outbox rows, then enqueue & push
+      await _outboxRepo.deduplicateOperations(userId: userId);
       await _enqueueLocalUnsyncedEntities(userId: userId);
       await _processOutbox(userId: userId);
 

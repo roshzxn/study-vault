@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:study_vault/core/design/theme/app_personalization_provider.dart';
 import 'package:study_vault/core/design/theme/glass_quality_provider.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
 
@@ -130,6 +131,7 @@ class ContextualAiFloatingButton extends StatelessWidget {
         (folderName != null && folderName!.trim().isNotEmpty);
 
     final isDark = AppColors.isDark(context);
+    final accent = PersonalizationScope.of(context).accent;
     final quality = GlassQualityScope.of(context);
     final sigma = quality == GlassQuality.solid
         ? 0.0
@@ -142,10 +144,11 @@ class ContextualAiFloatingButton extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: quality == GlassQuality.solid
-              ? const [Color(0xFF7B5CF6), Color(0xFF5B5BD6)]
+              ? [accent.primary, Color.lerp(accent.primary, accent.primaryLight, 0.5)!]
               : [
-                  const Color(0xD88B5CF6),
-                  const Color(0xD86366F1),
+                  Color.lerp(accent.primary, accent.primaryLight, 0.45)!
+                      .withValues(alpha: 0.88),
+                  accent.primary.withValues(alpha: 0.88),
                 ],
         ),
         border: Border.all(
