@@ -64,6 +64,11 @@ class FakeAcademicWorkspaceRepository implements AcademicWorkspaceRepository {
   String _genId(String prefix) => '${prefix}_${_idCounter++}';
 
   @override
+  Future<({int workspacesMerged, int yearsMerged, int periodsMerged})>
+      deduplicateHierarchy({required String userId}) async =>
+          (workspacesMerged: 0, yearsMerged: 0, periodsMerged: 0);
+
+  @override
   Future<void> ensureInitialized({required String userId}) async {
     if (_workspaces.where((w) => w.userId == userId).isEmpty) {
       final ws = AcademicWorkspace(

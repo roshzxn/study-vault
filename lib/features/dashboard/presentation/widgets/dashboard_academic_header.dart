@@ -15,6 +15,7 @@ import 'package:study_vault/features/sharing/presentation/providers/sharing_prov
 import 'package:study_vault/features/profile/presentation/providers/profile_provider.dart';
 import 'package:study_vault/features/auth/presentation/providers/auth_provider.dart';
 import 'package:study_vault/features/planner/presentation/providers/planner_providers.dart';
+import 'package:study_vault/features/academic/presentation/widgets/semester_transition_dialog.dart';
 import 'customize_home_sheet.dart';
 import 'period_selector_sheet.dart';
 
@@ -110,8 +111,9 @@ Future<void> showWorkspaceAndPeriodSheet({
                 style: AppTypography.sectionHeader.copyWith(color: textMuted),
               ),
               const SizedBox(height: 8),
-              ...state.history.expand((yr) => yr.periods).map((pw) {
-                final period = pw.period;
+              ...state.history.expand((yr) => yr.periods.map((pw) => (yr: yr.year, pw: pw))).map((entry) {
+                final period = entry.pw.period;
+                final yearName = entry.yr.yearName;
                 final isSelected = period.id == state.selectedPeriod?.id;
                 return Container(
                   margin: const EdgeInsets.only(bottom: 8),
@@ -149,7 +151,7 @@ Future<void> showWorkspaceAndPeriodSheet({
                         ),
                       ),
                       subtitle: Text(
-                        period.isCurrent ? 'Current Period' : 'Historical Archive',
+                        '${period.isCurrent ? 'Current Period' : 'Historical Archive'} · $yearName',
                         style: AppTypography.caption.copyWith(color: textMuted),
                       ),
                       trailing: isSelected
@@ -159,6 +161,48 @@ Future<void> showWorkspaceAndPeriodSheet({
                   ),
                 );
               }),
+              const SizedBox(height: 6),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () {
+                    final currentName = state.selectedPeriod?.name ??
+                        state.currentPeriod?.name ??
+                        'Semester 1';
+                    final numMatch = RegExp(r'(\d+)$').firstMatch(currentName);
+                    final nextName = numMatch != null
+                        ? '${currentName.substring(0, numMatch.start)}${int.parse(numMatch.group(1)!) + 1}'
+                        : '$currentName (Next)';
+                    final currentYear = state.history
+                        .where((yr) => yr.periods.any(
+                              (p) => p.period.id == (state.currentPeriod?.id ?? state.selectedPeriod?.id),
+                            ))
+                        .firstOrNull
+                        ?.year
+                        .yearName;
+                    final prevSubjects = state.subjects.map((s) => s.subject.name).toList();
+                    final parentCtx = Navigator.of(ctx, rootNavigator: true).context;
+                    Navigator.pop(ctx);
+                    SemesterTransitionDialog.show(
+                      context: parentCtx,
+                      currentPeriodName: currentName,
+                      suggestedNextPeriodName: nextName,
+                      previousSubjectNames: prevSubjects,
+                      currentYearName: currentYear,
+                    );
+                  },
+                  icon: Icon(Icons.add_circle_outline_rounded, size: 18, color: accent),
+                  label: Text(
+                    'Start Next Semester',
+                    style: TextStyle(color: accent, fontWeight: FontWeight.w600),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    side: BorderSide(color: accent.withValues(alpha: 0.45)),
+                    shape: RoundedRectangleBorder(borderRadius: AppRadius.button),
+                    padding: const EdgeInsets.symmetric(vertical: 11),
+                  ),
+                ),
+              ),
             ],
           ],
         );

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_vault/core/design/design_system.dart';
+import 'package:study_vault/core/tutorials/tutorial_models.dart';
+import 'package:study_vault/core/tutorials/tutorial_overlay_sheet.dart';
 import 'package:study_vault/features/academic/domain/models/models.dart';
 import 'package:study_vault/features/academic/presentation/providers/academic_workspace_provider.dart';
 import 'package:study_vault/features/academic/presentation/widgets/semester_transition_dialog.dart';
@@ -137,6 +139,10 @@ class AcademicWorkspaceScreen extends ConsumerWidget {
                     ],
 
                     // 1. Workspace Switcher (if multiple workspaces exist)
+                    const TutorialInlineBanner(
+                      tourId: TutorialId.nextSemester,
+                      promptLabel: 'Guide: Starting the next semester safely',
+                    ),
                     if (state.workspaces.length > 1) ...[
                       _buildWorkspaceSwitcher(context, ref, state),
                       AppSpacing.v16,

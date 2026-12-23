@@ -107,11 +107,12 @@ class OnboardingRepository {
         'track_attendance': state.trackAttendance,
       });
 
-      // 1. Ensure user has a workspace
+      // 1. Ensure user has an active workspace
       final existingWorkspaces = await db.query(
         'workspaces',
-        where: 'user_id = ?',
+        where: 'user_id = ? AND deleted_at IS NULL',
         whereArgs: [userId],
+        orderBy: 'created_at ASC',
       );
 
       final String workspaceId;

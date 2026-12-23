@@ -24,18 +24,43 @@ class AcademicWorkspaceRepository {
   // 1. WORKSPACE INITIALIZATION & MIGRATION
   // ===========================================================================
 
+  static const String defaultWorkspaceName = 'My Study Vault';
+  static const Set<String> _defaultWorkspaceNames = {
+    'my study vault',
+    'my academic vault',
+  };
+
+  /// In-flight guard preventing concurrent `ensureInitialized` calls from
+  /// creating duplicate workspaces, years, or periods on startup/sync races.
+  static final Map<String, Future<void>> _inFlightInit = {};
+
   /// Ensures user workspaces exist and bootstraps Phase 3 onboarding data
   /// into full Phase 4 academic years and periods.
-  Future<void> ensureInitialized({required String userId}) async {
+  Future<void> ensureInitialized({required String userId}) {
+    final existing = _inFlightInit[userId];
+    if (existing != null) return existing;
+
+    final future = _ensureInitializedImpl(userId: userId).whenComplete(() {
+      _inFlightInit.remove(userId);
+    });
+    _inFlightInit[userId] = future;
+    return future;
+  }
+
+  Future<void> _ensureInitializedImpl({required String userId}) async {
     try {
       final db = await _localDb.database;
       final now = DateTime.now().toIso8601String();
 
-      // Check existing workspaces
+      // First collapse any pre-existing duplicate default workspaces, years, or periods
+      await deduplicateHierarchy(userId: userId);
+
+      // Check existing active workspaces
       final existingWorkspaces = await db.query(
         'workspaces',
-        where: 'user_id = ?',
+        where: 'user_id = ? AND deleted_at IS NULL',
         whereArgs: [userId],
+        orderBy: 'created_at ASC',
       );
 
       String workspaceId;
@@ -44,7 +69,7 @@ class AcademicWorkspaceRepository {
         await db.insert('workspaces', {
           'id': workspaceId,
           'user_id': userId,
-          'name': 'My Academic Vault',
+          'name': defaultWorkspaceName,
           'purpose': 'college',
           'created_at': now,
           'updated_at': now,
@@ -73,11 +98,12 @@ class AcademicWorkspaceRepository {
           continue;
         }
 
-        // 1. Ensure Academic Year exists
+        // 1. Ensure Academic Year exists (case-insensitive, non-deleted)
         final existingYears = await db.query(
           'academic_years',
-          where: 'workspace_id = ? AND year_name = ?',
-          whereArgs: [structWorkspaceId, yearName],
+          where: 'workspace_id = ? AND LOWER(TRIM(year_name)) = ? AND deleted_at IS NULL',
+          whereArgs: [structWorkspaceId, yearName.toLowerCase()],
+          orderBy: 'created_at ASC',
         );
 
         String yearId;
@@ -95,11 +121,12 @@ class AcademicWorkspaceRepository {
           yearId = existingYears.first['id'] as String;
         }
 
-        // 2. Ensure Academic Period exists
+        // 2. Ensure Academic Period exists (workspace-scoped, case-insensitive, non-deleted)
         final existingPeriods = await db.query(
           'academic_periods',
-          where: 'academic_year_id = ? AND name = ?',
-          whereArgs: [yearId, periodName],
+          where: 'workspace_id = ? AND LOWER(TRIM(name)) = ? AND deleted_at IS NULL',
+          whereArgs: [structWorkspaceId, periodName.toLowerCase()],
+          orderBy: 'is_current DESC, created_at ASC',
         );
 
         String periodId;
@@ -134,6 +161,281 @@ class AcademicWorkspaceRepository {
     } catch (e) {
       debugPrint('Error bootstrapping academic workspace: $e');
     }
+  }
+
+  /// Safely merges duplicate default workspaces, duplicate academic years, and
+  /// duplicate academic periods for [userId]. Zero subjects, folders, or materials
+  /// are ever deleted — all child foreign keys are re-pointed to the canonical row.
+  Future<({int workspacesMerged, int yearsMerged, int periodsMerged})>
+      deduplicateHierarchy({required String userId}) async {
+    final db = await _localDb.database;
+    final now = DateTime.now().toIso8601String();
+    var workspacesMerged = 0;
+    var yearsMerged = 0;
+    var periodsMerged = 0;
+
+    await db.transaction((txn) async {
+      // 1. Deduplicate default workspaces sharing the same purpose
+      final workspaces = await txn.query(
+        'workspaces',
+        where: 'user_id = ? AND deleted_at IS NULL',
+        whereArgs: [userId],
+        orderBy: 'created_at ASC',
+      );
+
+      final wsGroups = <String, List<Map<String, dynamic>>>{};
+      for (final ws in workspaces) {
+        final name = (ws['name']?.toString() ?? '').trim().toLowerCase();
+        final purpose = (ws['purpose']?.toString() ?? 'college').trim().toLowerCase();
+        final key = _defaultWorkspaceNames.contains(name)
+            ? 'default::$purpose'
+            : 'custom::$purpose::$name';
+        wsGroups.putIfAbsent(key, () => []).add(ws);
+      }
+
+      for (final entry in wsGroups.entries) {
+        final group = entry.value;
+        if (group.length <= 1) continue;
+
+        final scored = <({Map<String, dynamic> row, int count})>[];
+        for (final ws in group) {
+          final id = ws['id'] as String;
+          final cPeriods = Sqflite.firstIntValue(await txn.rawQuery(
+                'SELECT COUNT(*) FROM academic_periods WHERE workspace_id = ? AND deleted_at IS NULL',
+                [id],
+              )) ??
+              0;
+          final cMats = Sqflite.firstIntValue(await txn.rawQuery(
+                'SELECT COUNT(*) FROM materials WHERE workspace_id = ? AND deleted_at IS NULL',
+                [id],
+              )) ??
+              0;
+          final cFolders = Sqflite.firstIntValue(await txn.rawQuery(
+                'SELECT COUNT(*) FROM folders WHERE workspace_id = ? AND deleted_at IS NULL',
+                [id],
+              )) ??
+              0;
+          scored.add((row: ws, count: cPeriods * 10 + cMats * 5 + cFolders));
+        }
+        scored.sort((a, b) {
+          final cmp = b.count.compareTo(a.count);
+          if (cmp != 0) return cmp;
+          return (a.row['created_at']?.toString() ?? '')
+              .compareTo(b.row['created_at']?.toString() ?? '');
+        });
+
+        final survivorId = scored.first.row['id'] as String;
+        if (entry.key.startsWith('default::') &&
+            (scored.first.row['name']?.toString() ?? '').trim().toLowerCase() !=
+                defaultWorkspaceName.toLowerCase()) {
+          await txn.update(
+            'workspaces',
+            {'name': defaultWorkspaceName, 'updated_at': now},
+            where: 'id = ?',
+            whereArgs: [survivorId],
+          );
+        }
+
+        for (final dup in scored.skip(1)) {
+          final dupId = dup.row['id'] as String;
+          for (final childTable in const [
+            'academic_structures',
+            'academic_years',
+            'academic_periods',
+            'folders',
+            'materials',
+            'personal_topics',
+          ]) {
+            await txn.update(
+              childTable,
+              {'workspace_id': survivorId},
+              where: 'workspace_id = ?',
+              whereArgs: [dupId],
+            );
+          }
+          await txn.update(
+            'workspaces',
+            {'deleted_at': now, 'updated_at': now},
+            where: 'id = ?',
+            whereArgs: [dupId],
+          );
+          workspacesMerged++;
+        }
+      }
+
+      // 2. Deduplicate academic_years within each active workspace
+      final activeWorkspaces = await txn.query(
+        'workspaces',
+        where: 'user_id = ? AND deleted_at IS NULL',
+        whereArgs: [userId],
+      );
+
+      for (final ws in activeWorkspaces) {
+        final wsId = ws['id'] as String;
+        final years = await txn.query(
+          'academic_years',
+          where: 'workspace_id = ? AND deleted_at IS NULL',
+          whereArgs: [wsId],
+          orderBy: 'created_at ASC',
+        );
+
+        final yearGroups = <String, List<Map<String, dynamic>>>{};
+        for (final yr in years) {
+          final key = (yr['year_name']?.toString() ?? '').trim().toLowerCase();
+          yearGroups.putIfAbsent(key, () => []).add(yr);
+        }
+
+        for (final group in yearGroups.values) {
+          if (group.length <= 1) continue;
+          final scored = <({Map<String, dynamic> row, int count})>[];
+          for (final yr in group) {
+            final id = yr['id'] as String;
+            final cPeriods = Sqflite.firstIntValue(await txn.rawQuery(
+                  'SELECT COUNT(*) FROM academic_periods WHERE academic_year_id = ? AND deleted_at IS NULL',
+                  [id],
+                )) ??
+                0;
+            final isCurr = (yr['is_current'] as int? ?? 0) == 1 ? 1 : 0;
+            scored.add((row: yr, count: cPeriods * 10 + isCurr));
+          }
+          scored.sort((a, b) {
+            final cmp = b.count.compareTo(a.count);
+            if (cmp != 0) return cmp;
+            return (a.row['created_at']?.toString() ?? '')
+                .compareTo(b.row['created_at']?.toString() ?? '');
+          });
+
+          final survivorId = scored.first.row['id'] as String;
+          for (final dup in scored.skip(1)) {
+            final dupId = dup.row['id'] as String;
+            await txn.update(
+              'academic_periods',
+              {'academic_year_id': survivorId, 'updated_at': now},
+              where: 'academic_year_id = ?',
+              whereArgs: [dupId],
+            );
+            await txn.update(
+              'academic_years',
+              {'deleted_at': now, 'is_current': 0},
+              where: 'id = ?',
+              whereArgs: [dupId],
+            );
+            yearsMerged++;
+          }
+        }
+
+        // 3. Deduplicate academic_periods with identical LOWER(TRIM(name)) inside the same workspace
+        final periods = await txn.query(
+          'academic_periods',
+          where: 'workspace_id = ? AND deleted_at IS NULL',
+          whereArgs: [wsId],
+          orderBy: 'is_current DESC, created_at ASC',
+        );
+
+        final periodGroups = <String, List<Map<String, dynamic>>>{};
+        for (final p in periods) {
+          final nameKey = (p['name']?.toString() ?? '').trim().toLowerCase();
+          periodGroups.putIfAbsent(nameKey, () => []).add(p);
+        }
+
+        for (final group in periodGroups.values) {
+          if (group.length <= 1) continue;
+          final scored = <({Map<String, dynamic> row, int count})>[];
+          for (final p in group) {
+            final id = p['id'] as String;
+            final cSubj = Sqflite.firstIntValue(await txn.rawQuery(
+                  'SELECT COUNT(*) FROM academic_subjects WHERE academic_period_id = ? AND deleted_at IS NULL',
+                  [id],
+                )) ??
+                0;
+            final cMats = Sqflite.firstIntValue(await txn.rawQuery(
+                  'SELECT COUNT(*) FROM materials WHERE academic_period_id = ? AND deleted_at IS NULL',
+                  [id],
+                )) ??
+                0;
+            final isCurr = (p['is_current'] as int? ?? 0) == 1 ? 1 : 0;
+            scored.add((row: p, count: cSubj * 10 + cMats * 5 + isCurr));
+          }
+          scored.sort((a, b) {
+            final cmp = b.count.compareTo(a.count);
+            if (cmp != 0) return cmp;
+            return (a.row['created_at']?.toString() ?? '')
+                .compareTo(b.row['created_at']?.toString() ?? '');
+          });
+
+          final survivorId = scored.first.row['id'] as String;
+          final anyWasCurrent =
+              scored.any((s) => (s.row['is_current'] as int? ?? 0) == 1);
+          if (anyWasCurrent) {
+            await txn.update(
+              'academic_periods',
+              {'is_current': 1, 'updated_at': now},
+              where: 'id = ?',
+              whereArgs: [survivorId],
+            );
+          }
+
+          for (final dup in scored.skip(1)) {
+            final dupId = dup.row['id'] as String;
+            await txn.update(
+              'academic_subjects',
+              {'academic_period_id': survivorId, 'updated_at': now},
+              where: 'academic_period_id = ?',
+              whereArgs: [dupId],
+            );
+            await txn.update(
+              'folders',
+              {'academic_period_id': survivorId, 'updated_at': now},
+              where: 'academic_period_id = ?',
+              whereArgs: [dupId],
+            );
+            await txn.update(
+              'materials',
+              {'academic_period_id': survivorId, 'updated_at': now},
+              where: 'academic_period_id = ?',
+              whereArgs: [dupId],
+            );
+            await txn.update(
+              'academic_periods',
+              {'deleted_at': now, 'is_current': 0, 'updated_at': now},
+              where: 'id = ?',
+              whereArgs: [dupId],
+            );
+            periodsMerged++;
+          }
+        }
+
+        // Ensure at most one is_current = 1 period per workspace
+        final currentRows = await txn.query(
+          'academic_periods',
+          where: 'workspace_id = ? AND is_current = 1 AND deleted_at IS NULL',
+          whereArgs: [wsId],
+          orderBy: 'updated_at DESC, created_at DESC',
+        );
+        if (currentRows.length > 1) {
+          for (final extra in currentRows.skip(1)) {
+            await txn.update(
+              'academic_periods',
+              {'is_current': 0, 'updated_at': now},
+              where: 'id = ?',
+              whereArgs: [extra['id']],
+            );
+          }
+        }
+      }
+    });
+
+    if (workspacesMerged > 0 || yearsMerged > 0 || periodsMerged > 0) {
+      debugPrint(
+        '[AcademicWorkspaceRepository] Deduplicated hierarchy for $userId: '
+        'workspaces=$workspacesMerged, years=$yearsMerged, periods=$periodsMerged',
+      );
+    }
+    return (
+      workspacesMerged: workspacesMerged,
+      yearsMerged: yearsMerged,
+      periodsMerged: periodsMerged,
+    );
   }
 
   // ===========================================================================
@@ -249,11 +551,12 @@ class AcademicWorkspaceRepository {
     final db = await _localDb.database;
     final trimmed = yearName.trim();
 
-    // Check duplicate year name
+    // Check duplicate year name (case-insensitive)
     final existing = await db.query(
       'academic_years',
-      where: 'workspace_id = ? AND year_name = ? AND deleted_at IS NULL',
-      whereArgs: [workspaceId, trimmed],
+      where: 'workspace_id = ? AND LOWER(TRIM(year_name)) = ? AND deleted_at IS NULL',
+      whereArgs: [workspaceId, trimmed.toLowerCase()],
+      orderBy: 'created_at ASC',
     );
     if (existing.isNotEmpty) {
       return AcademicYearEntity.fromJson(existing.first);
@@ -373,25 +676,16 @@ class AcademicWorkspaceRepository {
     final now = DateTime.now();
     final trimmedName = newPeriodName.trim();
 
-    // Check duplicate period name in this academic year
+    // Check duplicate period name across this workspace (case-insensitive)
     final existing = await db.query(
       'academic_periods',
-      where: 'academic_year_id = ? AND LOWER(name) = ? AND deleted_at IS NULL',
-      whereArgs: [academicYearId, trimmedName.toLowerCase()],
+      where: 'workspace_id = ? AND LOWER(TRIM(name)) = ? AND deleted_at IS NULL',
+      whereArgs: [workspaceId, trimmedName.toLowerCase()],
     );
     if (existing.isNotEmpty) {
-      throw ArgumentError('Academic period "$trimmedName" already exists in this academic year.');
+      throw ArgumentError('Academic period "$trimmedName" already exists in this workspace.');
     }
 
-    // 1. Mark all previous periods in workspace as not current
-    await db.update(
-      'academic_periods',
-      {'is_current': 0, 'updated_at': now.toIso8601String()},
-      where: 'workspace_id = ? AND deleted_at IS NULL',
-      whereArgs: [workspaceId],
-    );
-
-    // 2. Create the new current period
     final newPeriodId = _uuid.v4();
     final newPeriod = AcademicPeriodEntity(
       id: newPeriodId,
@@ -405,7 +699,67 @@ class AcademicWorkspaceRepository {
       updatedAt: now,
     );
 
-    await db.insert('academic_periods', newPeriod.toJson());
+    final pendingSubjects = <AcademicSubjectEntity>[];
+
+    await db.transaction((txn) async {
+      // 1. Mark all previous periods in workspace as not current
+      await txn.update(
+        'academic_periods',
+        {'is_current': 0, 'updated_at': now.toIso8601String()},
+        where: 'workspace_id = ? AND deleted_at IS NULL',
+        whereArgs: [workspaceId],
+      );
+
+      // 2. Create the new current period
+      await txn.insert('academic_periods', newPeriod.toJson());
+
+      // 3. Keep academic_structures in sync for header widgets
+      await txn.update(
+        'academic_structures',
+        {'semester_or_class': trimmedName},
+        where: 'workspace_id = ?',
+        whereArgs: [workspaceId],
+      );
+
+      // 4. Optionally copy subjects: creates BRAND NEW subject records
+      if (subjectsToCopy != null && subjectsToCopy.isNotEmpty) {
+        for (int i = 0; i < subjectsToCopy.length; i++) {
+          final subName = subjectsToCopy[i].trim();
+          if (subName.isEmpty) continue;
+
+          final prevInstances = await txn.query(
+            'academic_subjects',
+            where: 'user_id = ? AND LOWER(name) = ? AND deleted_at IS NULL',
+            whereArgs: [userId, subName.toLowerCase()],
+            limit: 1,
+          );
+
+          String? code;
+          String? desc;
+          if (prevInstances.isNotEmpty) {
+            code = prevInstances.first['code'] as String?;
+            desc = prevInstances.first['description'] as String?;
+          }
+
+          final subId = _uuid.v4();
+          final subjectEntity = AcademicSubjectEntity(
+            id: subId,
+            academicPeriodId: newPeriodId,
+            userId: userId,
+            name: subName,
+            code: code,
+            description: desc,
+            orderIndex: i,
+            isArchived: false,
+            createdAt: now,
+            updatedAt: now,
+          );
+
+          await txn.insert('academic_subjects', subjectEntity.toJson());
+          pendingSubjects.add(subjectEntity);
+        }
+      }
+    });
 
     await _outboxRepo.enqueue(
       userId: userId,
@@ -415,60 +769,14 @@ class AcademicWorkspaceRepository {
       payload: newPeriod.toJson(),
     );
 
-    // 3. Keep academic_structures in sync for header widgets
-    await db.update(
-      'academic_structures',
-      {'semester_or_class': trimmedName},
-      where: 'workspace_id = ?',
-      whereArgs: [workspaceId],
-    );
-
-    // 4. Optionally copy subjects: creates BRAND NEW subject records
-    if (subjectsToCopy != null && subjectsToCopy.isNotEmpty) {
-      for (int i = 0; i < subjectsToCopy.length; i++) {
-        final subName = subjectsToCopy[i].trim();
-        if (subName.isEmpty) continue;
-
-        // Query metadata from any previous instance
-        final prevInstances = await db.query(
-          'academic_subjects',
-          where: 'user_id = ? AND LOWER(name) = ? AND deleted_at IS NULL',
-          whereArgs: [userId, subName.toLowerCase()],
-          limit: 1,
-        );
-
-        String? code;
-        String? desc;
-        if (prevInstances.isNotEmpty) {
-          code = prevInstances.first['code'] as String?;
-          desc = prevInstances.first['description'] as String?;
-        }
-
-        // Insert new record specifically tied to newPeriodId
-        final subId = _uuid.v4();
-        final subjectEntity = AcademicSubjectEntity(
-          id: subId,
-          academicPeriodId: newPeriodId,
-          userId: userId,
-          name: subName,
-          code: code,
-          description: desc,
-          orderIndex: i,
-          isArchived: false,
-          createdAt: now,
-          updatedAt: now,
-        );
-
-        await db.insert('academic_subjects', subjectEntity.toJson());
-
-        await _outboxRepo.enqueue(
-          userId: userId,
-          entityType: 'subject',
-          entityId: subId,
-          operation: OutboxOperationType.create,
-          payload: subjectEntity.toJson(),
-        );
-      }
+    for (final subjectEntity in pendingSubjects) {
+      await _outboxRepo.enqueue(
+        userId: userId,
+        entityType: 'subject',
+        entityId: subjectEntity.id,
+        operation: OutboxOperationType.create,
+        payload: subjectEntity.toJson(),
+      );
     }
 
     return newPeriod;

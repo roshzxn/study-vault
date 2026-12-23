@@ -41,8 +41,19 @@ class AcademicWorkspaceNotifier extends StateNotifier<AcademicWorkspaceState> {
     return authRepo.getCurrentUser()?.id ?? 'guest';
   }
 
+  Future<void>? _activeInit;
+
   /// Bootstraps workspaces, academic history, current period, and active subjects.
-  Future<void> init() async {
+  Future<void> init() {
+    if (!mounted) return Future.value();
+    final running = _activeInit;
+    if (running != null) return running;
+    final future = _initImpl().whenComplete(() => _activeInit = null);
+    _activeInit = future;
+    return future;
+  }
+
+  Future<void> _initImpl() async {
     if (!mounted) return;
     state = state.copyWith(isLoading: true, clearError: true);
     final userId = _currentUserId;
@@ -185,16 +196,24 @@ class AcademicWorkspaceNotifier extends StateNotifier<AcademicWorkspaceState> {
     state = state.copyWith(isLoading: true, clearError: true);
 
     try {
-      // 1. Resolve Academic Year
+      // 1. Resolve Academic Year (always reuse matching active year)
       String yearId;
       if (academicYearName != null && academicYearName.trim().isNotEmpty) {
-        final yr = await _repository.createAcademicYear(
-          workspaceId: activeWs.id,
-          userId: userId,
-          yearName: academicYearName.trim(),
-          isCurrent: true,
-        );
-        yearId = yr.id;
+        final targetYearName = academicYearName.trim();
+        final existingYear = state.academicYears
+            .where((y) => y.yearName.trim().toLowerCase() == targetYearName.toLowerCase())
+            .firstOrNull;
+        if (existingYear != null) {
+          yearId = existingYear.id;
+        } else {
+          final yr = await _repository.createAcademicYear(
+            workspaceId: activeWs.id,
+            userId: userId,
+            yearName: targetYearName,
+            isCurrent: true,
+          );
+          yearId = yr.id;
+        }
       } else if (state.currentPeriod != null) {
         yearId = state.currentPeriod!.academicYearId;
       } else if (state.academicYears.isNotEmpty) {
