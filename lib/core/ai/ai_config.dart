@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:google_generative_ai/google_generative_ai.dart';
@@ -7,8 +8,12 @@ import 'package:google_generative_ai/google_generative_ai.dart';
 /// Centralized AI Configuration for Study Vault.
 ///
 /// SECURITY & SECRET ARCHITECTURE NOTE:
-/// In development/testing and BYOK (Bring Your Own Key) workflows, the Gemini API key
-/// is stored securely in SharedPreferences or passed at compile-time via --dart-define=GEMINI_API_KEY.
+/// In development/testing and BYOK (Bring Your Own Key) workflows, user-provided API keys
+/// (Gemini, Claude, and open-source cloud providers) are stored in OS keystore-backed
+/// encrypted storage via `flutter_secure_storage`, or supplied at compile-time via
+/// `--dart-define=GEMINI_API_KEY` / `--dart-define=CLAUDE_API_KEY`.
+/// Any legacy plaintext keys found in `SharedPreferences` are transparently migrated
+/// into `FlutterSecureStorage` on first read and removed from `SharedPreferences`.
 /// For production multi-tenant mobile deployments, direct client-side API keys are susceptible
 /// to extraction. The recommended architecture is routing requests through a secure server-side
 /// proxy (e.g. Supabase Edge Functions / Firebase Genkit) that validates the user's JWT and
@@ -209,48 +214,86 @@ class AiConfig {
     return lower == ollamaLocal || lower.startsWith('ollama');
   }
 
-  /// Retrieves the active API key (from local storage or environment define).
-  static Future<String> getApiKey() async {
+  static const FlutterSecureStorage _secureStorage = FlutterSecureStorage();
+
+  /// Reads a BYOK secret from OS keystore-backed storage, transparently migrating
+  /// and deleting any legacy plaintext entry in `SharedPreferences`.
+  static Future<String> _readSecretKey(String key) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final savedKey = prefs.getString(_prefApiKey);
-      if (savedKey != null && savedKey.trim().isNotEmpty) {
-        return savedKey.trim();
+      final secureValue = await _secureStorage.read(key: key);
+      if (secureValue != null && secureValue.trim().isNotEmpty) {
+        return secureValue.trim();
       }
     } catch (e) {
-      debugPrint('AiConfig: Failed to read API key from SharedPreferences: $e');
+      debugPrint('AiConfig: Failed to read secret "$key" from secure storage: $e');
     }
+
+    // One-time migration from legacy plaintext SharedPreferences.
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final legacyValue = prefs.getString(key);
+      if (legacyValue != null && legacyValue.trim().isNotEmpty) {
+        final trimmed = legacyValue.trim();
+        try {
+          await _secureStorage.write(key: key, value: trimmed);
+          await prefs.remove(key);
+        } catch (e) {
+          debugPrint('AiConfig: Could not migrate "$key" to secure storage: $e');
+        }
+        return trimmed;
+      }
+    } catch (e) {
+      debugPrint('AiConfig: Failed to read legacy secret "$key" from SharedPreferences: $e');
+    }
+    return '';
+  }
+
+  /// Writes or clears a BYOK secret in OS keystore-backed storage and removes
+  /// any leftover legacy plaintext copy from `SharedPreferences`.
+  static Future<void> _writeSecretKey(String key, String value) async {
+    final trimmed = value.trim();
+    try {
+      if (trimmed.isEmpty) {
+        await _secureStorage.delete(key: key);
+      } else {
+        await _secureStorage.write(key: key, value: trimmed);
+      }
+    } catch (e) {
+      debugPrint('AiConfig: Error saving secret "$key" to secure storage: $e');
+    }
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.containsKey(key)) {
+        await prefs.remove(key);
+      }
+    } catch (e) {
+      debugPrint('AiConfig: Error clearing legacy secret "$key" from SharedPreferences: $e');
+    }
+  }
+
+  /// Retrieves the active API key (from secure storage or environment define).
+  static Future<String> getApiKey() async {
+    final savedKey = await _readSecretKey(_prefApiKey);
+    if (savedKey.isNotEmpty) return savedKey;
     if (envApiKey.trim().isNotEmpty) {
       return envApiKey.trim();
     }
     return '';
   }
 
-  /// Sets or clears the active API key.
-  static Future<void> setApiKey(String key) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_prefApiKey, key.trim());
-  }
+  /// Sets or clears the active API key in OS keystore-backed storage.
+  static Future<void> setApiKey(String key) => _writeSecretKey(_prefApiKey, key);
 
   /// Retrieves the active Anthropic Claude API key.
   static Future<String> getClaudeApiKey() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final savedKey = prefs.getString(_prefClaudeApiKey);
-      if (savedKey != null && savedKey.trim().isNotEmpty) {
-        return savedKey.trim();
-      }
-    } catch (e) {
-      debugPrint('AiConfig: Failed to read Claude API key: $e');
-    }
+    final savedKey = await _readSecretKey(_prefClaudeApiKey);
+    if (savedKey.isNotEmpty) return savedKey;
     return envClaudeApiKey.trim();
   }
 
-  /// Sets or clears the active Anthropic Claude API key.
-  static Future<void> setClaudeApiKey(String key) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_prefClaudeApiKey, key.trim());
-  }
+  /// Sets or clears the active Anthropic Claude API key in OS keystore-backed storage.
+  static Future<void> setClaudeApiKey(String key) =>
+      _writeSecretKey(_prefClaudeApiKey, key);
 
   /// Gets the currently selected LLM generation model.
   static Future<String> getSelectedModel() async {
@@ -265,8 +308,12 @@ class AiConfig {
 
   /// Sets the selected LLM generation model.
   static Future<void> setSelectedModel(String model) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_prefSelectedModel, model);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_prefSelectedModel, model);
+    } catch (e) {
+      debugPrint('AiConfig: Error saving selected model: $e');
+    }
   }
 
   /// Gets configured Ollama endpoint (e.g. http://192.168.1.50:11434 or http://10.0.2.2:11434).
@@ -282,8 +329,12 @@ class AiConfig {
 
   /// Sets Ollama endpoint.
   static Future<void> setOllamaEndpoint(String endpoint) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_prefOllamaEndpoint, endpoint.trim());
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_prefOllamaEndpoint, endpoint.trim());
+    } catch (e) {
+      debugPrint('AiConfig: Error saving Ollama endpoint: $e');
+    }
   }
 
   /// Gets the selected model on the Ollama node (e.g. 'gemma2:2b', 'llama3.2:3b').
@@ -299,26 +350,21 @@ class AiConfig {
 
   /// Sets the selected model on the Ollama node.
   static Future<void> setOllamaSelectedModel(String model) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_prefOllamaSelectedModel, model.trim());
-  }
-
-  /// Gets open-source cloud API key (e.g. Groq, OpenRouter).
-  static Future<String> getOpenSourceCloudApiKey() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      return prefs.getString(_prefOpenSourceCloudApiKey) ?? '';
+      await prefs.setString(_prefOllamaSelectedModel, model.trim());
     } catch (e) {
-      debugPrint('AiConfig: Error getting Open Source Cloud API key: $e');
-      return '';
+      debugPrint('AiConfig: Error saving Ollama model: $e');
     }
   }
 
-  /// Sets open-source cloud API key.
-  static Future<void> setOpenSourceCloudApiKey(String key) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_prefOpenSourceCloudApiKey, key.trim());
-  }
+  /// Gets open-source cloud API key (e.g. Groq, OpenRouter) from secure storage.
+  static Future<String> getOpenSourceCloudApiKey() =>
+      _readSecretKey(_prefOpenSourceCloudApiKey);
+
+  /// Sets or clears open-source cloud API key in OS keystore-backed storage.
+  static Future<void> setOpenSourceCloudApiKey(String key) =>
+      _writeSecretKey(_prefOpenSourceCloudApiKey, key);
 
   /// Gets open-source execution mode ('edge_synthesizer', 'ollama_local', 'cloud_open_weights').
   static Future<String> getOpenSourceExecutionMode() async {
@@ -333,8 +379,12 @@ class AiConfig {
 
   /// Sets open-source execution mode.
   static Future<void> setOpenSourceExecutionMode(String mode) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_prefOpenSourceExecutionMode, mode);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_prefOpenSourceExecutionMode, mode);
+    } catch (e) {
+      debugPrint('AiConfig: Error saving open source execution mode: $e');
+    }
   }
 
   /// Pings an Ollama endpoint to verify connectivity and lists available models.
@@ -396,8 +446,12 @@ class AiConfig {
 
   /// Toggles AI intelligence features globally.
   static Future<void> setAiEnabled(bool enabled) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_prefAiEnabled, enabled);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_prefAiEnabled, enabled);
+    } catch (e) {
+      debugPrint('AiConfig: Error saving AI enabled state: $e');
+    }
   }
 
   /// Checks if AI is allowed to index and retrieve private vault materials.
@@ -413,8 +467,12 @@ class AiConfig {
 
   /// Toggles whether AI can search personal vault materials.
   static Future<void> setVaultContextEnabled(bool enabled) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_prefVaultContext, enabled);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_prefVaultContext, enabled);
+    } catch (e) {
+      debugPrint('AiConfig: Error saving vault context state: $e');
+    }
   }
 
   /// Gets student's preferred response style ('socratic', 'concise', 'detailed').
@@ -430,8 +488,12 @@ class AiConfig {
 
   /// Sets student's preferred response style.
   static Future<void> setPreferredResponseStyle(String style) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_prefResponseStyle, style);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_prefResponseStyle, style);
+    } catch (e) {
+      debugPrint('AiConfig: Error saving response style: $e');
+    }
   }
 
   /// Checks if student has acknowledged the AI privacy notice.
@@ -447,8 +509,12 @@ class AiConfig {
 
   /// Records student's consent to the AI privacy policy.
   static Future<void> setUserConsented(bool consented) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_prefAiConsent, consented);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_prefAiConsent, consented);
+    } catch (e) {
+      debugPrint('AiConfig: Error saving user consent: $e');
+    }
   }
 
   /// Gets the research rigor depth ('summary', 'balanced', 'deep').
@@ -464,8 +530,12 @@ class AiConfig {
 
   /// Sets the research rigor depth.
   static Future<void> setResearchDepth(String depth) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_prefResearchDepth, depth);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_prefResearchDepth, depth);
+    } catch (e) {
+      debugPrint('AiConfig: Error saving research depth: $e');
+    }
   }
 
   /// Gets the reasoning temperature (0.0 to 1.0).
@@ -481,8 +551,12 @@ class AiConfig {
 
   /// Sets the reasoning temperature.
   static Future<void> setTemperature(double temp) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setDouble(_prefTemperature, temp.clamp(0.0, 1.0));
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setDouble(_prefTemperature, temp.clamp(0.0, 1.0));
+    } catch (e) {
+      debugPrint('AiConfig: Error saving temperature: $e');
+    }
   }
 
   /// Gets the target academic audience level ('high_school', 'undergraduate', 'postgraduate', 'expert').
@@ -498,8 +572,12 @@ class AiConfig {
 
   /// Sets the target academic audience level.
   static Future<void> setAcademicLevel(String level) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_prefAcademicLevel, level);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_prefAcademicLevel, level);
+    } catch (e) {
+      debugPrint('AiConfig: Error saving academic level: $e');
+    }
   }
 
   /// Checks whether citation footnotes & source citations are enforced in responses.
@@ -515,8 +593,12 @@ class AiConfig {
 
   /// Sets whether citation footnotes are enabled.
   static Future<void> setCitationFootnotesEnabled(bool enabled) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_prefCitationFootnotes, enabled);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_prefCitationFootnotes, enabled);
+    } catch (e) {
+      debugPrint('AiConfig: Error saving citation footnotes state: $e');
+    }
   }
 
   /// Checks if Socratic pedagogy mode is enabled (guiding with hints vs direct answers).
@@ -532,8 +614,12 @@ class AiConfig {
 
   /// Sets Socratic pedagogy mode.
   static Future<void> setSocraticModeEnabled(bool enabled) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_prefSocraticMode, enabled);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_prefSocraticMode, enabled);
+    } catch (e) {
+      debugPrint('AiConfig: Error saving socratic mode state: $e');
+    }
   }
 
   /// Gets the token context budget ('lite', 'standard', 'deep').
@@ -549,8 +635,12 @@ class AiConfig {
 
   /// Sets the token context budget.
   static Future<void> setTokenBudget(String budget) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_prefTokenBudget, budget);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_prefTokenBudget, budget);
+    } catch (e) {
+      debugPrint('AiConfig: Error saving token budget: $e');
+    }
   }
 
   /// Checks if mobile battery & data saver is enabled.
@@ -566,8 +656,12 @@ class AiConfig {
 
   /// Sets mobile battery & data saver.
   static Future<void> setBatterySaverEnabled(bool enabled) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_prefBatterySaver, enabled);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_prefBatterySaver, enabled);
+    } catch (e) {
+      debugPrint('AiConfig: Error saving battery saver state: $e');
+    }
   }
 
   /// Checks if real-time token streaming is enabled.
@@ -583,20 +677,24 @@ class AiConfig {
 
   /// Sets real-time token streaming.
   static Future<void> setStreamResponsesEnabled(bool enabled) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_prefStreamResponses, enabled);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_prefStreamResponses, enabled);
+    } catch (e) {
+      debugPrint('AiConfig: Error saving stream responses state: $e');
+    }
   }
 
   /// Builds a fully grounded academic system prompt customized with active rigor,
   /// target academic persona, and citation directives.
   static Future<String> getAcademicSystemPrompt({
-    bool isSocratic = false,
+    bool? isSocratic,
     bool isGrounded = false,
   }) async {
     final depth = await getResearchDepth();
     final level = await getAcademicLevel();
     final citations = await isCitationFootnotesEnabled();
-    final socratic = isSocratic || (await isSocraticModeEnabled());
+    final socratic = isSocratic ?? (await isSocraticModeEnabled());
 
     final levelLabel = switch (level) {
       'high_school' => 'High School & Introductory Exam Preparation',

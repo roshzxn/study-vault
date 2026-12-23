@@ -37,9 +37,10 @@ class OutboxRepository {
       final existing = OutboxOperation.fromMap(existingRows.first);
 
       // Coalesce operations:
-      // If previous was CREATE and current is UPDATE -> update payload and keep CREATE
+      // If previous was CREATE and current is CREATE or UPDATE -> merge payload and keep single CREATE
       if (existing.operation == OutboxOperationType.create &&
-          operation == OutboxOperationType.update) {
+          (operation == OutboxOperationType.create ||
+              operation == OutboxOperationType.update)) {
         final mergedPayload = {
           ...?existing.payload,
           ...?payload,

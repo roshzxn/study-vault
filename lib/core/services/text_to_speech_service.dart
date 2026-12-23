@@ -39,7 +39,9 @@ class TextToSpeechService {
         _isSpeaking = false;
         callback();
       });
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('TextToSpeechService.setCompletionHandler error: $e');
+    }
   }
 
   void setStartHandler(VoidCallback callback) {
@@ -49,7 +51,9 @@ class TextToSpeechService {
         _isSpeaking = true;
         callback();
       });
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('TextToSpeechService.setStartHandler error: $e');
+    }
   }
 
   void setErrorHandler(Function(dynamic) callback) {
@@ -59,7 +63,9 @@ class TextToSpeechService {
         _isSpeaking = false;
         callback(msg);
       });
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('TextToSpeechService.setErrorHandler error: $e');
+    }
   }
 
   Future<void> speak(String text, {String language = 'en-US', double rate = 0.5}) async {
@@ -82,6 +88,7 @@ class TextToSpeechService {
       await _flutterTts.stop();
     } catch (e) {
       _isSpeaking = false;
+      debugPrint('TextToSpeechService.stop error: $e');
     }
   }
 
@@ -89,7 +96,9 @@ class TextToSpeechService {
     if (!_isSupported) return;
     try {
       await _flutterTts.pause();
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('TextToSpeechService.pause error: $e');
+    }
   }
 
   Future<void> resume() async {

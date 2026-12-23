@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
@@ -1297,6 +1298,35 @@ class LocalDbService {
       await txn.delete('topic_progress', where: 'user_id = ?', whereArgs: [userId]);
       await txn.delete('student_profiles', where: 'id = ?', whereArgs: [userId]);
       await txn.delete('sync_metadata', where: 'key LIKE ?', whereArgs: ['%_$userId']);
+      await txn.delete(
+        'classroom_submissions',
+        where: 'student_id = ? OR classroom_id IN (SELECT id FROM classrooms WHERE creator_id = ?)',
+        whereArgs: [userId, userId],
+      );
+      await txn.delete(
+        'classroom_announcements',
+        where: 'author_id = ? OR classroom_id IN (SELECT id FROM classrooms WHERE creator_id = ?)',
+        whereArgs: [userId, userId],
+      );
+      await txn.delete(
+        'classroom_items',
+        where: 'creator_id = ? OR classroom_id IN (SELECT id FROM classrooms WHERE creator_id = ?)',
+        whereArgs: [userId, userId],
+      );
+      await txn.delete(
+        'classroom_topics',
+        where: 'classroom_id IN (SELECT id FROM classrooms WHERE creator_id = ?)',
+        whereArgs: [userId],
+      );
+      await txn.delete(
+        'classroom_members',
+        where: 'user_id = ? OR classroom_id IN (SELECT id FROM classrooms WHERE creator_id = ?)',
+        whereArgs: [userId, userId],
+      );
+      await txn.delete('classrooms', where: 'creator_id = ?', whereArgs: [userId]);
+      // Global tables without a user_id column — wipe on logout to prevent cross-account bleed.
+      await txn.delete('scratchpad');
+      await txn.delete('study_stats');
     });
   }
 
@@ -1331,6 +1361,7 @@ class LocalDbService {
         'ai_messages',
         'ai_study_plans',
         'ai_quizzes',
+        'document_chunks',
         'outbox_operations',
       ];
 
@@ -1344,6 +1375,34 @@ class LocalDbService {
           );
         } catch (e) {
           debugPrint('Migration update note for $table: $e');
+        }
+      }
+
+      // Migrate classroom ownership/membership/submissions (non-uniform user columns).
+      const classroomUserColumns = [
+        ('classrooms', 'creator_id'),
+        ('classroom_items', 'creator_id'),
+        ('classroom_submissions', 'student_id'),
+        ('classroom_announcements', 'author_id'),
+        ('classroom_members', 'user_id'),
+      ];
+      for (final (table, column) in classroomUserColumns) {
+        try {
+          await txn.update(
+            table,
+            {column: toUserId},
+            where: '$column = ?',
+            whereArgs: [fromUserId],
+            conflictAlgorithm: ConflictAlgorithm.ignore,
+          );
+          // Remove any leftover guest rows that conflicted with existing destination rows
+          await txn.delete(
+            table,
+            where: '$column = ?',
+            whereArgs: [fromUserId],
+          );
+        } catch (e) {
+          debugPrint('Migration update note for $table.$column: $e');
         }
       }
 
@@ -1383,8 +1442,8 @@ class LocalDbService {
                 'user_id': toUserId,
                 'entity_type': entityType,
                 'entity_id': entityId,
-                'operation': 'create',
-                'payload': Map<String, dynamic>.from(row)..remove('sync_status'),
+                'operation': 'CREATE',
+                'payload': jsonEncode(Map<String, dynamic>.from(row)..remove('sync_status')),
                 'created_at': now,
                 'updated_at': now,
                 'attempt_count': 0,
@@ -1393,7 +1452,8 @@ class LocalDbService {
             }
           }
         } catch (e) {
-          debugPrint('Migration outbox note for $table: $e');
+          debugPrint('Migration outbox error for $table: $e');
+          rethrow;
         }
       }
     });
@@ -1570,12 +1630,19 @@ class LocalDbService {
       final supabase = Supabase.instance.client;
       final authUser = supabase.auth.currentUser;
       if (authUser != null && authUser.id == uid) {
+        final rows = await db.query(
+          'topic_progress',
+          where: 'user_id = ? AND topic = ?',
+          whereArgs: [uid, topic],
+          limit: 1,
+        );
+        final cumulative = rows.isNotEmpty ? rows.first : null;
         await supabase.from('topic_progress').upsert({
           'user_id': uid,
           'topic': topic,
-          'attempts': totalQuestions,
-          'correct': correctAnswers,
-          'incorrect': incorrect,
+          'attempts': (cumulative?['attempts'] as num?)?.toInt() ?? totalQuestions,
+          'correct': (cumulative?['correct'] as num?)?.toInt() ?? correctAnswers,
+          'incorrect': (cumulative?['incorrect'] as num?)?.toInt() ?? incorrect,
           'updated_at': now,
         }, onConflict: 'user_id,topic');
       }
@@ -1585,31 +1652,45 @@ class LocalDbService {
   }
 
   // --- FLASHCARDS ---
-  Future<List<Map<String, dynamic>>> getFlashcards({String? topic}) async {
+  Future<List<Map<String, dynamic>>> getFlashcards({String? topic, String? userId}) async {
     final db = await database;
-    if (topic != null && topic.isNotEmpty) {
-      return await db.query('flashcards', where: 'topic = ?', whereArgs: [topic], orderBy: 'created_at DESC');
+    final whereClauses = <String>[];
+    final whereArgs = <dynamic>[];
+    if (userId != null && userId.isNotEmpty) {
+      whereClauses.add('user_id = ?');
+      whereArgs.add(userId);
     }
-    return await db.query('flashcards', orderBy: 'created_at DESC');
-  }
-
-  Future<List<Map<String, dynamic>>> getDueFlashcards({String? topic}) async {
-    final db = await database;
-    final nowIso = DateTime.now().toIso8601String();
-    const dueClause =
-        '(next_review_date <= ? OR (next_review_date IS NULL AND (mastery_level < 2 OR last_reviewed IS NULL)))';
     if (topic != null && topic.isNotEmpty) {
-      return await db.query(
-        'flashcards',
-        where: 'topic = ? AND $dueClause',
-        whereArgs: [topic, nowIso],
-        orderBy: 'mastery_level ASC, created_at DESC',
-      );
+      whereClauses.add('topic = ?');
+      whereArgs.add(topic);
     }
     return await db.query(
       'flashcards',
-      where: dueClause,
-      whereArgs: [nowIso],
+      where: whereClauses.isNotEmpty ? whereClauses.join(' AND ') : null,
+      whereArgs: whereArgs.isNotEmpty ? whereArgs : null,
+      orderBy: 'created_at DESC',
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> getDueFlashcards({String? topic, String? userId}) async {
+    final db = await database;
+    final nowIso = DateTime.now().toIso8601String();
+    final whereClauses = <String>[
+      '(next_review_date <= ? OR (next_review_date IS NULL AND (mastery_level < 2 OR last_reviewed IS NULL)))',
+    ];
+    final whereArgs = <dynamic>[nowIso];
+    if (userId != null && userId.isNotEmpty) {
+      whereClauses.add('user_id = ?');
+      whereArgs.add(userId);
+    }
+    if (topic != null && topic.isNotEmpty) {
+      whereClauses.add('topic = ?');
+      whereArgs.add(topic);
+    }
+    return await db.query(
+      'flashcards',
+      where: whereClauses.join(' AND '),
+      whereArgs: whereArgs,
       orderBy: 'mastery_level ASC, created_at DESC',
     );
   }
@@ -1668,17 +1749,24 @@ class LocalDbService {
   }
 
   // --- AI QUIZZES ---
-  Future<List<Map<String, dynamic>>> getAiQuizzes({String? topic}) async {
+  Future<List<Map<String, dynamic>>> getAiQuizzes({String? topic, String? userId}) async {
     final db = await database;
-    if (topic != null && topic.isNotEmpty) {
-      return await db.query(
-        'ai_quizzes',
-        where: 'title = ? OR title LIKE ?',
-        whereArgs: [topic, '%$topic%'],
-        orderBy: 'created_at DESC',
-      );
+    final whereClauses = <String>[];
+    final whereArgs = <dynamic>[];
+    if (userId != null && userId.isNotEmpty) {
+      whereClauses.add('user_id = ?');
+      whereArgs.add(userId);
     }
-    return await db.query('ai_quizzes', orderBy: 'created_at DESC');
+    if (topic != null && topic.isNotEmpty) {
+      whereClauses.add('(title = ? OR title LIKE ?)');
+      whereArgs.addAll([topic, '%$topic%']);
+    }
+    return await db.query(
+      'ai_quizzes',
+      where: whereClauses.isNotEmpty ? whereClauses.join(' AND ') : null,
+      whereArgs: whereArgs.isNotEmpty ? whereArgs : null,
+      orderBy: 'created_at DESC',
+    );
   }
 
   Future<void> saveAiQuiz({
@@ -1730,8 +1818,16 @@ class LocalDbService {
   }
 
   // --- EXAM GOALS ---
-  Future<List<Map<String, dynamic>>> getExamGoals() async {
+  Future<List<Map<String, dynamic>>> getExamGoals({String? userId}) async {
     final db = await database;
+    if (userId != null && userId.isNotEmpty) {
+      return await db.query(
+        'exam_goals',
+        where: 'user_id = ?',
+        whereArgs: [userId],
+        orderBy: 'target_date ASC',
+      );
+    }
     return await db.query('exam_goals', orderBy: 'target_date ASC');
   }
 

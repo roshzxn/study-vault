@@ -9,15 +9,19 @@ import '../../features/dashboard/presentation/screens/dashboard_screen.dart';
 import '../../features/dashboard/presentation/screens/subject_detail_screen.dart';
 import '../../features/inbox/presentation/screens/inbox_screen.dart';
 import '../../features/dashboard/presentation/screens/shared_screen.dart';
+import '../../core/design/theme/app_personalization_provider.dart';
 import '../../core/design/tokens/tokens.dart';
 import '../../core/design/widgets/app_scaffold.dart';
 import '../../core/design/widgets/app_bottom_navigation.dart';
 import '../../core/design/widgets/add_material_sheet.dart';
+import '../../features/calendar/presentation/widgets/calendar_event_editor_sheet.dart';
+import '../../features/tasks/presentation/widgets/task_editor_sheet.dart';
 import '../../features/search/search_screen.dart';
 import '../../features/ai/ai_screen.dart';
 import '../../features/profile/profile_screen.dart';
 import '../../features/profile/account_settings_screen.dart';
 import '../../features/profile/ai_settings_screen.dart';
+import '../../features/profile/appearance_studio_screen.dart';
 import '../../features/progress/presentation/screens/progress_screen.dart';
 import '../../features/vault/presentation/screens/vault_screen.dart';
 import '../../features/vault/presentation/screens/material_detail_screen.dart';
@@ -68,6 +72,22 @@ class AppRouterNotifier extends ChangeNotifier {
   }
 }
 
+Map<String, dynamic>? _asStringMap(Object? extra) {
+  return extra is Map<String, dynamic> ? extra : null;
+}
+
+List<String>? _asStringList(Object? value) {
+  return value is List ? value.whereType<String>().toList() : null;
+}
+
+String _safeDecodeComponent(String raw) {
+  try {
+    return Uri.decodeComponent(raw);
+  } catch (_) {
+    return raw;
+  }
+}
+
 final appRouterNotifierProvider = Provider<AppRouterNotifier>((ref) {
   return AppRouterNotifier(ref);
 });
@@ -78,6 +98,31 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     refreshListenable: notifier,
     initialLocation: '/splash',
+    errorBuilder: (context, state) => Scaffold(
+      appBar: AppBar(title: const Text('Page Not Found')),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.error_outline, size: 48),
+              const SizedBox(height: 16),
+              Text(
+                'We could not open "${state.uri.path}".',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 20),
+              FilledButton(
+                onPressed: () => context.go('/home'),
+                child: const Text('Go Home'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
     redirect: (context, state) {
       final authState = ref.read(authStateProvider);
       final onboardingState = ref.read(onboardingProvider);
@@ -106,7 +151,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       if (isSplash || isDevPage) return null;
 
       if (!isAuthenticated && !isAuthPage) return '/login';
-      if (isAuthenticated && isAuthPage && !isGuest) return '/home';
+      if (isAuthenticated && isAuthPage && !isGuest) {
+        return ref.read(appPersonalizationProvider).startTab.route;
+      }
       
       // Check onboarding status
       final bool isOnboardingPage = state.matchedLocation.startsWith('/onboarding');
@@ -175,7 +222,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             path: '/ai',
             builder: (context, state) {
               final queryParams = state.uri.queryParameters;
-              final extra = state.extra as Map<String, dynamic>?;
+              final extra = _asStringMap(state.extra);
               final folderName = queryParams['folderName'] ?? extra?['folderName'] as String?;
               String? query = queryParams['query'] ?? extra?['query'] as String?;
               if (query == null && folderName != null && folderName.trim().isNotEmpty) {
@@ -234,7 +281,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/notes/create',
         builder: (context, state) {
-          final extra = state.extra as Map<String, dynamic>?;
+          final extra = _asStringMap(state.extra);
           return CreateNoteScreen(
             initialFolderId: extra?['folderId'] as String?,
             initialSubjectId: extra?['subjectId'] as String?,
@@ -249,7 +296,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) {
           final pageStr = state.uri.queryParameters['page'];
           final initialPage = pageStr != null ? int.tryParse(pageStr) : null;
-          final highlightQuery = state.uri.queryParameters['query'];
+          final highlightQuery = state.uri.queryParameters['query'] ??
+              state.uri.queryParameters['highlight'];
           return FileViewScreen(
             id: state.pathParameters['id']!,
             initialPage: initialPage,
@@ -258,6 +306,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         },
       ),
       GoRoute(path: '/settings', builder: (context, state) => const AccountSettingsScreen()),
+      GoRoute(path: '/settings/appearance', builder: (context, state) => const AppearanceStudioScreen()),
       GoRoute(path: '/ai/settings', builder: (context, state) => const AiSettingsScreen()),
       GoRoute(path: '/settings/storage-sync', builder: (context, state) => const StorageSyncScreen()),
       GoRoute(path: '/profile/storage', builder: (context, state) => const StorageManagementScreen()),
@@ -297,15 +346,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/timetables/import',
         builder: (context, state) => const TimetableImportScreen(),
       ),
-      GoRoute(path: '/study/learn/:topic', builder: (context, state) => StudyTutorScreen(topic: Uri.decodeComponent(state.pathParameters['topic']!))),
+      GoRoute(
+        path: '/study/learn/:topic',
+        builder: (context, state) => StudyTutorScreen(
+          topic: _safeDecodeComponent(state.pathParameters['topic']!),
+        ),
+      ),
       GoRoute(
         path: '/study/quiz/:topic',
         builder: (context, state) {
-          final extra = state.extra as Map<String, dynamic>?;
+          final extra = _asStringMap(state.extra);
           return QuizPlayerScreen(
-            topic: Uri.decodeComponent(state.pathParameters['topic']!),
+            topic: _safeDecodeComponent(state.pathParameters['topic']!),
             materialId: extra?['materialId'] as String?,
-            materialIds: (extra?['materialIds'] as List?)?.cast<String>(),
+            materialIds: _asStringList(extra?['materialIds']),
             subjectId: extra?['subjectId'] as String?,
           );
         },
@@ -313,16 +367,21 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/study/flashcards/:topic',
         builder: (context, state) {
-          final extra = state.extra as Map<String, dynamic>?;
+          final extra = _asStringMap(state.extra);
           return FlashcardScreen(
-            topic: Uri.decodeComponent(state.pathParameters['topic']!),
+            topic: _safeDecodeComponent(state.pathParameters['topic']!),
             materialId: extra?['materialId'] as String?,
-            materialIds: (extra?['materialIds'] as List?)?.cast<String>(),
+            materialIds: _asStringList(extra?['materialIds']),
             subjectId: extra?['subjectId'] as String?,
           );
         },
       ),
-      GoRoute(path: '/study/:topic', builder: (context, state) => StudyTopicScreen(topic: Uri.decodeComponent(state.pathParameters['topic']!))),
+      GoRoute(
+        path: '/study/:topic',
+        builder: (context, state) => StudyTopicScreen(
+          topic: _safeDecodeComponent(state.pathParameters['topic']!),
+        ),
+      ),
     ],
   );
 });
@@ -331,24 +390,42 @@ class MainNavigationShell extends StatelessWidget {
   final Widget child;
   const MainNavigationShell({super.key, required this.child});
 
-  int? _calculateSelectedIndex(BuildContext context, bool isMobile) {
-    final String location = GoRouterState.of(context).matchedLocation;
+  bool _isPrimaryMobileTab(String location) {
+    return location.startsWith('/home') ||
+        location.startsWith('/planner') ||
+        location.startsWith('/calendar') ||
+        location.startsWith('/tasks');
+  }
+
+  AddSheetContext _addSheetContext(String location) {
+    if (location.startsWith('/planner')) return AddSheetContext.planner;
+    if (location.startsWith('/calendar')) return AddSheetContext.calendar;
+    if (location.startsWith('/tasks')) return AddSheetContext.tasks;
+    return AddSheetContext.general;
+  }
+
+  Color? _ambientAccentHint(String location) {
+    if (location.startsWith('/calendar')) return const Color(0xFF0A84FF);
+    if (location.startsWith('/tasks')) return const Color(0xFF30D158);
+    if (location.startsWith('/ai')) return const Color(0xFF10B981);
+    if (location.startsWith('/tools')) return const Color(0xFF8B5CF6);
+    if (location.startsWith('/planner')) return const Color(0xFF5E5CE6);
+    return null;
+  }
+
+  int? _calculateSelectedIndex(String location, bool isMobile) {
     if (location.startsWith('/search')) return null;
 
     if (isMobile) {
-      if (location.startsWith('/home') ||
-          location.startsWith('/profile') ||
-          location.startsWith('/privacy') ||
-          location.startsWith('/settings')) {
-        return 0;
-      }
+      if (location.startsWith('/home')) return 0;
       if (location.startsWith('/planner')) return 1;
       if (location.startsWith('/calendar')) return 3;
       if (location.startsWith('/tasks')) return 4;
-      return 0;
+      // Secondary hubs hide the mobile floating capsule completely.
+      return null;
     }
 
-    // Tablet & Desktop 8-destination Rail / Sidebar
+    // Tablet & Desktop 8-destination floating glass Rail / Sidebar
     if (location.startsWith('/home')) return 0;
     if (location.startsWith('/planner')) return 1;
     if (location.startsWith('/calendar')) return 2;
@@ -369,7 +446,43 @@ class MainNavigationShell extends StatelessWidget {
     return 0;
   }
 
-  void _onNavigationChanged(BuildContext context, int index, bool isMobile) {
+  void _handleCreateAction(
+    BuildContext context,
+    String location,
+    CreateButtonAction action,
+  ) {
+    switch (action) {
+      case CreateButtonAction.openMenu:
+        AddMaterialSheet.show(
+          context,
+          routeContext: _addSheetContext(location),
+        );
+        break;
+      case CreateButtonAction.quickNote:
+        context.push('/notes/create');
+        break;
+      case CreateButtonAction.newTask:
+        TaskEditorSheet.show(context);
+        break;
+      case CreateButtonAction.newEvent:
+        CalendarEventEditorSheet.show(context, initialDate: DateTime.now());
+        break;
+      case CreateButtonAction.scanDoc:
+        context.push('/scan');
+        break;
+      case CreateButtonAction.askAi:
+        context.push('/ai');
+        break;
+    }
+  }
+
+  void _onNavigationChanged(
+    BuildContext context,
+    String location,
+    int index,
+    bool isMobile,
+    CreateButtonAction createAction,
+  ) {
     if (isMobile) {
       switch (index) {
         case 0:
@@ -379,7 +492,7 @@ class MainNavigationShell extends StatelessWidget {
           context.go('/planner');
           break;
         case 2:
-          AddMaterialSheet.show(context);
+          _handleCreateAction(context, location, createAction);
           break;
         case 3:
           context.go('/calendar');
@@ -422,20 +535,46 @@ class MainNavigationShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isMobile = AppBreakpoints.isMobile(context);
-    final selectedIndex = _calculateSelectedIndex(context, isMobile);
-    final items = isMobile
-        ? AppNavigationItem.primaryMobileItems
-        : AppNavigationItem.primaryDesktopItems;
+    final router = GoRouter.of(context);
+    final fallbackLocation = GoRouterState.of(context).matchedLocation;
+    final createAction = PersonalizationScope.of(context).createAction;
 
-    return AppScaffold(
-      body: child,
-      navigationItems: items,
-      navigationIndex: selectedIndex,
-      onNavigationChanged: selectedIndex != null
-          ? (index) => _onNavigationChanged(context, index, isMobile)
-          : null,
-      onAddTap: () => AddMaterialSheet.show(context),
-      onAiTap: () => context.go('/ai'),
+    return ListenableBuilder(
+      listenable: router.routerDelegate,
+      builder: (context, _) {
+        final config = router.routerDelegate.currentConfiguration;
+        final location = config.isNotEmpty
+            ? config.last.matchedLocation
+            : fallbackLocation;
+        final isPrimaryMobile = _isPrimaryMobileTab(location);
+        final selectedIndex = _calculateSelectedIndex(location, isMobile);
+        final items = isMobile
+            ? AppNavigationItem.primaryMobileItems
+            : AppNavigationItem.primaryDesktopItems;
+
+        return AppScaffold(
+          body: child,
+          navigationItems: items,
+          navigationIndex: selectedIndex,
+          showMobileBottomNav: !isMobile || isPrimaryMobile,
+          ambientAccentHint: _ambientAccentHint(location),
+          onNavigationChanged: selectedIndex != null
+              ? (index) => _onNavigationChanged(
+                    context,
+                    location,
+                    index,
+                    isMobile,
+                    createAction,
+                  )
+              : null,
+          onAddTap: () => _handleCreateAction(context, location, createAction),
+          onAddLongPress: () => AddMaterialSheet.show(
+            context,
+            routeContext: _addSheetContext(location),
+          ),
+          onAiTap: () => context.push('/ai'),
+        );
+      },
     );
   }
 }

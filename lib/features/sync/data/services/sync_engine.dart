@@ -209,7 +209,7 @@ class SyncEngine {
           AND w.remote_updated_at IS NULL
           AND NOT EXISTS (
             SELECT 1 FROM outbox_operations o 
-            WHERE o.entity_id = w.id AND o.status IN ('pending', 'syncing')
+            WHERE o.user_id = w.user_id AND o.entity_type = 'workspace' AND o.entity_id = w.id AND o.status IN ('pending', 'syncing', 'failed')
           )
       ''', [userId]);
       for (final row in unsyncedWorkspaces) {
@@ -230,7 +230,7 @@ class SyncEngine {
           AND y.remote_updated_at IS NULL
           AND NOT EXISTS (
             SELECT 1 FROM outbox_operations o 
-            WHERE o.entity_id = y.id AND o.status IN ('pending', 'syncing')
+            WHERE o.user_id = y.user_id AND o.entity_type = 'academic_year' AND o.entity_id = y.id AND o.status IN ('pending', 'syncing', 'failed')
           )
       ''', [userId]);
       for (final row in unsyncedYears) {
@@ -251,7 +251,7 @@ class SyncEngine {
           AND p.remote_updated_at IS NULL
           AND NOT EXISTS (
             SELECT 1 FROM outbox_operations o 
-            WHERE o.entity_id = p.id AND o.status IN ('pending', 'syncing')
+            WHERE o.user_id = p.user_id AND o.entity_type = 'academic_period' AND o.entity_id = p.id AND o.status IN ('pending', 'syncing', 'failed')
           )
       ''', [userId]);
       for (final row in unsyncedPeriods) {
@@ -272,7 +272,7 @@ class SyncEngine {
           AND s.remote_updated_at IS NULL
           AND NOT EXISTS (
             SELECT 1 FROM outbox_operations o 
-            WHERE o.entity_id = s.id AND o.status IN ('pending', 'syncing')
+            WHERE o.user_id = s.user_id AND o.entity_type = 'subject' AND o.entity_id = s.id AND o.status IN ('pending', 'syncing', 'failed')
           )
       ''', [userId]);
       for (final row in unsyncedSubjects) {
@@ -293,7 +293,7 @@ class SyncEngine {
           AND f.remote_updated_at IS NULL
           AND NOT EXISTS (
             SELECT 1 FROM outbox_operations o 
-            WHERE o.entity_id = f.id AND o.status IN ('pending', 'syncing')
+            WHERE o.user_id = f.user_id AND o.entity_type = 'folder' AND o.entity_id = f.id AND o.status IN ('pending', 'syncing', 'failed')
           )
       ''', [userId]);
       for (final row in unsyncedFolders) {
@@ -314,7 +314,7 @@ class SyncEngine {
           AND l.remote_updated_at IS NULL
           AND NOT EXISTS (
             SELECT 1 FROM outbox_operations o 
-            WHERE o.entity_id = l.id AND o.status IN ('pending', 'syncing')
+            WHERE o.user_id = l.user_id AND o.entity_type = 'label' AND o.entity_id = l.id AND o.status IN ('pending', 'syncing', 'failed')
           )
       ''', [userId]);
       for (final row in unsyncedLabels) {
@@ -335,7 +335,7 @@ class SyncEngine {
           AND t.remote_updated_at IS NULL
           AND NOT EXISTS (
             SELECT 1 FROM outbox_operations o 
-            WHERE o.entity_id = t.id AND o.status IN ('pending', 'syncing')
+            WHERE o.user_id = t.user_id AND o.entity_type = 'personal_topic' AND o.entity_id = t.id AND o.status IN ('pending', 'syncing', 'failed')
           )
       ''', [userId]);
       for (final row in unsyncedTopics) {
@@ -362,7 +362,7 @@ class SyncEngine {
           )
           AND NOT EXISTS (
             SELECT 1 FROM outbox_operations o 
-            WHERE o.entity_id = m.id AND o.status IN ('pending', 'syncing')
+            WHERE o.user_id = m.user_id AND o.entity_type = 'material' AND o.entity_id = m.id AND o.status IN ('pending', 'syncing', 'failed')
           )
       ''', [userId]);
 
@@ -394,20 +394,31 @@ class SyncEngine {
 
       try {
         var payload = op.payload != null ? Map<String, dynamic>.from(op.payload!) : <String, dynamic>{};
+        String? uploadError;
 
         // If this is a material with a local file, ensure the file is uploaded to Supabase Storage
         if (op.entityType == 'material' && op.operation != OutboxOperationType.delete) {
           _notify(_state.copyWith(status: SyncStatus.uploading, isOnline: true));
-          payload = await _ensureMaterialFileUploaded(userId, op.entityId, payload);
+          final uploadResult = await _ensureMaterialFileUploaded(userId, op.entityId, payload);
+          payload = uploadResult.payload;
+          uploadError = uploadResult.uploadError;
         }
 
-        // Push mutation to remote backend
+        // Push mutation to remote backend (metadata remains decoupled if file upload fails,
+        // without nulling out any existing remote storage_path)
         await remoteService.pushEntity(
           entityType: op.entityType,
           operation: op.operation,
           entityId: op.entityId,
           payload: payload,
         );
+
+        // If the physical file upload failed, keep the outbox operation pending retry/backoff
+        // and avoid falsely marking the material as synced.
+        if (uploadError != null) {
+          await _outboxRepo.markFailed(op.id, error: 'File upload failed: $uploadError');
+          continue;
+        }
 
         // Mark outbox operation as synced
         await _outboxRepo.markSynced(op.id);
@@ -438,12 +449,25 @@ class SyncEngine {
           if (table == 'folders' || table == 'materials') {
             updates['sync_status'] = 'synced';
           }
-          await db.update(
-            table,
-            updates,
-            where: 'id = ?',
-            whereArgs: [op.entityId],
-          );
+          if (op.entityType == 'material_label') {
+            final mId = payload['material_id'];
+            final lId = payload['label_id'];
+            if (mId != null && lId != null) {
+              await db.update(
+                table,
+                updates,
+                where: 'material_id = ? AND label_id = ?',
+                whereArgs: [mId, lId],
+              );
+            }
+          } else {
+            await db.update(
+              table,
+              updates,
+              where: 'id = ?',
+              whereArgs: [op.entityId],
+            );
+          }
         }
       } catch (e) {
         debugPrint('[SyncEngine] Failed pushing ${op.entityType} ${op.entityId}: $e');
@@ -453,20 +477,24 @@ class SyncEngine {
   }
 
   /// Uploads material file to Supabase Storage if present and updates payload.
-  Future<Map<String, dynamic>> _ensureMaterialFileUploaded(
+  /// On upload failure, omits local-only `storage_path` instead of setting it to `null`
+  /// and returns `uploadError` so the caller schedules retry/backoff without marking synced.
+  Future<({Map<String, dynamic> payload, String? uploadError})> _ensureMaterialFileUploaded(
     String userId,
     String materialId,
     Map<String, dynamic> payload,
   ) async {
     final filePath = payload['file_path'] as String?;
     final existingStoragePath = payload['storage_path'] as String?;
+    String? uploadError;
 
     // Check if local file exists and storage_path is not yet a remote path
     if (filePath != null && filePath.isNotEmpty) {
       final file = File(filePath);
       final isLocalOnly = existingStoragePath == null ||
           existingStoragePath.isEmpty ||
-          existingStoragePath == filePath;
+          existingStoragePath == filePath ||
+          existingStoragePath.startsWith('/');
 
       if (await file.exists() && isLocalOnly) {
         try {
@@ -496,12 +524,14 @@ class SyncEngine {
           );
         } catch (e) {
           debugPrint('[SyncEngine] File upload failed for material $materialId: $e');
-          // Clear storage_path from payload so invalid local paths are not stored remotely
-          payload['storage_path'] = null;
+          // Remove local-only storage_path instead of setting null so any existing
+          // remote storage_path is not overwritten during metadata push.
+          payload.remove('storage_path');
+          uploadError = e.toString();
         }
       }
     }
-    return payload;
+    return (payload: payload, uploadError: uploadError);
   }
 
   /// Pulls remote changes that changed since the last known sync timestamp.
@@ -519,20 +549,25 @@ class SyncEngine {
       final table = _mapEntityTypeToTable(entityType);
 
       for (final remote in remoteRecords) {
+        final isMaterialLabel = entityType == 'material_label';
         final id = remote['id'] as String?;
-        if (id == null && entityType != 'material_label') continue;
+        final materialLabelMaterialId = isMaterialLabel ? remote['material_id'] as String? : null;
+        final materialLabelLabelId = isMaterialLabel ? remote['label_id'] as String? : null;
+
+        if (isMaterialLabel) {
+          if (materialLabelMaterialId == null || materialLabelLabelId == null) continue;
+        } else if (id == null) {
+          continue;
+        }
+
+        final rowWhere = isMaterialLabel ? 'material_id = ? AND label_id = ?' : 'id = ?';
+        final rowWhereArgs = isMaterialLabel ? [materialLabelMaterialId, materialLabelLabelId] : [id];
 
         // Conflict check: Does local device have an active un-synced mutation for this entity?
         final hasLocalMutation = id != null ? await _outboxRepo.hasPendingMutation(id) : false;
 
         // Check if record exists locally
-        final localRows = entityType == 'material_label'
-            ? await db.query(
-                table,
-                where: 'material_id = ? AND label_id = ?',
-                whereArgs: [remote['material_id'], remote['label_id']],
-              )
-            : await db.query(table, where: 'id = ?', whereArgs: [id]);
+        final localRows = await db.query(table, where: rowWhere, whereArgs: rowWhereArgs);
 
         // If this is a material, ensure file is downloaded locally if missing
         String? resolvedFilePath = remote['file_path'] as String?;
@@ -583,7 +618,7 @@ class SyncEngine {
             insertData['sync_status'] = 'synced';
           }
           insertData['remote_updated_at'] = remote['updated_at'] ?? DateTime.now().toIso8601String();
-          await db.insert(table, insertData);
+          await db.insert(table, insertData, conflictAlgorithm: ConflictAlgorithm.replace);
 
           // If pulling a workspace, ensure local academic_structures has metadata so profile/header works
           if (entityType == 'workspace' && id != null) {
@@ -619,8 +654,8 @@ class SyncEngine {
               await db.update(
                 table,
                 delUpdates,
-                where: 'id = ?',
-                whereArgs: [id],
+                where: rowWhere,
+                whereArgs: rowWhereArgs,
               );
             }
             continue;
@@ -636,7 +671,7 @@ class SyncEngine {
               updateData['sync_status'] = 'synced';
             }
             updateData['remote_updated_at'] = remote['updated_at'] ?? DateTime.now().toIso8601String();
-            await db.update(table, updateData, where: 'id = ?', whereArgs: [id]);
+            await db.update(table, updateData, where: rowWhere, whereArgs: rowWhereArgs);
           } else {
             // Conflict Resolution (Last-Write-Wins based on timestamps)
             final remoteUpdated = DateTime.tryParse(remote['updated_at'] as String? ?? '');
@@ -652,7 +687,16 @@ class SyncEngine {
                 updateData['sync_status'] = 'synced';
               }
               updateData['remote_updated_at'] = remote['updated_at'];
-              await db.update(table, updateData, where: 'id = ?', whereArgs: [id]);
+              await db.update(table, updateData, where: rowWhere, whereArgs: rowWhereArgs);
+
+              // Cancel stale pending local outbox mutation so next push doesn't overwrite newer remote state
+              if (!isMaterialLabel) {
+                await db.delete(
+                  'outbox_operations',
+                  where: "user_id = ? AND entity_type = ? AND entity_id = ? AND status IN ('pending', 'syncing', 'failed')",
+                  whereArgs: [userId, entityType, id],
+                );
+              }
             }
             // Otherwise local is newer -> local pending outbox operation remains and will overwrite remote
           }

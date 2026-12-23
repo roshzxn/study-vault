@@ -14,9 +14,16 @@ class CitationValidator {
   /// - [Source 1, Page 4]
   /// - [Source 2]
   static final RegExp _citationRegex = RegExp(
-    r'\[(?:Doc:\s*([^,\]]+?)(?:,\s*Page:\s*(\d+))?|Source\s*(\d+)(?:,\s*Page:\s*(\d+))?|Source:\s*([^,\]]+))\]',
+    r'\[(?:Doc:\s*([^,\]]+?)(?:,\s*Page:?\s*(\d+))?|Source\s*(\d+)(?:,\s*Page:?\s*(\d+))?|Source:\s*([^,\]]+))\]',
     caseSensitive: false,
   );
+
+  bool _titlesMatch(String a, String b) {
+    if (a == b) return true;
+    if (a.length >= 4 && b.contains(a)) return true;
+    if (b.length >= 4 && a.contains(b)) return true;
+    return false;
+  }
 
   /// Sanitizes text emitted by the LLM by removing or correcting fabricated citations.
   String sanitizeAnswer(
@@ -57,7 +64,7 @@ class CitationValidator {
       if (docTitle != null) {
         final cleanTitle = docTitle.toLowerCase().trim();
         final matchesKnownDoc = validTitles.any(
-          (t) => t.contains(cleanTitle) || cleanTitle.contains(t),
+          (t) => _titlesMatch(t, cleanTitle),
         );
 
         if (!matchesKnownDoc) {
@@ -71,16 +78,15 @@ class CitationValidator {
             final verifiedPages = validPageMap[cleanTitle] ??
                 validPageMap.entries
                     .firstWhere(
-                      (e) => e.key.contains(cleanTitle) || cleanTitle.contains(e.key),
+                      (e) => _titlesMatch(e.key, cleanTitle),
                       orElse: () => MapEntry('', <int>{}),
                     )
                     .value;
 
             if (verifiedPages.isNotEmpty && !verifiedPages.contains(pageNum)) {
               debugPrint('CitationValidator: Suppressing fabricated page number $pageNum for "$docTitle" (Verified: $verifiedPages)');
-              // Replace with verified page or title only
-              final bestPage = verifiedPages.first;
-              return '[Doc: $docTitle, Page: $bestPage]';
+              // Strip invalid page number instead of rewriting to an arbitrary page
+              return '[Doc: $docTitle]';
             }
           }
         }
@@ -102,8 +108,8 @@ class CitationValidator {
         if (sourcePageStr != null) {
           final pageNum = int.tryParse(sourcePageStr);
           if (pageNum != null && source.pageNumber > 0 && source.pageNumber != pageNum) {
-            debugPrint('CitationValidator: Normalizing page number from $pageNum to verified ${source.pageNumber}');
-            return '[Source $idx, Page: ${source.pageNumber}]';
+            debugPrint('CitationValidator: Suppressing fabricated page number $pageNum for Source $idx (Verified: ${source.pageNumber})');
+            return '[Source $idx]';
           }
         }
         return fullMatch;
@@ -113,7 +119,7 @@ class CitationValidator {
       final altTitle = match.group(5);
       if (altTitle != null) {
         final cleanTitle = altTitle.toLowerCase().trim();
-        final exists = validTitles.any((t) => t.contains(cleanTitle) || cleanTitle.contains(t));
+        final exists = validTitles.any((t) => _titlesMatch(t, cleanTitle));
         if (!exists) {
           debugPrint('CitationValidator: Suppressing fabricated title: "$altTitle"');
           return '';
@@ -141,7 +147,13 @@ class CitationValidator {
     List<AiSource> candidateSources, {
     List<RetrievedChunk>? candidateChunks,
   }) {
-    final sanitized = sanitizeAnswer(rawAnswer, candidateSources, candidateChunks: candidateChunks);
-    return sanitized != rawAnswer;
+    final sanitized = sanitizeAnswer(
+      rawAnswer,
+      candidateSources,
+      candidateChunks: candidateChunks,
+    );
+    String normalizeWhitespace(String input) =>
+        input.replaceAll(RegExp(r'\s+'), ' ').trim();
+    return normalizeWhitespace(sanitized) != normalizeWhitespace(rawAnswer);
   }
 }

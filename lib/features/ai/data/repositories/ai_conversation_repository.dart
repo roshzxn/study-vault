@@ -42,7 +42,9 @@ class AiConversationItem {
         if (decoded is List) {
           multiIds = decoded.map((e) => e.toString()).toList();
         }
-      } catch (_) {}
+      } catch (e) {
+        debugPrint('AiConversationItem.fromMap: failed to decode material_ids_json: $e');
+      }
     }
     if (multiIds.isEmpty && singleId != null && singleId.isNotEmpty) {
       multiIds = [singleId];
@@ -90,7 +92,9 @@ class AiConversationRepository {
     try {
       final user = Supabase.instance.client.auth.currentUser;
       if (user != null) return user.id;
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('AiConversationRepository: Supabase client unavailable, defaulting to guest: $e');
+    }
     return 'guest';
   }
 
@@ -99,7 +103,8 @@ class AiConversationRepository {
       final db = await _localDb.database;
       final rows = await db.rawQuery('PRAGMA table_info($table)');
       return rows.any((r) => r['name'] == column);
-    } catch (_) {
+    } catch (e) {
+      debugPrint('AiConversationRepository._hasColumn($table.$column) failed: $e');
       return false;
     }
   }
@@ -145,7 +150,9 @@ class AiConversationRepository {
       try {
         final prefs = await SharedPreferences.getInstance();
         await prefs.setStringList('conv_mats_${item.id}', effectiveMulti);
-      } catch (_) {}
+      } catch (e) {
+        debugPrint('AiConversationRepository.createConversation: failed to save materialIds fallback: $e');
+      }
     }
 
     return item;
@@ -199,7 +206,9 @@ class AiConversationRepository {
           }
           return c;
         }).toList();
-      } catch (_) {}
+      } catch (e) {
+        debugPrint('AiConversationRepository.listConversations: failed to read materialIds fallback: $e');
+      }
     }
 
     return items;
@@ -220,7 +229,9 @@ class AiConversationRepository {
     if (!hasFeedbackCol) {
       try {
         prefs = await SharedPreferences.getInstance();
-      } catch (_) {}
+      } catch (e) {
+        debugPrint('AiConversationRepository.loadMessages: failed to open SharedPreferences for feedback fallback: $e');
+      }
     }
 
     return rows.map((r) {
@@ -375,6 +386,8 @@ class AiConversationRepository {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove('conv_mats_$conversationId');
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('AiConversationRepository.deleteConversation: failed to remove materialIds fallback: $e');
+    }
   }
 }

@@ -176,7 +176,7 @@ class SupabaseSyncService implements RemoteSyncService {
       return [];
     } catch (e) {
       debugPrint('Error pulling remote entities for $table: $e');
-      return [];
+      rethrow;
     }
   }
 }

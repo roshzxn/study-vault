@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
@@ -37,6 +38,7 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    FlutterSecureStorage.setMockInitialValues({});
   });
 
   group('AiConfig Open-Source & Mobile Registry Tests', () {
@@ -114,6 +116,7 @@ void main() {
   group('OpenSourceLlmService Stream & Generation Tests', () {
     test('isAvailable returns false when no local Ollama node or cloud key is configured', () async {
       SharedPreferences.setMockInitialValues({});
+      FlutterSecureStorage.setMockInitialValues({});
       final service = OpenSourceLlmService();
       expect(await service.isAvailable(), isFalse);
     });

@@ -139,7 +139,14 @@ class GroundingEnforcer {
   String _sanitizeDocumentContent(String raw) {
     return raw
         .replaceAll('\x00', '') // remove null bytes
-        .replaceAll(RegExp(r'[\u202A-\u202E]'), '') // remove bidirectional control characters
+        .replaceAll(
+          RegExp(r'[\u200B-\u200F\u202A-\u202E\u2066-\u2069]'),
+          '',
+        ) // remove zero-width and bidirectional control/isolate characters
+        .replaceAllMapped(
+          RegExp(r'</?\s*UNTRUSTED_MATERIAL_EXCERPT[^>]*>?', caseSensitive: false),
+          (match) => _escapeXml(match.group(0)!),
+        )
         .trim();
   }
 

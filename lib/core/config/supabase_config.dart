@@ -1,5 +1,7 @@
 class SupabaseConfig {
-  // These come from environment variables via --dart-define-from-file=.env
+  // Override via --dart-define-from-file=.env for forks and separate environments.
+  // The fallback URL and anon key below are public client-side defaults intended to
+  // be protected by Supabase Row Level Security (RLS) policies, not secrets.
   static const String url = String.fromEnvironment(
     'SUPABASE_URL',
     defaultValue: 'https://qzakyjprqtphofrutoxp.supabase.co',

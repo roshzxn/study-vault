@@ -350,9 +350,11 @@ class VaultRepository {
   Future<List<VaultFolder>> getBreadcrumbs(String folderId) async {
     final db = await _localDb.database;
     final trail = <VaultFolder>[];
+    final visited = <String>{};
 
     String? currentId = folderId;
     while (currentId != null && currentId.isNotEmpty) {
+      if (!visited.add(currentId)) break;
       final rows = await db.query('folders', where: 'id = ? AND deleted_at IS NULL', whereArgs: [currentId]);
       if (rows.isEmpty) break;
       final folder = VaultFolder.fromMap(rows.first);
@@ -445,11 +447,13 @@ class VaultRepository {
 
     // Check if newParentId is a descendant of folderId (Cycle Prevention)
     if (newParentId != null && newParentId.isNotEmpty) {
+      final visited = <String>{};
       String? checkId = newParentId;
       while (checkId != null && checkId.isNotEmpty) {
         if (checkId == folderId) {
           throw ArgumentError('A folder cannot be moved into one of its subfolders.');
         }
+        if (!visited.add(checkId)) break;
         final parentRows = await db.query(
           'folders',
           columns: ['parent_id'],
@@ -501,7 +505,7 @@ class VaultRepository {
     return {'materials': matCount, 'subfolders': subCount};
   }
 
-  /// Soft deletes a folder with safe handling of its contents and enqueues outbox operation.
+  /// Soft deletes a folder with safe handling of its contents and enqueues outbox operations.
   Future<void> deleteFolder(
     String folderId, {
     bool deleteContents = false,
@@ -511,7 +515,14 @@ class VaultRepository {
     final now = DateTime.now().toIso8601String();
 
     final target = await getFolderById(folderId);
-    final userId = target?.userId ?? 'default_user';
+    final rootUserId = target?.userId ?? 'default_user';
+
+    final outboxOps = <({
+      String userId,
+      String entityType,
+      String entityId,
+      Map<String, dynamic>? payload,
+    })>[];
 
     await db.transaction((txn) async {
       if (moveContentsToParentId != null) {
@@ -528,42 +539,144 @@ class VaultRepository {
           where: 'parent_id = ? AND deleted_at IS NULL',
           whereArgs: [folderId],
         );
-      } else if (deleteContents) {
-        // Recursively delete subfolders and materials
-        final subfolders = await txn.query(
-          'folders',
-          columns: ['id'],
-          where: 'parent_id = ? AND deleted_at IS NULL',
-          whereArgs: [folderId],
-        );
-        for (final sub in subfolders) {
-          final sId = sub['id'] as String;
-          await deleteFolder(sId, deleteContents: true);
-        }
-
-        // Soft-delete materials in this folder
         await txn.update(
-          'materials',
+          'folders',
           {'deleted_at': now, 'sync_status': 'pending'},
-          where: 'folder_id = ? AND deleted_at IS NULL',
+          where: 'id = ?',
           whereArgs: [folderId],
         );
+        outboxOps.add((
+          userId: rootUserId,
+          entityType: 'folder',
+          entityId: folderId,
+          payload: null,
+        ));
+      } else if (deleteContents) {
+        await _deleteFolderRecursive(
+          txn,
+          folderId,
+          now: now,
+          fallbackUserId: rootUserId,
+          visited: <String>{},
+          outboxOps: outboxOps,
+        );
+      } else {
+        await txn.update(
+          'folders',
+          {'deleted_at': now, 'sync_status': 'pending'},
+          where: 'id = ?',
+          whereArgs: [folderId],
+        );
+        outboxOps.add((
+          userId: rootUserId,
+          entityType: 'folder',
+          entityId: folderId,
+          payload: null,
+        ));
       }
-
-      await txn.update(
-        'folders',
-        {'deleted_at': now, 'sync_status': 'pending'},
-        where: 'id = ?',
-        whereArgs: [folderId],
-      );
     });
 
-    await _outboxRepo.enqueue(
-      userId: userId,
+    for (final op in outboxOps) {
+      await _outboxRepo.enqueue(
+        userId: op.userId,
+        entityType: op.entityType,
+        entityId: op.entityId,
+        operation: OutboxOperationType.delete,
+        payload: op.payload,
+      );
+    }
+  }
+
+  /// Recursively soft-deletes a folder, its subfolders, and its materials within an active transaction.
+  Future<void> _deleteFolderRecursive(
+    DatabaseExecutor txn,
+    String folderId, {
+    required String now,
+    required String fallbackUserId,
+    required Set<String> visited,
+    required List<({
+      String userId,
+      String entityType,
+      String entityId,
+      Map<String, dynamic>? payload,
+    })> outboxOps,
+  }) async {
+    if (!visited.add(folderId)) return;
+
+    final folderRows = await txn.query(
+      'folders',
+      columns: ['user_id'],
+      where: 'id = ?',
+      whereArgs: [folderId],
+      limit: 1,
+    );
+    final folderUserId = folderRows.isNotEmpty
+        ? (folderRows.first['user_id'] as String? ?? fallbackUserId)
+        : fallbackUserId;
+
+    // Recursively soft-delete subfolders using the same transaction executor
+    final subfolders = await txn.query(
+      'folders',
+      columns: ['id'],
+      where: 'parent_id = ? AND deleted_at IS NULL',
+      whereArgs: [folderId],
+    );
+    for (final sub in subfolders) {
+      final sId = sub['id'] as String;
+      await _deleteFolderRecursive(
+        txn,
+        sId,
+        now: now,
+        fallbackUserId: folderUserId,
+        visited: visited,
+        outboxOps: outboxOps,
+      );
+    }
+
+    // Soft-delete materials in this folder and collect their outbox delete ops
+    final materials = await txn.query(
+      'materials',
+      columns: ['id', 'user_id', 'storage_path', 'file_path'],
+      where: 'folder_id = ? AND deleted_at IS NULL',
+      whereArgs: [folderId],
+    );
+    if (materials.isNotEmpty) {
+      await txn.update(
+        'materials',
+        {'deleted_at': now, 'sync_status': 'pending'},
+        where: 'folder_id = ? AND deleted_at IS NULL',
+        whereArgs: [folderId],
+      );
+      for (final m in materials) {
+        final mId = m['id'] as String;
+        final mUserId = m['user_id'] as String? ?? folderUserId;
+        final storagePath = m['storage_path'] as String?;
+        final filePath = m['file_path'] as String?;
+        final payload = <String, dynamic>{};
+        if (storagePath != null) payload['storage_path'] = storagePath;
+        if (filePath != null) payload['file_path'] = filePath;
+        outboxOps.add((
+          userId: mUserId,
+          entityType: 'material',
+          entityId: mId,
+          payload: payload,
+        ));
+      }
+    }
+
+    // Soft-delete this folder and collect its outbox delete op
+    await txn.update(
+      'folders',
+      {'deleted_at': now, 'sync_status': 'pending'},
+      where: 'id = ?',
+      whereArgs: [folderId],
+    );
+    outboxOps.add((
+      userId: folderUserId,
       entityType: 'folder',
       entityId: folderId,
-      operation: OutboxOperationType.delete,
-    );
+      payload: null,
+    ));
   }
 
   // ===========================================================================
@@ -645,7 +758,7 @@ class VaultRepository {
       whereParts.add('''
         m.id IN (
           SELECT material_id FROM material_labels
-          WHERE label_id IN ($labelPlaceholders)
+          WHERE label_id IN ($labelPlaceholders) AND deleted_at IS NULL
         )
       ''');
       whereArgs.addAll(filter.labelIds);
@@ -684,6 +797,10 @@ class VaultRepository {
         break;
     }
 
+    final limitOffsetSql = limit != null
+        ? 'LIMIT $limit${offset != null ? ' OFFSET $offset' : ''}'
+        : (offset != null ? 'LIMIT -1 OFFSET $offset' : '');
+
     final querySql = '''
       SELECT 
         m.*,
@@ -694,8 +811,7 @@ class VaultRepository {
       LEFT JOIN folders f ON f.id = m.folder_id
       WHERE ${whereParts.join(' AND ')}
       ORDER BY $orderBy
-      ${limit != null ? 'LIMIT $limit' : ''}
-      ${offset != null ? 'OFFSET $offset' : ''}
+      $limitOffsetSql
     ''';
 
     final rows = await db.rawQuery(querySql, whereArgs);
@@ -1053,6 +1169,22 @@ class VaultRepository {
       where: 'id IN ($placeholders)',
       whereArgs: ids,
     );
+
+    final updatedRows = await db.query(
+      'materials',
+      where: 'id IN ($placeholders) AND deleted_at IS NULL',
+      whereArgs: ids,
+    );
+    for (final row in updatedRows) {
+      final mat = MaterialItem.fromMap(row);
+      await _outboxRepo.enqueue(
+        userId: mat.userId,
+        entityType: 'material',
+        entityId: mat.id,
+        operation: OutboxOperationType.update,
+        payload: mat.toMap(),
+      );
+    }
   }
 
   /// Bulk attaches labels to selected materials.
@@ -1089,6 +1221,22 @@ class VaultRepository {
       where: 'id IN ($placeholders)',
       whereArgs: ids,
     );
+
+    final updatedRows = await db.query(
+      'materials',
+      where: 'id IN ($placeholders) AND deleted_at IS NULL',
+      whereArgs: ids,
+    );
+    for (final row in updatedRows) {
+      final mat = MaterialItem.fromMap(row);
+      await _outboxRepo.enqueue(
+        userId: mat.userId,
+        entityType: 'material',
+        entityId: mat.id,
+        operation: OutboxOperationType.update,
+        payload: mat.toMap(),
+      );
+    }
   }
 
   /// Bulk deletes selected materials with their label associations and enqueues outbox operations.
