@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:study_vault/core/design/theme/app_personalization_provider.dart';
 import 'package:study_vault/core/design/theme/glass_quality_provider.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
 import 'package:study_vault/core/design/widgets/app_glass_surface.dart';
@@ -75,16 +76,90 @@ class AddMaterialSheet extends ConsumerStatefulWidget {
   ConsumerState<AddMaterialSheet> createState() => _AddMaterialSheetState();
 }
 
-class _AddMaterialSheetState extends ConsumerState<AddMaterialSheet> {
+class _AddMaterialSheetState extends ConsumerState<AddMaterialSheet>
+    with SingleTickerProviderStateMixin {
   late String? _selectedSubjectId;
   late String? _selectedFolderId;
   bool _showImportSources = false;
+  double _dragOffset = 0.0;
+  bool _isDismissing = false;
+  late final AnimationController _springController;
+  Animation<double>? _springAnimation;
+  final ScrollController _scrollController = ScrollController();
+
+  static const double _dismissDistanceThreshold = 110.0;
+  static const double _dismissVelocityThreshold = 650.0;
 
   @override
   void initState() {
     super.initState();
     _selectedSubjectId = widget.subjectId;
     _selectedFolderId = widget.folderId;
+    _springController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 220),
+    )..addListener(() {
+        if (_springAnimation != null && mounted) {
+          setState(() => _dragOffset = _springAnimation!.value);
+        }
+      });
+  }
+
+  @override
+  void dispose() {
+    _springController.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _handleDragUpdate(double deltaY) {
+    if (_isDismissing) return;
+    _springController.stop();
+    final next = (_dragOffset + deltaY).clamp(0.0, 600.0);
+    if (next != _dragOffset) {
+      setState(() => _dragOffset = next);
+    }
+  }
+
+  void _handleDragEnd({double velocityY = 0.0}) {
+    if (_isDismissing || _dragOffset <= 0) return;
+    if (_dragOffset > _dismissDistanceThreshold ||
+        velocityY > _dismissVelocityThreshold) {
+      _isDismissing = true;
+      Navigator.of(context).maybePop();
+      return;
+    }
+    _springAnimation = Tween<double>(begin: _dragOffset, end: 0.0).animate(
+      CurvedAnimation(parent: _springController, curve: Curves.easeOutCubic),
+    );
+    _springController
+      ..reset()
+      ..forward();
+  }
+
+  bool _handleScrollNotification(ScrollNotification notification) {
+    if (notification is OverscrollNotification &&
+        notification.metrics.axis == Axis.vertical &&
+        notification.overscroll < 0 &&
+        notification.metrics.pixels <= 0) {
+      _handleDragUpdate(-notification.overscroll);
+      return true;
+    }
+    if (notification is ScrollUpdateNotification &&
+        notification.metrics.axis == Axis.vertical &&
+        _dragOffset > 0 &&
+        notification.dragDetails != null) {
+      final dy = notification.dragDetails!.delta.dy;
+      if (dy != 0) {
+        _handleDragUpdate(dy);
+        return true;
+      }
+    }
+    if (notification is ScrollEndNotification && _dragOffset > 0) {
+      final vy = notification.dragDetails?.velocity.pixelsPerSecond.dy ?? 0.0;
+      _handleDragEnd(velocityY: vy);
+    }
+    return false;
   }
 
   @override
@@ -115,7 +190,8 @@ class _AddMaterialSheetState extends ConsumerState<AddMaterialSheet> {
     final textPrimary = AppColors.adaptiveTextPrimary(context);
     final textSecondary = AppColors.adaptiveTextSecondary(context);
     final chipBg = AppColors.adaptiveGlassRegular(context);
-    final accentColor = AppColors.adaptivePrimary(context);
+    final accentPreset = PersonalizationScope.of(context).accent;
+    final accentColor = accentPreset.adaptive(context);
     const radius = BorderRadius.vertical(top: Radius.circular(AppRadius.glassSheet));
 
     final sheetInner = Container(
@@ -132,51 +208,84 @@ class _AddMaterialSheetState extends ConsumerState<AddMaterialSheet> {
         boxShadow: AppElevation.bottomSheet,
       ),
       child: SafeArea(
-            top: false,
-            child: SingleChildScrollView(
-              padding: EdgeInsets.only(
-                top: AppSpacing.md,
-                bottom: MediaQuery.viewInsetsOf(context).bottom + AppSpacing.xl,
-                left: AppSpacing.lg,
-                right: AppSpacing.lg,
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Pinned drag handle & header: instant swipe-down-to-exit
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onVerticalDragUpdate: (details) =>
+                  _handleDragUpdate(details.delta.dy),
+              onVerticalDragEnd: (details) => _handleDragEnd(
+                velocityY: details.velocity.pixelsPerSecond.dy,
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Drag handle
-                  Center(
-                    child: Container(
-                      width: 36,
-                      height: 5,
-                      decoration: BoxDecoration(
-                        color: handleColor,
-                        borderRadius: BorderRadius.circular(2.5),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-
-                  // Header
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Create in Study Vault',
-                        style: AppTypography.title.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: textPrimary,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  AppSpacing.md,
+                  AppSpacing.lg,
+                  AppSpacing.sm,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Drag handle
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 5,
+                        decoration: BoxDecoration(
+                          color: handleColor,
+                          borderRadius: BorderRadius.circular(2.5),
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        destName != null
-                            ? 'Target subject: $destName'
-                            : 'Choose an action to capture, organize, or practice',
-                        style: AppTypography.caption.copyWith(color: textSecondary),
-                      ),
-                    ],
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+
+                    // Header
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Create in Study Vault',
+                          style: AppTypography.title.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          destName != null
+                              ? 'Target subject: $destName'
+                              : 'Choose an action to capture, organize, or practice',
+                          style: AppTypography.caption.copyWith(color: textSecondary),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            Flexible(
+              child: NotificationListener<ScrollNotification>(
+                onNotification: _handleScrollNotification,
+                child: SingleChildScrollView(
+                  controller: _scrollController,
+                  physics: const ClampingScrollPhysics(),
+                  padding: EdgeInsets.only(
+                    top: AppSpacing.xs,
+                    bottom: MediaQuery.viewInsetsOf(context).bottom + AppSpacing.xl,
+                    left: AppSpacing.lg,
+                    right: AppSpacing.lg,
                   ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
 
                   // Destination Subjects Row
                   if (academicState.subjects.isNotEmpty) ...[
@@ -201,7 +310,7 @@ class _AddMaterialSheetState extends ConsumerState<AddMaterialSheet> {
                               label: const Text('All / General'),
                               selected: _selectedSubjectId == null,
                               onSelected: (_) => setState(() => _selectedSubjectId = null),
-                              selectedColor: AppColors.primary.withValues(alpha: 0.2),
+                              selectedColor: accentPreset.primary.withValues(alpha: 0.2),
                               backgroundColor: chipBg,
                               labelStyle: AppTypography.caption.copyWith(
                                 color: _selectedSubjectId == null ? accentColor : textSecondary,
@@ -217,7 +326,7 @@ class _AddMaterialSheetState extends ConsumerState<AddMaterialSheet> {
                                 label: Text(subject.code?.isNotEmpty == true ? '${subject.code} - ${subject.name}' : subject.name),
                                 selected: isSel,
                                 onSelected: (_) => setState(() => _selectedSubjectId = subject.id),
-                                selectedColor: AppColors.primary.withValues(alpha: 0.2),
+                                selectedColor: accentPreset.primary.withValues(alpha: 0.2),
                                 backgroundColor: chipBg,
                                 labelStyle: AppTypography.caption.copyWith(
                                   color: isSel ? accentColor : textSecondary,
@@ -362,7 +471,7 @@ class _AddMaterialSheetState extends ConsumerState<AddMaterialSheet> {
                     context: context,
                     icon: Icons.upload_file_rounded,
                     iconColor: accentColor,
-                    iconBg: AppColors.primary.withValues(alpha: 0.14),
+                    iconBg: accentPreset.primary.withValues(alpha: 0.14),
                     title: 'Import Material',
                     subtitle: 'PDFs, Word/PowerPoint, gallery photos, links or audio',
                     badge: _showImportSources ? 'Hide' : 'Sources',
@@ -405,8 +514,8 @@ class _AddMaterialSheetState extends ConsumerState<AddMaterialSheet> {
                                 _buildActionTile(
                                   context: context,
                                   icon: Icons.description_outlined,
-                                  iconColor: AppColors.primaryLight,
-                                  iconBg: AppColors.primary.withValues(alpha: 0.14),
+                                  iconColor: accentColor,
+                                  iconBg: accentPreset.primary.withValues(alpha: 0.14),
                                   title: 'Office Documents & Slides',
                                   subtitle: 'PowerPoint, Word docs, spreadsheets, Markdown',
                                   badge: 'DOC, PPT, TXT',
@@ -537,16 +646,23 @@ class _AddMaterialSheetState extends ConsumerState<AddMaterialSheet> {
               ),
             ),
           ),
-        );
+        ),
+        ],
+      ),
+    ),
+  );
 
-    return ClipRRect(
-      borderRadius: radius,
-      child: sigma > 0
-          ? BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
-              child: sheetInner,
-            )
-          : sheetInner,
+    return Transform.translate(
+      offset: Offset(0, _dragOffset),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: sigma > 0
+            ? BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+                child: sheetInner,
+              )
+            : sheetInner,
+      ),
     );
   }
 

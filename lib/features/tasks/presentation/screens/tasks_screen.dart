@@ -56,11 +56,9 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
     final insights = ref.watch(academicInsightsProvider);
     final unreadReminders = ref.watch(unreadReminderCountProvider);
     final prefs = PersonalizationScope.of(context);
+    final accent = prefs.accent;
+    final adaptiveAccent = accent.adaptive(context);
     final profile = ref.watch(profileDataProvider).valueOrNull;
-    final fullName = profile?['full_name']?.toString().trim();
-    final initial = (fullName != null && fullName.isNotEmpty)
-        ? fullName[0].toUpperCase()
-        : 'S';
     final subjectNames = {for (final s in subjects) s.id: s.name};
 
     final textPrimary = AppColors.adaptiveTextPrimary(context);
@@ -110,41 +108,9 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                       onPressed: () => context.push('/reminders'),
                     ),
                     const SizedBox(width: 8),
-                    Tooltip(
-                      message: 'Profile & Study Spaces',
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(20),
-                        onTap: () => context.push('/profile'),
-                        child: Container(
-                          width: 38,
-                          height: 38,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: prefs.accent.gradient,
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.42),
-                              width: 1.0,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: prefs.accent.primary.withValues(alpha: 0.28),
-                                blurRadius: 10,
-                                offset: const Offset(0, 3),
-                              ),
-                            ],
-                          ),
-                          child: Center(
-                            child: Text(
-                              initial,
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
+                    AppProfileAvatarButton(
+                      fullName: profile?['full_name']?.toString(),
+                      onTap: () => context.push('/profile'),
                     ),
                   ],
                 ),
@@ -175,6 +141,21 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                             padding: const EdgeInsets.only(right: 6),
                             child: ChoiceChip(
                               shape: const StadiumBorder(),
+                              selectedColor: accent.primary.withValues(alpha: 0.18),
+                              checkmarkColor: adaptiveAccent,
+                              side: BorderSide(
+                                color: _subjectFilterId == null
+                                    ? adaptiveAccent.withValues(alpha: 0.65)
+                                    : AppColors.adaptiveBorder(context),
+                              ),
+                              labelStyle: TextStyle(
+                                color: _subjectFilterId == null
+                                    ? adaptiveAccent
+                                    : AppColors.adaptiveTextSecondary(context),
+                                fontWeight: _subjectFilterId == null
+                                    ? FontWeight.w600
+                                    : FontWeight.w500,
+                              ),
                               label: const Text('All Subjects'),
                               selected: _subjectFilterId == null,
                               onSelected: (_) => setState(() => _subjectFilterId = null),
@@ -185,6 +166,21 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                               padding: const EdgeInsets.only(right: 6),
                               child: ChoiceChip(
                                 shape: const StadiumBorder(),
+                                selectedColor: accent.primary.withValues(alpha: 0.18),
+                                checkmarkColor: adaptiveAccent,
+                                side: BorderSide(
+                                  color: _subjectFilterId == s.id
+                                      ? adaptiveAccent.withValues(alpha: 0.65)
+                                      : AppColors.adaptiveBorder(context),
+                                ),
+                                labelStyle: TextStyle(
+                                  color: _subjectFilterId == s.id
+                                      ? adaptiveAccent
+                                      : AppColors.adaptiveTextSecondary(context),
+                                  fontWeight: _subjectFilterId == s.id
+                                      ? FontWeight.w600
+                                      : FontWeight.w500,
+                                ),
                                 label: Text(s.name),
                                 selected: _subjectFilterId == s.id,
                                 onSelected: (_) => setState(() =>
@@ -198,6 +194,21 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                             padding: const EdgeInsets.only(right: 6),
                             child: FilterChip(
                               shape: const StadiumBorder(),
+                              selectedColor: accent.primary.withValues(alpha: 0.18),
+                              checkmarkColor: adaptiveAccent,
+                              side: BorderSide(
+                                color: _priorityFilter == p
+                                    ? adaptiveAccent.withValues(alpha: 0.65)
+                                    : AppColors.adaptiveBorder(context),
+                              ),
+                              labelStyle: TextStyle(
+                                color: _priorityFilter == p
+                                    ? adaptiveAccent
+                                    : AppColors.adaptiveTextSecondary(context),
+                                fontWeight: _priorityFilter == p
+                                    ? FontWeight.w600
+                                    : FontWeight.w500,
+                              ),
                               label: Text(p.label),
                               selected: _priorityFilter == p,
                               onSelected: (_) => setState(() =>

@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../theme/app_personalization_provider.dart';
 import '../tokens/tokens.dart';
 import 'app_glass_surface.dart';
 
@@ -182,7 +183,7 @@ class _ScrollableGlassSegments<T extends Object> extends StatelessWidget {
                         item.icon,
                         size: 15,
                         color: selected
-                            ? AppColors.adaptivePrimary(context)
+                            ? PersonalizationScope.of(context).accent.adaptive(context)
                             : textMuted,
                       ),
                       const SizedBox(width: 6),

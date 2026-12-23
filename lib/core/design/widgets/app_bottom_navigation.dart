@@ -73,7 +73,7 @@ class AppNavigationItem {
     AppNavigationItem(
       label: 'Calendar',
       icon: CupertinoIcons.calendar,
-      activeIcon: CupertinoIcons.calendar_today,
+      activeIcon: CupertinoIcons.calendar,
     ),
     AppNavigationItem(
       label: 'Tasks',
@@ -170,7 +170,10 @@ class AppBottomNavigation extends StatelessWidget {
         activeIdx < items.length &&
         !items[activeIdx].isCentralAction;
 
-    final horizontalMargin = isNarrow ? 12.0 : AppDimensions.bottomNavFloatingMarginH;
+    final horizontalMargin = isNarrow ? 16.0 : AppDimensions.bottomNavFloatingMarginH;
+    final capsuleHeight = showLabels
+        ? AppDimensions.bottomNavLabeledHeight
+        : AppDimensions.bottomNavCompactHeight;
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
@@ -182,16 +185,28 @@ class AppBottomNavigation extends StatelessWidget {
       child: Center(
         heightFactor: 1.0,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 480),
+          constraints: const BoxConstraints(maxWidth: 420),
           child: AppGlassSurface(
-            height: AppDimensions.bottomNavHeight,
+            height: capsuleHeight,
             pill: true,
             variant: AppGlassVariant.chrome,
             useBlur: true,
-            blurSigma: 30,
-            borderWidth: 0.95,
-            shadows: AppElevation.floatingCapsule(isDark),
-            padding: const EdgeInsets.symmetric(horizontal: 6),
+            blurSigma: 32,
+            borderWidth: 0.65,
+            shadows: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: isDark ? 0.34 : 0.10),
+                blurRadius: 24,
+                spreadRadius: -4,
+                offset: const Offset(0, 8),
+              ),
+              BoxShadow(
+                color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.04),
+                blurRadius: 6,
+                offset: const Offset(0, 2),
+              ),
+            ],
+            padding: const EdgeInsets.symmetric(horizontal: 5),
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final slotWidth = constraints.maxWidth / items.length;
@@ -200,34 +215,36 @@ class AppBottomNavigation extends StatelessWidget {
                 return Stack(
                   alignment: Alignment.center,
                   children: [
-                    // Gliding Liquid Glass active pill lens
+                    // Gliding accent-tinted Liquid Glass active pill lens
                     AnimatedPositioned(
                       duration: AppAnimations.spring,
                       curve: AppAnimations.appleEaseOut,
                       left: lensLeft,
                       width: slotWidth - 4,
-                      top: 6,
-                      bottom: 6,
+                      top: 5,
+                      bottom: 5,
                       child: AnimatedOpacity(
                         duration: AppAnimations.fast,
                         opacity: showLens ? 1.0 : 0.0,
                         child: IgnorePointer(
                           child: DecoratedBox(
                             decoration: BoxDecoration(
-                              color: AppColors.adaptiveGlassLens(context),
+                              color: prefs.accent.primary.withValues(
+                                alpha: isDark ? 0.18 : 0.11,
+                              ),
                               borderRadius: BorderRadius.circular(999),
                               border: Border.all(
                                 color: isDark
-                                    ? Colors.white.withValues(alpha: 0.16)
-                                    : Colors.white.withValues(alpha: 0.85),
-                                width: 0.75,
+                                    ? Colors.white.withValues(alpha: 0.14)
+                                    : Colors.white.withValues(alpha: 0.78),
+                                width: 0.65,
                               ),
                               boxShadow: isDark
                                   ? null
                                   : [
                                       BoxShadow(
-                                        color: const Color(0xFF1E2942).withValues(alpha: 0.08),
-                                        blurRadius: 10,
+                                        color: prefs.accent.primary.withValues(alpha: 0.12),
+                                        blurRadius: 8,
                                         offset: const Offset(0, 2),
                                       ),
                                     ],
@@ -287,10 +304,10 @@ class AppBottomNavigation extends StatelessWidget {
                                 onTap(index);
                               },
                               child: SizedBox(
-                                height: AppDimensions.bottomNavHeight,
+                                height: capsuleHeight,
                                 child: Padding(
                                   padding: EdgeInsets.symmetric(
-                                    vertical: showLabels ? 8 : 0,
+                                    vertical: showLabels ? 6 : 0,
                                     horizontal: 2,
                                   ),
                                   child: Column(
@@ -298,26 +315,38 @@ class AppBottomNavigation extends StatelessWidget {
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       AnimatedScale(
-                                        scale: isSelected ? 1.07 : 1.0,
+                                        scale: isSelected ? 1.06 : 1.0,
                                         duration: AppAnimations.fast,
                                         curve: AppAnimations.appleEaseOut,
                                         child: Icon(
                                           isSelected ? item.activeIcon : item.icon,
                                           size: showLabels
-                                              ? (isNarrow ? 20.5 : 22)
-                                              : (isNarrow ? 23 : 25),
+                                              ? (isNarrow ? 18.5 : 20)
+                                              : (isNarrow ? 20.5 : 22),
                                           color: isSelected ? accentColor : inactiveColor,
                                         ),
                                       ),
-                                      if (showLabels) ...[
+                                      if (!showLabels) ...[
                                         const SizedBox(height: 3),
+                                        AnimatedContainer(
+                                          duration: AppAnimations.fast,
+                                          curve: AppAnimations.appleEaseOut,
+                                          width: isSelected ? 4 : 0,
+                                          height: isSelected ? 4 : 0,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: accentColor,
+                                          ),
+                                        ),
+                                      ] else ...[
+                                        const SizedBox(height: 2),
                                         FittedBox(
                                           fit: BoxFit.scaleDown,
                                           child: Text(
                                             item.label,
                                             maxLines: 1,
                                             style: AppTypography.caption.copyWith(
-                                              fontSize: isNarrow ? 9.5 : 10.5,
+                                              fontSize: isNarrow ? 9 : 10,
                                               fontWeight: isSelected
                                                   ? FontWeight.w600
                                                   : FontWeight.w500,
@@ -374,7 +403,7 @@ class _CentralGlassOrbState extends State<_CentralGlassOrb> {
 
   @override
   Widget build(BuildContext context) {
-    final size = widget.isNarrow ? 44.0 : 48.0;
+    final size = widget.isNarrow ? 38.0 : 40.0;
 
     return Tooltip(
       message: 'Create (hold for full menu)',
@@ -406,13 +435,17 @@ class _CentralGlassOrbState extends State<_CentralGlassOrb> {
                 shape: BoxShape.circle,
                 gradient: widget.gradient,
                 border: Border.all(
-                  color: Colors.white.withValues(alpha: widget.isDark ? 0.42 : 0.65),
-                  width: 1.0,
+                  color: Colors.white.withValues(alpha: widget.isDark ? 0.36 : 0.62),
+                  width: 0.85,
                 ),
-                boxShadow: AppElevation.glassOrb(
-                  widget.glowColor,
-                  widget.isDark,
-                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: widget.glowColor.withValues(alpha: widget.isDark ? 0.36 : 0.28),
+                    blurRadius: 12,
+                    spreadRadius: -2,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
               ),
               child: Stack(
                 alignment: Alignment.center,
@@ -420,20 +453,20 @@ class _CentralGlassOrbState extends State<_CentralGlassOrb> {
                   // Subtle top specular inner sheen
                   Positioned(
                     top: 2,
-                    left: 6,
-                    right: 6,
-                    height: size * 0.42,
+                    left: 5,
+                    right: 5,
+                    height: size * 0.40,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.vertical(
                           top: Radius.circular(size),
-                          bottom: const Radius.circular(10),
+                          bottom: const Radius.circular(8),
                         ),
                         gradient: LinearGradient(
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
                           colors: [
-                            Colors.white.withValues(alpha: 0.34),
+                            Colors.white.withValues(alpha: 0.32),
                             Colors.white.withValues(alpha: 0.0),
                           ],
                         ),
@@ -442,7 +475,7 @@ class _CentralGlassOrbState extends State<_CentralGlassOrb> {
                   ),
                   Icon(
                     Icons.add_rounded,
-                    size: widget.isNarrow ? 25 : 27,
+                    size: widget.isNarrow ? 21 : 23,
                     color: Colors.white,
                   ),
                 ],

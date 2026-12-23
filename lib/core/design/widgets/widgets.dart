@@ -34,3 +34,4 @@ export 'app_glass_surface.dart';
 export 'app_glass_icon_button.dart';
 export 'app_glass_check_circle.dart';
 export 'app_status_bar_scrim.dart';
+export 'app_profile_avatar_button.dart';
