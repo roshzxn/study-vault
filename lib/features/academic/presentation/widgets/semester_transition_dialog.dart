@@ -60,10 +60,16 @@ class _SemesterTransitionDialogState
     _yearNameController =
         TextEditingController(text: widget.currentYearName ?? '');
     _selectedSubjectsToCopy = Set<String>.from(widget.previousSubjectNames);
+    _periodNameController.addListener(_onPeriodNameChanged);
+  }
+
+  void _onPeriodNameChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    _periodNameController.removeListener(_onPeriodNameChanged);
     _periodNameController.dispose();
     _yearNameController.dispose();
     super.dispose();
@@ -131,17 +137,17 @@ class _SemesterTransitionDialogState
                     width: 40,
                     height: 40,
                     decoration: BoxDecoration(
-                      color: AppColors.primarySubtle,
+                      color: PersonalizationScope.of(context).accent.primary.withValues(alpha: 0.16),
                       borderRadius: AppRadius.brMd,
                       border: Border.all(
                         color: AppColors.adaptiveBorder(context),
                         width: AppBorders.subtleWidth,
                       ),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.school_outlined,
                       size: 20,
-                      color: AppColors.primaryLight,
+                      color: PersonalizationScope.of(context).accent.adaptive(context),
                     ),
                   ),
                   AppSpacing.h12,
@@ -150,7 +156,7 @@ class _SemesterTransitionDialogState
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Start ${widget.suggestedNextPeriodName}?',
+                          'Start ${_periodNameController.text.trim().isNotEmpty ? _periodNameController.text.trim() : widget.suggestedNextPeriodName}?',
                           style: AppTypography.title,
                         ),
                         Text(

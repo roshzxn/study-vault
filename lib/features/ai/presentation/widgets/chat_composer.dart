@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:study_vault/core/design/theme/app_personalization_provider.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
 import 'package:study_vault/core/design/widgets/app_glass_surface.dart';
 import 'package:study_vault/features/ai/presentation/providers/chat_provider.dart';
@@ -91,12 +92,20 @@ class ChatComposer extends ConsumerWidget {
 
                 // Main Liquid Glass Floating Capsule Composer
                 AppGlassSurface(
-                  borderRadius: BorderRadius.circular(28),
+                  borderRadius: BorderRadius.circular(26),
                   variant: AppGlassVariant.chrome,
                   useBlur: true,
-                  blurSigma: 28,
-                  shadows: AppElevation.floatingCapsule(isDark),
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                  blurSigma: 26,
+                  borderWidth: 0.7,
+                  shadows: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: isDark ? 0.28 : 0.08),
+                      blurRadius: 18,
+                      spreadRadius: -4,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
@@ -184,7 +193,7 @@ class ChatComposer extends ConsumerWidget {
                                   message: 'Send message',
                                   child: Material(
                                     color: hasInput
-                                        ? AppColors.primary
+                                        ? PersonalizationScope.of(context).accent.primary
                                         : AppColors.adaptiveSurfaceElevated(context),
                                     shape: const CircleBorder(),
                                     child: InkWell(
@@ -211,15 +220,15 @@ class ChatComposer extends ConsumerWidget {
                   ),
                 ),
 
-                const SizedBox(height: 6),
+                const SizedBox(height: 4),
                 Center(
                   child: Text(
                     chatState.isStudyMode
-                        ? 'Study Mode active • Grounded strictly in your selected materials.'
-                        : 'General Mode • Verify important facts with your course materials.',
+                        ? 'Study Mode · Grounded in your notes'
+                        : 'General Mode · Verify with your notes',
                     style: TextStyle(
-                      fontSize: 11,
-                      color: AppColors.adaptiveTextMuted(context),
+                      fontSize: 10.5,
+                      color: AppColors.adaptiveTextMuted(context).withValues(alpha: 0.8),
                     ),
                     textAlign: TextAlign.center,
                   ),

@@ -448,58 +448,36 @@ class _AIScreenState extends ConsumerState<AIScreen> {
           ),
         ),
         actions: [
-          IconButton(
-            key: const ValueKey('voice_study_mode_button'),
-            icon: const Icon(Icons.headset_mic_outlined, size: 20),
-            tooltip: 'Voice Study Mode',
-            style: IconButton.styleFrom(
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              minimumSize: const Size(34, 34),
-              padding: EdgeInsets.zero,
-            ),
-            onPressed: () {
-              VoiceStudyModal.show(
-                context,
-                initialContext: chatState.activeMaterialTitle != null
-                    ? 'Material: ${chatState.activeMaterialTitle}'
-                    : null,
-                topicOrSubject: resolvedSubjectName,
-              );
-            },
-          ),
-          IconButton(
-            key: const ValueKey('export_chat_button'),
-            icon: const Icon(Icons.bookmark_add_outlined, size: 20),
-            tooltip: 'Export as Study Note',
-            style: IconButton.styleFrom(
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              minimumSize: const Size(34, 34),
-              padding: EdgeInsets.zero,
-            ),
-            onPressed: () => _exportChatAsStudyNote(chatState),
-          ),
-          IconButton(
-            icon: const Icon(Icons.edit_square, size: 19),
+          AppGlassIconButton(
+            icon: Icons.edit_square,
+            size: 36,
+            iconSize: 17,
             tooltip: 'New Chat',
-            style: IconButton.styleFrom(
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              minimumSize: const Size(34, 34),
-              padding: EdgeInsets.zero,
-            ),
             onPressed: () {
               HapticFeedback.mediumImpact();
               ref.read(chatProvider.notifier).startNewChat();
             },
           ),
+          const SizedBox(width: 4),
           SizedBox(
-            width: 34,
-            height: 34,
+            width: 36,
+            height: 36,
             child: PopupMenuButton<String>(
-              icon: const Icon(Icons.more_vert_rounded, size: 20),
-              tooltip: 'Additional Actions',
+              icon: const Icon(Icons.more_horiz_rounded, size: 21),
+              tooltip: 'More Options',
               padding: EdgeInsets.zero,
               onSelected: (value) {
-                if (value == 'all_materials') {
+                if (value == 'voice') {
+                  VoiceStudyModal.show(
+                    context,
+                    initialContext: chatState.activeMaterialTitle != null
+                        ? 'Material: ${chatState.activeMaterialTitle}'
+                        : null,
+                    topicOrSubject: resolvedSubjectName,
+                  );
+                } else if (value == 'export') {
+                  _exportChatAsStudyNote(chatState);
+                } else if (value == 'all_materials') {
                   final notifier = ref.read(chatProvider.notifier);
                   notifier.clearMaterial();
                   notifier.setSubject(null);
@@ -514,6 +492,25 @@ class _AIScreenState extends ConsumerState<AIScreen> {
                 }
               },
               itemBuilder: (_) => const [
+                PopupMenuItem(
+                  value: 'voice',
+                  child: ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Icons.headset_mic_outlined, size: 18),
+                    title: Text('Voice Study Mode'),
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 'export',
+                  child: ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Icons.bookmark_add_outlined, size: 18),
+                    title: Text('Export as Study Note'),
+                  ),
+                ),
+                PopupMenuDivider(),
                 PopupMenuItem(
                   value: 'all_materials',
                   child: ListTile(
@@ -562,24 +559,14 @@ class _AIScreenState extends ConsumerState<AIScreen> {
               ],
             ),
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: 8),
         ],
       ),
       body: Column(
         children: [
-          // Top Context & Mode Bar
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-            decoration: BoxDecoration(
-              color: Colors.transparent,
-              border: Border(
-                bottom: BorderSide(
-                  color: AppColors.adaptiveSeparator(context).withValues(alpha: 0.45),
-                  width: 0.6,
-                ),
-              ),
-            ),
+          // Ultra-lightweight borderless mode strip
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 2, 14, 4),
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
@@ -597,7 +584,7 @@ class _AIScreenState extends ConsumerState<AIScreen> {
             ),
           ),
 
-          // Main Conversation Stream / Empty State
+          // Main Conversation Stream / Airy Minimal Empty State
           Expanded(
             child: chatState.messages.isEmpty
                 ? ChatEmptyState(onPromptSelected: _sendQuery)
@@ -627,8 +614,9 @@ class _AIScreenState extends ConsumerState<AIScreen> {
                   ),
           ),
 
-          // AI Quick Actions Bar
-          _buildQuickActionsBar(context, chatState, resolvedSubjectName),
+          // Show quick follow-up actions only during active conversations
+          if (chatState.messages.isNotEmpty)
+            _buildQuickActionsBar(context, chatState, resolvedSubjectName),
 
           if (_attachedImagePath != null)
             Container(
@@ -831,32 +819,44 @@ class _AIScreenState extends ConsumerState<AIScreen> {
     ];
 
     final accent = PersonalizationScope.of(context).accent;
+    final adaptiveAccent = accent.adaptive(context);
+    final isDark = AppColors.isDark(context);
     return modes.map((m) {
       final isSelected = currentMode == m.$1;
       return Padding(
         padding: const EdgeInsets.only(right: 6),
-        child: ChoiceChip(
-          selected: isSelected,
-          selectedColor: accent.primary,
-          checkmarkColor: Colors.white,
-          backgroundColor: AppColors.adaptiveSurfaceElevated(context),
-          side: BorderSide(
-            color: isSelected
-                ? accent.primary
-                : AppColors.adaptiveBorder(context),
-          ),
-          label: Text(
-            m.$2,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            HapticFeedback.selectionClick();
+            ref.read(chatProvider.notifier).setMode(m.$1);
+          },
+          child: AnimatedContainer(
+            duration: AppAnimations.fast,
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+            decoration: BoxDecoration(
               color: isSelected
-                  ? Colors.white
-                  : AppColors.adaptiveTextPrimary(context),
+                  ? accent.primary.withValues(alpha: isDark ? 0.22 : 0.14)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: isSelected
+                    ? adaptiveAccent.withValues(alpha: 0.55)
+                    : AppColors.adaptiveBorder(context).withValues(alpha: 0.55),
+                width: 0.75,
+              ),
+            ),
+            child: Text(
+              m.$2,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                color: isSelected
+                    ? adaptiveAccent
+                    : AppColors.adaptiveTextSecondary(context),
+              ),
             ),
           ),
-          visualDensity: VisualDensity.compact,
-          onSelected: (_) => ref.read(chatProvider.notifier).setMode(m.$1),
         ),
       );
     }).toList();
