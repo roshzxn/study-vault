@@ -32,6 +32,7 @@ import '../../features/notes/create_note_screen.dart';
 import '../../features/notes/note_viewer_screen.dart';
 import '../../features/files/file_view_screen.dart';
 import '../../features/auth/presentation/screens/splash_screen.dart';
+import '../../features/auth/presentation/screens/welcome_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/signup_screen.dart';
 import '../../features/auth/presentation/screens/forgot_password_screen.dart';
@@ -139,19 +140,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       final bool isAuthenticated = (status == AuthStatus.authenticated) || isGuest;
       final bool isSplash = state.matchedLocation == '/splash';
       final bool isDevPage = state.matchedLocation == '/design-preview';
-      final bool isAuthPage = state.matchedLocation == '/login' || 
+      final bool isAuthPage = state.matchedLocation == '/welcome' ||
+                             state.matchedLocation == '/login' || 
                              state.matchedLocation == '/signup' || 
                              state.matchedLocation == '/forgot-password';
       
       // Protect dev preview routes in production
       if (!kDebugMode && isDevPage) {
-        return isAuthenticated ? '/home' : '/login';
+        return isAuthenticated ? '/home' : '/welcome';
       }
 
       // Let splash and dev preview screens (debug only) run uninterrupted
       if (isSplash || isDevPage) return null;
 
-      if (!isAuthenticated && !isAuthPage) return '/login';
+      if (!isAuthenticated && !isAuthPage) return '/welcome';
       if (isAuthenticated && isAuthPage && !isGuest) {
         return ref.read(appPersonalizationProvider).startTab.route;
       }
@@ -172,6 +174,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
     routes: [
       GoRoute(path: '/splash', builder: (context, state) => const SplashScreen()),
+      GoRoute(path: '/welcome', builder: (context, state) => const WelcomeScreen()),
       GoRoute(path: '/design-preview', builder: (context, state) => const DesignSystemPreviewScreen()),
       GoRoute(path: '/onboarding', builder: (context, state) => const OnboardingScreen()),
       GoRoute(path: '/onboarding/setup', builder: (context, state) => const OnboardingScreen()),

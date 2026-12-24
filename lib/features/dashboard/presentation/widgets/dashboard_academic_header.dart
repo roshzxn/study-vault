@@ -7,6 +7,7 @@ import 'package:study_vault/core/design/theme/app_personalization_provider.dart'
 import 'package:study_vault/core/design/tokens/tokens.dart';
 import 'package:study_vault/core/design/widgets/app_bottom_sheet.dart';
 import 'package:study_vault/core/design/widgets/app_glass_icon_button.dart';
+import 'package:study_vault/core/tutorials/tutorial_targets.dart';
 import 'package:study_vault/features/dashboard/domain/models/home_layout_config.dart';
 import 'package:study_vault/features/dashboard/presentation/providers/dashboard_state.dart';
 import 'package:study_vault/features/dashboard/presentation/providers/home_customization_provider.dart';
@@ -378,6 +379,7 @@ class DashboardAcademicHeader extends ConsumerWidget {
             const SizedBox(width: AppSpacing.xs),
 
             AppGlassIconButton(
+              key: TutorialTargets.homeCustomizeBtn,
               icon: Icons.tune_rounded,
               size: 36,
               iconSize: 18,
@@ -399,6 +401,7 @@ class DashboardAcademicHeader extends ConsumerWidget {
             const SizedBox(width: 6),
 
             Tooltip(
+              key: TutorialTargets.homeAvatarBtn,
               message: 'Profile & Study Spaces',
               child: GestureDetector(
                 onTap: () => context.push('/profile'),

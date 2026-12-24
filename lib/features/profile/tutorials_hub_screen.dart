@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_vault/core/design/design_system.dart';
+import 'package:study_vault/core/tutorials/interactive_tour_controller.dart';
 import 'package:study_vault/core/tutorials/tutorial_models.dart';
-import 'package:study_vault/core/tutorials/tutorial_overlay_sheet.dart';
 import 'package:study_vault/core/tutorials/tutorial_provider.dart';
 
 /// Help & Tutorials hub accessible from Settings.
@@ -177,7 +177,9 @@ class TutorialsHubScreen extends ConsumerWidget {
                   borderRadius: BorderRadius.circular(AppRadius.glassCard),
                   squircle: true,
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  onTap: () => TutorialOverlaySheet.show(context, tour.id),
+                  onTap: () => ref
+                      .read(interactiveTourProvider.notifier)
+                      .startTour(tour.id, navigate: (r) => context.go(r)),
                   child: Row(
                     children: [
                       Container(

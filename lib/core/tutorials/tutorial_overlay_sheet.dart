@@ -1,9 +1,11 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:study_vault/core/design/theme/app_personalization_provider.dart';
 import 'package:study_vault/core/design/theme/glass_quality_provider.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
+import 'interactive_tour_controller.dart';
 import 'tutorial_models.dart';
 import 'tutorial_provider.dart';
 
@@ -344,7 +346,9 @@ class TutorialInlineBanner extends ConsumerWidget {
               Expanded(
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  onTap: () => TutorialOverlaySheet.show(context, tourId),
+                  onTap: () => ref
+                      .read(interactiveTourProvider.notifier)
+                      .startTour(tourId, navigate: (r) => context.go(r)),
                   child: Text(
                     promptLabel ?? 'Quick tip: ${tourId.title}',
                     maxLines: 1,
@@ -367,8 +371,10 @@ class TutorialInlineBanner extends ConsumerWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 foregroundColor: adaptiveAccent,
               ),
-              onPressed: () => TutorialOverlaySheet.show(context, tourId),
-              child: const Text('Guide', style: TextStyle(fontSize: 12)),
+              onPressed: () => ref
+                  .read(interactiveTourProvider.notifier)
+                  .startTour(tourId, navigate: (r) => context.go(r)),
+              child: const Text('Start', style: TextStyle(fontSize: 12)),
             ),
             TextButton(
               style: TextButton.styleFrom(

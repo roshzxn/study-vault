@@ -60,11 +60,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
           context.go(startRoute);
         }
       } else {
-        context.go('/login');
+        context.go('/welcome');
       }
     } catch (_) {
       if (mounted) {
-        context.go('/login');
+        context.go('/welcome');
       }
     }
   }

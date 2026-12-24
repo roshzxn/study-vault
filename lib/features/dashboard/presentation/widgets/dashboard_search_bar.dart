@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:study_vault/core/design/theme/app_personalization_provider.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
 import 'package:study_vault/core/design/widgets/app_glass_surface.dart';
+import 'package:study_vault/core/tutorials/tutorial_targets.dart';
 
 /// Visually integrated 48dp Liquid Glass search pill with optional trailing
 /// workspace/period switcher button so the Home header stays ultra-compact.
@@ -94,6 +95,7 @@ class DashboardSearchBar extends StatelessWidget {
               color: separator,
             ),
             ConstrainedBox(
+              key: TutorialTargets.homePeriodPill,
               constraints: const BoxConstraints(maxWidth: 132),
               child: Material(
                 color: isHistorical

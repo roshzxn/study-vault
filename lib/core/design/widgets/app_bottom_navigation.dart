@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/app_personalization_provider.dart';
 import '../tokens/tokens.dart';
+import '../../tutorials/tutorial_targets.dart';
 import 'app_glass_surface.dart';
 
 /// Navigation item model representing a Study Vault core destination.
@@ -262,9 +263,12 @@ class AppBottomNavigation extends StatelessWidget {
                         final isSelected = showLens && activeIdx == index;
 
                         if (item.isCentralAction) {
+                          final isPrimaryNav =
+                              identical(items, AppNavigationItem.primaryMobileItems);
                           return Expanded(
                             child: Center(
                               child: _CentralGlassOrb(
+                                key: isPrimaryNav ? TutorialTargets.navAddOrb : null,
                                 isNarrow: isNarrow,
                                 isDark: isDark,
                                 gradient: prefs.accent.gradient,
@@ -292,8 +296,21 @@ class AppBottomNavigation extends StatelessWidget {
                             ? Colors.white.withValues(alpha: 0.62)
                             : const Color(0xFF4A5368);
 
+                        final isPrimaryNav =
+                            identical(items, AppNavigationItem.primaryMobileItems);
+                        final GlobalKey? navKey = !isPrimaryNav
+                            ? null
+                            : switch (index) {
+                                0 => TutorialTargets.navHome,
+                                1 => TutorialTargets.navPlanner,
+                                3 => TutorialTargets.navCalendar,
+                                4 => TutorialTargets.navTasks,
+                                _ => null,
+                              };
+
                         return Expanded(
                           child: Semantics(
+                            key: navKey,
                             button: true,
                             selected: isSelected,
                             label: item.label,
@@ -386,6 +403,7 @@ class _CentralGlassOrb extends StatefulWidget {
   final VoidCallback? onLongPress;
 
   const _CentralGlassOrb({
+    super.key,
     required this.isNarrow,
     required this.isDark,
     required this.gradient,

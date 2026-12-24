@@ -14,6 +14,7 @@ import 'core/router/app_router.dart';
 import 'core/config/supabase_config.dart';
 import 'core/services/monitoring_service.dart';
 import 'core/services/memory_manager_service.dart';
+import 'core/tutorials/interactive_tour_overlay.dart';
 import 'features/import/presentation/providers/import_provider.dart';
 
 void main() async {
@@ -143,7 +144,10 @@ class _StudyVaultAppState extends ConsumerState<StudyVaultApp> {
             quality: glassQuality,
             child: PersonalizationScope(
               personalization: personalization,
-              child: child ?? const SizedBox.shrink(),
+              child: InteractiveTourOverlay(
+                onNavigate: (route) => router.go(route),
+                child: child ?? const SizedBox.shrink(),
+              ),
             ),
           ),
         );
