@@ -14,13 +14,28 @@ class AcademicHistoryScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(academicWorkspaceProvider);
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
+    return AppGlassBackdrop(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppTopBar(
         title: 'Academic History & Archive',
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppColors.textPrimary),
-          onPressed: () => context.pop(),
+        leading: Center(
+          child: Padding(
+            padding: const EdgeInsets.only(left: 10),
+            child: AppGlassIconButton(
+              icon: AppIcons.back,
+              size: 36,
+              iconSize: 18,
+              tooltip: 'Back',
+              onPressed: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/academic');
+                }
+              },
+            ),
+          ),
         ),
       ),
       body: state.history.isEmpty
@@ -29,16 +44,23 @@ class AcademicHistoryScreen extends ConsumerWidget {
               title: 'No academic history yet',
               description: 'Your previous semesters and classes will appear here as you progress.',
               actionText: 'Return to Workspace',
-              onAction: () => context.pop(),
+              onAction: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/academic');
+                }
+              },
             )
           : ListView.builder(
-              padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, 120),
+              padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, AppSpacing.xxl),
               itemCount: state.history.length,
               itemBuilder: (context, index) {
                 final yearWithPeriods = state.history[index];
                 return _buildYearSection(context, ref, yearWithPeriods, state);
               },
             ),
+      ),
     );
   }
 
@@ -63,7 +85,7 @@ class AcademicHistoryScreen extends ConsumerWidget {
                 width: 28,
                 height: 28,
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceSecondary,
+                  color: AppColors.adaptiveSurfaceSecondary(context),
                   borderRadius: AppRadius.brSm,
                 ),
                 child: const Icon(Icons.calendar_today_outlined, size: 14, color: AppColors.primaryLight),
@@ -111,91 +133,118 @@ class AcademicHistoryScreen extends ConsumerWidget {
                 border: Border.all(
                   color: isCurrent
                       ? AppColors.primaryLight.withValues(alpha: 0.4)
-                      : AppColors.border,
+                      : AppColors.adaptiveBorder(context),
                   width: isCurrent ? 1.5 : 1,
                 ),
               ),
               child: Material(
                 color: isCurrent
-                    ? AppColors.surface
-                    : AppColors.surfaceSecondary.withValues(alpha: 0.6),
+                    ? AppColors.adaptiveSurface(context)
+                    : AppColors.adaptiveSurfaceSecondary(context).withValues(alpha: 0.6),
                 borderRadius: AppRadius.brMd,
                 clipBehavior: Clip.antiAlias,
-                child: ListTile(
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md,
-                  vertical: 4,
-                ),
-                leading: Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: isCurrent ? AppColors.primarySubtle : AppColors.surface,
-                    borderRadius: AppRadius.brSm,
-                    border: AppBorders.allStandard,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: 10,
                   ),
-                  child: Icon(
-                    isCurrent ? Icons.star_rounded : Icons.archive_outlined,
-                    size: 20,
-                    color: isCurrent ? AppColors.primaryLight : AppColors.textMuted,
-                  ),
-                ),
-                title: Row(
-                  children: [
-                    Text(
-                      period.name,
-                      style: AppTypography.bodySmall.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: isCurrent ? AppColors.textPrimary : AppColors.textSecondary,
-                      ),
-                    ),
-                    AppSpacing.h8,
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: isCurrent
-                            ? AppColors.primarySubtle
-                            : AppColors.surface,
-                        borderRadius: AppRadius.brSm,
-                      ),
-                      child: Text(
-                        isCurrent ? 'CURRENT' : 'PREVIOUS',
-                        style: AppTypography.caption.copyWith(
-                          fontSize: 10,
-                          letterSpacing: 0.8,
-                          color: isCurrent ? AppColors.primaryLight : AppColors.textMuted,
-                          fontWeight: FontWeight.bold,
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: isCurrent ? AppColors.primarySubtle : AppColors.adaptiveSurface(context),
+                          borderRadius: AppRadius.brSm,
+                          border: Border.all(
+                            color: AppColors.adaptiveBorder(context),
+                            width: AppBorders.subtleWidth,
+                          ),
+                        ),
+                        child: Icon(
+                          isCurrent ? Icons.star_rounded : Icons.archive_outlined,
+                          size: 20,
+                          color: isCurrent ? AppColors.primaryLight : AppColors.adaptiveTextMuted(context),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-                subtitle: Text(
-                  '$count subjects • Created ${period.createdAt.month}/${period.createdAt.year}',
-                  style: AppTypography.caption.copyWith(color: AppColors.textMuted),
-                ),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (!isCurrent) ...[
-                      TextButton(
-                        onPressed: () => _confirmMakeCurrent(context, ref, period),
-                        child: const Text('Make Current'),
+                      AppSpacing.h12,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    period.name,
+                                    style: AppTypography.bodySmall.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      color: isCurrent
+                                          ? AppColors.adaptiveTextPrimary(context)
+                                          : AppColors.adaptiveTextSecondary(context),
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                AppSpacing.h8,
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: isCurrent
+                                        ? AppColors.primarySubtle
+                                        : AppColors.adaptiveSurface(context),
+                                    borderRadius: AppRadius.brSm,
+                                  ),
+                                  child: Text(
+                                    isCurrent ? 'CURRENT' : 'PREVIOUS',
+                                    style: AppTypography.caption.copyWith(
+                                      fontSize: 10,
+                                      letterSpacing: 0.8,
+                                      color: isCurrent ? AppColors.primaryLight : AppColors.adaptiveTextMuted(context),
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            AppSpacing.v4,
+                            Text(
+                              '$count subjects • Created ${period.createdAt.month}/${period.createdAt.year}',
+                              style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(context)),
+                            ),
+                          ],
+                        ),
                       ),
-                      AppSpacing.h4,
+                      AppSpacing.h8,
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (!isCurrent) ...[
+                            TextButton(
+                              style: TextButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              onPressed: () => _confirmMakeCurrent(context, ref, period),
+                              child: const Text('Make Current', style: TextStyle(fontSize: 12)),
+                            ),
+                            AppSpacing.h4,
+                          ],
+                          AppSecondaryButton(
+                            text: isViewing ? 'Viewing' : 'Open',
+                            size: AppButtonSize.sm,
+                            onPressed: () {
+                              ref.read(academicWorkspaceProvider.notifier).selectPeriod(period.id);
+                              context.pop();
+                            },
+                          ),
+                        ],
+                      ),
                     ],
-                    AppSecondaryButton(
-                      text: isViewing ? 'Viewing' : 'Open',
-                      size: AppButtonSize.sm,
-                      onPressed: () {
-                        ref.read(academicWorkspaceProvider.notifier).selectPeriod(period.id);
-                        context.pop();
-                      },
-                    ),
-                  ],
+                  ),
                 ),
               ),
-            ),
           );
           }),
         ],

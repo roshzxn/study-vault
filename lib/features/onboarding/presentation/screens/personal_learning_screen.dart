@@ -9,11 +9,13 @@ import 'package:study_vault/features/onboarding/presentation/widgets/onboarding_
 class PersonalLearningScreen extends ConsumerStatefulWidget {
   final VoidCallback onContinue;
   final VoidCallback onBack;
+  final OnboardingPurpose purpose;
 
   const PersonalLearningScreen({
     super.key,
     required this.onContinue,
     required this.onBack,
+    this.purpose = OnboardingPurpose.personalLearning,
   });
 
   @override
@@ -48,7 +50,10 @@ class _PersonalLearningScreenState extends ConsumerState<PersonalLearningScreen>
     final text = directText ?? _addTopicController.text.trim();
     if (text.isEmpty) return;
 
-    final success = ref.read(onboardingProvider.notifier).addTopic(text);
+    final success = ref.read(onboardingProvider.notifier).addTopic(
+          text,
+          purpose: widget.purpose,
+        );
     if (success) {
       _addTopicController.clear();
       setState(() => _isAdding = false);
@@ -59,7 +64,9 @@ class _PersonalLearningScreenState extends ConsumerState<PersonalLearningScreen>
   Widget build(BuildContext context) {
     final onboarding = ref.watch(onboardingProvider);
     final notifier = ref.read(onboardingProvider.notifier);
-    final topics = onboarding.personalLearningData?.topics ?? [];
+    final topics = widget.purpose == OnboardingPurpose.other
+        ? (onboarding.otherData?.topics ?? [])
+        : (onboarding.personalLearningData?.topics ?? []);
 
     return OnboardingScaffold(
       currentStep: OnboardingStep.subjects,
@@ -73,7 +80,9 @@ class _PersonalLearningScreenState extends ConsumerState<PersonalLearningScreen>
 
           // Header
           Text(
-            'What are you learning?',
+            widget.purpose == OnboardingPurpose.other
+                ? 'What are you studying?'
+                : 'What are you learning?',
             textAlign: TextAlign.center,
             style: AppTypography.display.copyWith(
               fontSize: 26,
@@ -82,10 +91,12 @@ class _PersonalLearningScreenState extends ConsumerState<PersonalLearningScreen>
           ),
           AppSpacing.v8,
           Text(
-            'Add courses, programming languages, skills, or independent projects.',
+            widget.purpose == OnboardingPurpose.other
+                ? 'Add exam prep tracks, certifications, subjects, or flexible study goals.'
+                : 'Add courses, programming languages, skills, or independent projects.',
             textAlign: TextAlign.center,
             style: AppTypography.bodySmall.copyWith(
-              color: AppColors.textSecondary,
+              color: AppColors.adaptiveTextSecondary(context),
             ),
           ),
 
@@ -95,7 +106,7 @@ class _PersonalLearningScreenState extends ConsumerState<PersonalLearningScreen>
           Text(
             'Popular learning areas',
             style: AppTypography.caption.copyWith(
-              color: AppColors.textMuted,
+              color: AppColors.adaptiveTextMuted(context),
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -130,7 +141,7 @@ class _PersonalLearningScreenState extends ConsumerState<PersonalLearningScreen>
               const Spacer(),
               Text(
                 '${topics.length} ${topics.length == 1 ? 'topic' : 'topics'}',
-                style: AppTypography.caption.copyWith(color: AppColors.textMuted),
+                style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(context)),
               ),
             ],
           ),
@@ -157,7 +168,11 @@ class _PersonalLearningScreenState extends ConsumerState<PersonalLearningScreen>
               buildDefaultDragHandles: false,
               itemCount: topics.length,
               onReorderItem: (oldIndex, newIndex) {
-                notifier.reorderTopics(oldIndex, newIndex);
+                notifier.reorderTopics(
+                  oldIndex,
+                  newIndex,
+                  purpose: widget.purpose,
+                );
               },
               itemBuilder: (context, index) {
                 final topic = topics[index];
@@ -166,10 +181,10 @@ class _PersonalLearningScreenState extends ConsumerState<PersonalLearningScreen>
                   margin: const EdgeInsets.only(bottom: AppSpacing.xs),
                   decoration: BoxDecoration(
                     borderRadius: AppRadius.brMd,
-                    border: AppBorders.allStandard,
+                    border: Border.all(color: AppColors.adaptiveBorder(context), width: AppBorders.subtleWidth),
                   ),
                   child: Material(
-                    color: AppColors.surface,
+                    color: AppColors.adaptiveSurface(context),
                     borderRadius: AppRadius.brMd,
                     clipBehavior: Clip.antiAlias,
                     child: ListTile(
@@ -192,16 +207,19 @@ class _PersonalLearningScreenState extends ConsumerState<PersonalLearningScreen>
                             size: AppIcons.sm,
                             color: AppColors.destructive,
                             tooltip: 'Remove',
-                            onPressed: () => notifier.removeTopic(index),
+                            onPressed: () => notifier.removeTopic(
+                              index,
+                              purpose: widget.purpose,
+                            ),
                           ),
                           ReorderableDragStartListener(
                             index: index,
-                            child: const Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 4),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 4),
                               child: Icon(
                                 Icons.drag_indicator_rounded,
                                 size: 20,
-                                color: AppColors.textMuted,
+                                color: AppColors.adaptiveTextMuted(context),
                               ),
                             ),
                           ),
@@ -220,9 +238,9 @@ class _PersonalLearningScreenState extends ConsumerState<PersonalLearningScreen>
             Container(
               padding: AppSpacing.p16,
               decoration: BoxDecoration(
-                color: AppColors.surfaceSecondary,
+                color: AppColors.adaptiveSurfaceSecondary(context),
                 borderRadius: AppRadius.brMd,
-                border: AppBorders.allStandard,
+                border: Border.all(color: AppColors.adaptiveBorder(context), width: AppBorders.subtleWidth),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,

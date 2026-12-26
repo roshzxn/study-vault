@@ -195,7 +195,7 @@ void main() {
       expect(statsRows.first['value_int'], greaterThanOrEqualTo(1));
     });
 
-    testWidgets('AIScreen renders export note button in AppBar', (tester) async {
+    testWidgets('AIScreen exposes Export as Study Note inside More Options menu', (tester) async {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -211,6 +211,9 @@ void main() {
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
+
+      await tester.tap(find.byKey(const ValueKey('ai_more_options_button')));
+      await tester.pumpAndSettle();
 
       final exportBtn = find.byKey(const ValueKey('export_chat_button'));
       expect(exportBtn, findsOneWidget);

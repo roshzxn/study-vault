@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:study_vault/core/database/local_db_service.dart';
 import 'package:study_vault/features/academic/data/repositories/academic_workspace_repository.dart';
 import 'package:study_vault/features/academic/domain/models/models.dart';
 import 'package:study_vault/features/academic/presentation/providers/academic_workspace_state.dart';
@@ -40,17 +41,31 @@ class AcademicWorkspaceNotifier extends StateNotifier<AcademicWorkspaceState> {
     return authRepo.getCurrentUser()?.id ?? 'guest';
   }
 
+  Future<void>? _activeInit;
+
   /// Bootstraps workspaces, academic history, current period, and active subjects.
-  Future<void> init() async {
+  Future<void> init() {
+    if (!mounted) return Future.value();
+    final running = _activeInit;
+    if (running != null) return running;
+    final future = _initImpl().whenComplete(() => _activeInit = null);
+    _activeInit = future;
+    return future;
+  }
+
+  Future<void> _initImpl() async {
+    if (!mounted) return;
     state = state.copyWith(isLoading: true, clearError: true);
     final userId = _currentUserId;
 
     try {
       await _repository.ensureInitialized(userId: userId);
+      if (!mounted) return;
       final workspaces = await _repository.getWorkspaces(userId);
+      if (!mounted) return;
 
       if (workspaces.isEmpty) {
-        state = state.copyWith(isLoading: false);
+        if (mounted) state = state.copyWith(isLoading: false);
         return;
       }
 
@@ -63,6 +78,7 @@ class AcademicWorkspaceNotifier extends StateNotifier<AcademicWorkspaceState> {
         activeWs = workspaces.first;
         for (final ws in workspaces) {
           final years = await _repository.getAcademicYears(ws.id);
+          if (!mounted) return;
           if (years.isNotEmpty) {
             activeWs = ws;
             break;
@@ -84,9 +100,13 @@ class AcademicWorkspaceNotifier extends StateNotifier<AcademicWorkspaceState> {
     List<AcademicWorkspace> allWorkspaces,
   ) async {
     final structure = await _repository.getAcademicStructure(activeWs.id);
+    if (!mounted) return;
     final years = await _repository.getAcademicYears(activeWs.id);
+    if (!mounted) return;
     final currentPeriod = await _repository.getCurrentPeriod(activeWs.id);
+    if (!mounted) return;
     final history = await _repository.getAcademicHistory(activeWs.id);
+    if (!mounted) return;
 
     AcademicPeriodEntity? selectedPeriod = state.selectedPeriod;
     if (selectedPeriod == null ||
@@ -176,16 +196,24 @@ class AcademicWorkspaceNotifier extends StateNotifier<AcademicWorkspaceState> {
     state = state.copyWith(isLoading: true, clearError: true);
 
     try {
-      // 1. Resolve Academic Year
+      // 1. Resolve Academic Year (always reuse matching active year)
       String yearId;
       if (academicYearName != null && academicYearName.trim().isNotEmpty) {
-        final yr = await _repository.createAcademicYear(
-          workspaceId: activeWs.id,
-          userId: userId,
-          yearName: academicYearName.trim(),
-          isCurrent: true,
-        );
-        yearId = yr.id;
+        final targetYearName = academicYearName.trim();
+        final existingYear = state.academicYears
+            .where((y) => y.yearName.trim().toLowerCase() == targetYearName.toLowerCase())
+            .firstOrNull;
+        if (existingYear != null) {
+          yearId = existingYear.id;
+        } else {
+          final yr = await _repository.createAcademicYear(
+            workspaceId: activeWs.id,
+            userId: userId,
+            yearName: targetYearName,
+            isCurrent: true,
+          );
+          yearId = yr.id;
+        }
       } else if (state.currentPeriod != null) {
         yearId = state.currentPeriod!.academicYearId;
       } else if (state.academicYears.isNotEmpty) {
@@ -251,6 +279,11 @@ class AcademicWorkspaceNotifier extends StateNotifier<AcademicWorkspaceState> {
     required String name,
     String? code,
     String? description,
+    String? teacherName,
+    String? room,
+    String? colorHex,
+    int? targetAttendancePercent,
+    int? credits,
   }) async {
     final targetPeriod = state.selectedPeriod ?? state.currentPeriod;
     if (targetPeriod == null) {
@@ -259,13 +292,27 @@ class AcademicWorkspaceNotifier extends StateNotifier<AcademicWorkspaceState> {
     }
 
     try {
-      await _repository.addSubject(
+      final created = await _repository.addSubject(
         periodId: targetPeriod.id,
         userId: _currentUserId,
         name: name,
         code: code,
         description: description,
       );
+      if (teacherName != null ||
+          room != null ||
+          colorHex != null ||
+          targetAttendancePercent != null ||
+          credits != null) {
+        await LocalDbService.instance.updateSubjectMetadata(
+          subjectId: created.id,
+          teacherName: teacherName,
+          room: room,
+          colorHex: colorHex,
+          targetAttendancePercent: targetAttendancePercent,
+          credits: credits,
+        );
+      }
 
       // Refresh subjects for this period
       final updatedSubjects = await _repository.getSubjectsForPeriod(targetPeriod.id);
@@ -295,6 +342,11 @@ class AcademicWorkspaceNotifier extends StateNotifier<AcademicWorkspaceState> {
     required String newName,
     String? code,
     String? description,
+    String? teacherName,
+    String? room,
+    String? colorHex,
+    int? targetAttendancePercent,
+    int? credits,
   }) async {
     try {
       await _repository.renameSubject(
@@ -303,6 +355,20 @@ class AcademicWorkspaceNotifier extends StateNotifier<AcademicWorkspaceState> {
         code: code,
         description: description,
       );
+      if (teacherName != null ||
+          room != null ||
+          colorHex != null ||
+          targetAttendancePercent != null ||
+          credits != null) {
+        await LocalDbService.instance.updateSubjectMetadata(
+          subjectId: subjectId,
+          teacherName: teacherName,
+          room: room,
+          colorHex: colorHex,
+          targetAttendancePercent: targetAttendancePercent,
+          credits: credits,
+        );
+      }
 
       if (state.selectedPeriod != null) {
         final updatedSubjects = await _repository.getSubjectsForPeriod(state.selectedPeriod!.id);
@@ -458,6 +524,9 @@ class AcademicWorkspaceNotifier extends StateNotifier<AcademicWorkspaceState> {
     String? degree,
     String? branch,
     String? stream,
+    String? educationLevel,
+    int? dailyStudyGoalMinutes,
+    String? studyPreferencesJson,
   }) async {
     final activeWs = state.activeWorkspace;
     final structureId = state.academicProfile?['id'] as String?;
@@ -472,6 +541,16 @@ class AcademicWorkspaceNotifier extends StateNotifier<AcademicWorkspaceState> {
         branch: branch,
         stream: stream,
       );
+      if (educationLevel != null ||
+          dailyStudyGoalMinutes != null ||
+          studyPreferencesJson != null) {
+        await LocalDbService.instance.updateAcademicPreferences(
+          structureId: structureId,
+          educationLevel: educationLevel,
+          dailyStudyGoalMinutes: dailyStudyGoalMinutes,
+          studyPreferencesJson: studyPreferencesJson,
+        );
+      }
       await _loadWorkspaceData(activeWs, state.workspaces);
       return true;
     } catch (e) {

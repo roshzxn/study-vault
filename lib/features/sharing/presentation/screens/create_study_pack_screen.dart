@@ -101,24 +101,37 @@ class _CreateStudyPackScreenState extends ConsumerState<CreateStudyPackScreen> {
         ? allMaterials
         : allMaterials.where((m) => m.title.toLowerCase().contains(_searchQuery.toLowerCase())).toList();
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.surface,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
-          onPressed: () => context.pop(),
-        ),
-        title: Text('Create Study Pack', style: AppTypography.subtitle.copyWith(fontWeight: FontWeight.bold)),
+    return AppGlassBackdrop(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppTopBar(
+          title: 'Create Study Pack',
+          leading: Center(
+            child: Padding(
+              padding: const EdgeInsets.only(left: 10),
+              child: AppGlassIconButton(
+                icon: AppIcons.back,
+                size: 36,
+                iconSize: 18,
+                tooltip: 'Back',
+                onPressed: () {
+                  if (context.canPop()) {
+                    context.pop();
+                  } else {
+                    context.go('/shared');
+                  }
+                },
+              ),
+            ),
+          ),
       ),
       bottomNavigationBar: SafeArea(
         top: false,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
-          decoration: const BoxDecoration(
-            color: AppColors.surface,
-            border: Border(top: BorderSide(color: AppColors.cardBorder, width: 1)),
+          decoration: BoxDecoration(
+            color: AppColors.adaptiveSurface(context),
+            border: Border(top: BorderSide(color: AppColors.adaptiveBorder(context), width: 1)),
           ),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 600),
@@ -155,7 +168,13 @@ class _CreateStudyPackScreenState extends ConsumerState<CreateStudyPackScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('Pack Name', style: AppTypography.caption.copyWith(fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
+                  Text(
+                    'Pack Name',
+                    style: AppTypography.caption.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.adaptiveTextSecondary(context),
+                    ),
+                  ),
                   const SizedBox(height: AppSpacing.xs),
                   AppTextField(
                     controller: _nameController,
@@ -163,7 +182,13 @@ class _CreateStudyPackScreenState extends ConsumerState<CreateStudyPackScreen> {
                     autofocus: true,
                   ),
                   const SizedBox(height: AppSpacing.md),
-                  Text('Description (optional)', style: AppTypography.caption.copyWith(fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
+                  Text(
+                    'Description (optional)',
+                    style: AppTypography.caption.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.adaptiveTextSecondary(context),
+                    ),
+                  ),
                   const SizedBox(height: AppSpacing.xs),
                   AppTextField(
                     controller: _descController,
@@ -178,7 +203,11 @@ class _CreateStudyPackScreenState extends ConsumerState<CreateStudyPackScreen> {
                     children: [
                       Text(
                         'Materials (${_selectedMaterialIds.length}/${allMaterials.length})',
-                        style: AppTypography.subtitle.copyWith(fontSize: 14, fontWeight: FontWeight.bold),
+                        style: AppTypography.subtitle.copyWith(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.adaptiveTextPrimary(context),
+                        ),
                       ),
                       if (allMaterials.isNotEmpty)
                         Row(
@@ -200,7 +229,7 @@ class _CreateStudyPackScreenState extends ConsumerState<CreateStudyPackScreen> {
                                     _selectedMaterialIds.clear();
                                   });
                                 },
-                                child: const Text('Clear', style: TextStyle(color: AppColors.textMuted)),
+                                child: Text('Clear', style: TextStyle(color: AppColors.adaptiveTextMuted(context))),
                               ),
                             ],
                           ],
@@ -216,10 +245,10 @@ class _CreateStudyPackScreenState extends ConsumerState<CreateStudyPackScreen> {
                       onChanged: (val) => setState(() => _searchQuery = val.trim()),
                       decoration: InputDecoration(
                         hintText: 'Filter materials...',
-                        prefixIcon: const Icon(Icons.search_rounded, size: 18, color: AppColors.textMuted),
+                        prefixIcon: Icon(Icons.search_rounded, size: 18, color: AppColors.adaptiveTextMuted(context)),
                         suffixIcon: _searchQuery.isNotEmpty
                             ? IconButton(
-                                icon: const Icon(Icons.clear_rounded, size: 18, color: AppColors.textMuted),
+                                icon: Icon(Icons.clear_rounded, size: 18, color: AppColors.adaptiveTextMuted(context)),
                                 onPressed: () {
                                   _searchController.clear();
                                   setState(() => _searchQuery = '');
@@ -228,14 +257,14 @@ class _CreateStudyPackScreenState extends ConsumerState<CreateStudyPackScreen> {
                             : null,
                         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         filled: true,
-                        fillColor: AppColors.surface,
+                        fillColor: AppColors.adaptiveSurface(context),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
-                          borderSide: const BorderSide(color: AppColors.cardBorder),
+                          borderSide: BorderSide(color: AppColors.adaptiveBorder(context)),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
-                          borderSide: const BorderSide(color: AppColors.cardBorder),
+                          borderSide: BorderSide(color: AppColors.adaptiveBorder(context)),
                         ),
                       ),
                     ),
@@ -246,28 +275,33 @@ class _CreateStudyPackScreenState extends ConsumerState<CreateStudyPackScreen> {
                     Container(
                       padding: const EdgeInsets.all(AppSpacing.lg),
                       decoration: BoxDecoration(
-                        color: AppColors.surfaceSecondary,
+                        color: AppColors.adaptiveSurfaceSecondary(context),
                         borderRadius: AppRadius.card,
                       ),
-                      child: const Center(
-                        child: Text('No materials in Vault to include.', style: TextStyle(color: AppColors.textMuted)),
+                      child: Center(
+                        child: Text(
+                          'No materials in Vault to include.',
+                          style: TextStyle(color: AppColors.adaptiveTextMuted(context)),
+                        ),
                       ),
                     )
                   else if (filteredMaterials.isEmpty)
                     Container(
                       padding: const EdgeInsets.all(AppSpacing.md),
                       decoration: BoxDecoration(
-                        color: AppColors.surfaceSecondary,
+                        color: AppColors.adaptiveSurfaceSecondary(context),
                         borderRadius: AppRadius.card,
                       ),
-                      child: const Center(
-                        child: Text('No materials match your filter.', style: TextStyle(color: AppColors.textMuted)),
+                      child: Center(
+                        child: Text(
+                          'No materials match your filter.',
+                          style: TextStyle(color: AppColors.adaptiveTextMuted(context)),
+                        ),
                       ),
                     )
                   else
-                    Card(
-                      color: AppColors.surface,
-                      shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
+                    AppCard.standard(
+                      padding: EdgeInsets.zero,
                       child: ListView.separated(
                         shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),
@@ -288,10 +322,16 @@ class _CreateStudyPackScreenState extends ConsumerState<CreateStudyPackScreen> {
                                 }
                               });
                             },
-                            title: Text(mat.title, style: AppTypography.body.copyWith(fontWeight: FontWeight.w600)),
+                            title: Text(
+                              mat.title,
+                              style: AppTypography.body.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.adaptiveTextPrimary(ctx),
+                              ),
+                            ),
                             subtitle: Text(
                               '${mat.type.label} • ${mat.locationSubtitle}',
-                              style: AppTypography.caption.copyWith(color: AppColors.textMuted),
+                              style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(ctx)),
                             ),
                             dense: true,
                             controlAffinity: ListTileControlAffinity.leading,
@@ -306,6 +346,7 @@ class _CreateStudyPackScreenState extends ConsumerState<CreateStudyPackScreen> {
             ),
           ),
         ),
+      ),
       ),
     );
   }

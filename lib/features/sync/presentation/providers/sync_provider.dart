@@ -50,6 +50,11 @@ class SyncNotifier extends StateNotifier<SyncState> {
 
   SyncNotifier(this._engine, this._outboxRepo, this._ref) : super(_engine.state) {
     _engine.addListener(_onEngineStateChanged);
+    _engine.onNetworkReconnected = () {
+      if (mounted && _engine.state.isOnline) {
+        syncNow();
+      }
+    };
   }
 
   void _onEngineStateChanged(SyncState newState) {

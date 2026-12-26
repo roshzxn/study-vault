@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
+import 'package:study_vault/core/design/widgets/app_bottom_sheet.dart';
 import 'package:study_vault/features/academic/domain/models/models.dart';
 import '../../domain/models/models.dart';
 
@@ -25,14 +26,11 @@ class FilterBottomSheet extends StatefulWidget {
     required List<VaultLabel> availableLabels,
     required ValueChanged<MaterialFilter> onApply,
   }) {
-    return showModalBottomSheet(
+    return AppBottomSheet.show(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: AppRadius.bottomSheet,
-      ),
-      builder: (ctx) => FilterBottomSheet(
+      isScrollable: true,
+      padding: EdgeInsets.zero,
+      child: FilterBottomSheet(
         currentFilter: currentFilter,
         availableSubjects: availableSubjects,
         availableLabels: availableLabels,
@@ -102,7 +100,7 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.border,
+                  color: AppColors.adaptiveBorder(context),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -117,7 +115,7 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
                   'Filter Materials',
                   style: AppTypography.title.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                    color: AppColors.adaptiveTextPrimary(context),
                   ),
                 ),
                 TextButton(
@@ -139,7 +137,7 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
               'Material Type',
               style: AppTypography.caption.copyWith(
                 fontWeight: FontWeight.w700,
-                color: AppColors.textSecondary,
+                color: AppColors.adaptiveTextSecondary(context),
               ),
             ),
             const SizedBox(height: AppSpacing.xs),
@@ -152,23 +150,23 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
                   selected: _selectedType == null,
                   onSelected: (_) => setState(() => _selectedType = null),
                   selectedColor: AppColors.primary.withValues(alpha: 0.2),
-                  backgroundColor: AppColors.surfaceSecondary,
+                  backgroundColor: AppColors.adaptiveSurfaceSecondary(context),
                   labelStyle: AppTypography.caption.copyWith(
-                    color: _selectedType == null ? AppColors.primaryLight : AppColors.textSecondary,
+                    color: _selectedType == null ? AppColors.primaryLight : AppColors.adaptiveTextSecondary(context),
                     fontWeight: _selectedType == null ? FontWeight.bold : FontWeight.normal,
                   ),
                 ),
                 ...VaultMaterialType.values.map((t) {
                   final isSel = _selectedType == t;
                   return ChoiceChip(
-                    avatar: Icon(t.icon, size: 14, color: isSel ? t.color : AppColors.textMuted),
+                    avatar: Icon(t.icon, size: 14, color: isSel ? t.color : AppColors.adaptiveTextMuted(context)),
                     label: Text(t.label),
                     selected: isSel,
                     onSelected: (val) => setState(() => _selectedType = val ? t : null),
                     selectedColor: t.color.withValues(alpha: 0.15),
-                    backgroundColor: AppColors.surfaceSecondary,
+                    backgroundColor: AppColors.adaptiveSurfaceSecondary(context),
                     labelStyle: AppTypography.caption.copyWith(
-                      color: isSel ? t.color : AppColors.textSecondary,
+                      color: isSel ? t.color : AppColors.adaptiveTextSecondary(context),
                       fontWeight: isSel ? FontWeight.bold : FontWeight.normal,
                     ),
                   );
@@ -183,7 +181,7 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
                 'Subject',
                 style: AppTypography.caption.copyWith(
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textSecondary,
+                  color: AppColors.adaptiveTextSecondary(context),
                 ),
               ),
               const SizedBox(height: AppSpacing.xs),
@@ -196,11 +194,11 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
                       selected: _selectedSubjectId == null,
                       onSelected: (_) => setState(() => _selectedSubjectId = null),
                       selectedColor: AppColors.primary.withValues(alpha: 0.2),
-                      backgroundColor: AppColors.surfaceSecondary,
+                      backgroundColor: AppColors.adaptiveSurfaceSecondary(context),
                       labelStyle: AppTypography.caption.copyWith(
                         color: _selectedSubjectId == null
                             ? AppColors.primaryLight
-                            : AppColors.textSecondary,
+                            : AppColors.adaptiveTextSecondary(context),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -213,9 +211,9 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
                           selected: isSel,
                           onSelected: (val) => setState(() => _selectedSubjectId = val ? s.id : null),
                           selectedColor: AppColors.primary.withValues(alpha: 0.2),
-                          backgroundColor: AppColors.surfaceSecondary,
+                          backgroundColor: AppColors.adaptiveSurfaceSecondary(context),
                           labelStyle: AppTypography.caption.copyWith(
-                            color: isSel ? AppColors.primaryLight : AppColors.textSecondary,
+                            color: isSel ? AppColors.primaryLight : AppColors.adaptiveTextSecondary(context),
                           ),
                         ),
                       );
@@ -232,7 +230,7 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
                 'Labels',
                 style: AppTypography.caption.copyWith(
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textSecondary,
+                  color: AppColors.adaptiveTextSecondary(context),
                 ),
               ),
               const SizedBox(height: AppSpacing.xs),
@@ -254,9 +252,9 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
                       });
                     },
                     selectedColor: l.color.withValues(alpha: 0.15),
-                    backgroundColor: AppColors.surfaceSecondary,
+                    backgroundColor: AppColors.adaptiveSurfaceSecondary(context),
                     labelStyle: AppTypography.caption.copyWith(
-                      color: isSel ? l.color : AppColors.textSecondary,
+                      color: isSel ? l.color : AppColors.adaptiveTextSecondary(context),
                       fontWeight: isSel ? FontWeight.bold : FontWeight.normal,
                     ),
                   );
@@ -270,11 +268,11 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
               contentPadding: EdgeInsets.zero,
               title: Text(
                 'Favorites Only',
-                style: AppTypography.body.copyWith(color: AppColors.textPrimary),
+                style: AppTypography.body.copyWith(color: AppColors.adaptiveTextPrimary(context)),
               ),
               subtitle: Text(
                 'Only show starred materials',
-                style: AppTypography.caption.copyWith(color: AppColors.textMuted),
+                style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(context)),
               ),
               value: _isFavoriteOnly,
               activeThumbColor: AppColors.primaryLight,

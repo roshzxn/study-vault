@@ -3,23 +3,27 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:study_vault/core/design/tokens/tokens.dart';
+import 'package:study_vault/core/design/design_system.dart';
 import 'package:study_vault/core/services/speech_service.dart';
 import 'package:study_vault/core/services/text_to_speech_service.dart';
 import 'package:study_vault/features/ai/data/repositories/ai_conversation_repository.dart';
 import 'package:study_vault/features/ai/data/services/chat_export_service.dart';
 import 'package:study_vault/features/ai/presentation/providers/chat_provider.dart';
+import 'package:study_vault/features/ai/presentation/widgets/chat_composer.dart';
+import 'package:study_vault/features/ai/presentation/widgets/chat_empty_state.dart';
+import 'package:study_vault/features/ai/presentation/widgets/chat_history_drawer.dart';
 import 'package:study_vault/features/ai/presentation/widgets/material_attachment_dialog.dart';
 import 'package:study_vault/features/ai/presentation/widgets/streaming_message.dart';
+import 'package:study_vault/features/ai/presentation/widgets/voice_study_modal.dart';
+import 'package:study_vault/features/import/presentation/widgets/import_source_dialog.dart';
 
-/// Modern ChatGPT-style AI Study Assistant screen.
-/// Includes model selector pill, conversation history drawer,
-/// material grounding integration, and floating signature input bar.
+/// Clean ChatGPT-inspired AI Study Assistant screen.
 class AIScreen extends ConsumerStatefulWidget {
   final String? initialSubject;
   final String? initialMaterialId;
   final String? initialMaterialTitle;
   final String? initialMode;
+  final String? initialQuery;
 
   const AIScreen({
     super.key,
@@ -27,6 +31,7 @@ class AIScreen extends ConsumerStatefulWidget {
     this.initialMaterialId,
     this.initialMaterialTitle,
     this.initialMode,
+    this.initialQuery,
   });
 
   @override
@@ -44,7 +49,9 @@ class _AIScreenState extends ConsumerState<AIScreen> {
   @override
   void initState() {
     super.initState();
-    _speech.init();
+    _controller.addListener(() {
+      if (mounted) setState(() {});
+    });
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (widget.initialSubject != null || widget.initialMaterialId != null) {
@@ -57,6 +64,9 @@ class _AIScreenState extends ConsumerState<AIScreen> {
       if (widget.initialMode != null) {
         ref.read(chatProvider.notifier).setMode(widget.initialMode!);
       }
+      if (widget.initialQuery != null && widget.initialQuery!.trim().isNotEmpty) {
+        _sendQuery(widget.initialQuery!.trim());
+      }
     });
   }
 
@@ -64,7 +74,9 @@ class _AIScreenState extends ConsumerState<AIScreen> {
     final clean = text.trim();
     if (clean.isEmpty) return;
     HapticFeedback.lightImpact();
-    ref.read(chatProvider.notifier).sendMessage(clean, imagePath: _attachedImagePath);
+    ref
+        .read(chatProvider.notifier)
+        .sendMessage(clean, imagePath: _attachedImagePath);
     _controller.clear();
     setState(() => _attachedImagePath = null);
     _scrollToBottom();
@@ -73,22 +85,25 @@ class _AIScreenState extends ConsumerState<AIScreen> {
   void _toggleListening() async {
     if (_isListening) {
       _speech.stopListening();
-      setState(() => _isListening = false);
+      if (mounted) setState(() => _isListening = false);
     } else {
       final available = await _speech.init();
+      if (!mounted) return;
       if (available) {
         setState(() => _isListening = true);
         _speech.startListening((recognized) {
-          setState(() {
-            _controller.text = recognized;
-          });
+          if (mounted) {
+            setState(() {
+              _controller.text = recognized;
+            });
+          }
         });
-      } else {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Speech recognition not available on this device')),
-          );
-        }
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Speech recognition not available on this device'),
+          ),
+        );
       }
     }
   }
@@ -97,18 +112,14 @@ class _AIScreenState extends ConsumerState<AIScreen> {
     try {
       final picker = ImagePicker();
       final image = await picker.pickImage(source: source);
-      if (image != null) {
-        setState(() {
-          _attachedImagePath = image.path;
-        });
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Image attached for multimodal AI reasoning'),
-              duration: Duration(seconds: 2),
-            ),
-          );
-        }
+      if (image != null && mounted) {
+        setState(() => _attachedImagePath = image.path);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Image attached for material reasoning'),
+            duration: Duration(seconds: 2),
+          ),
+        );
       }
     } catch (e) {
       if (mounted) {
@@ -120,207 +131,133 @@ class _AIScreenState extends ConsumerState<AIScreen> {
   }
 
   void _showAttachmentOptions() {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
-    showModalBottomSheet(
+    AppBottomSheet.show<void>(
       context: context,
-      backgroundColor: isDark ? const Color(0xFF1E1E24) : Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                margin: const EdgeInsets.only(bottom: 12),
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: isDark ? Colors.white24 : Colors.black12,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              ListTile(
-                leading: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.primary.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(Icons.auto_stories_rounded, color: theme.colorScheme.primary),
-                ),
-                title: const Text('Attach Material from Vault', style: TextStyle(fontWeight: FontWeight.w600)),
-                subtitle: const Text('Select a PDF, document, or lecture note to ground AI answers'),
-                onTap: () {
-                  Navigator.of(ctx).pop();
-                  MaterialAttachmentDialog.show(context);
-                },
-              ),
-              ListTile(
-                leading: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: Colors.teal.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(Icons.camera_alt_rounded, color: Colors.teal),
-                ),
-                title: const Text('Take Photo / Scan Note', style: TextStyle(fontWeight: FontWeight.w600)),
-                subtitle: const Text('Capture whiteboard or book page with camera'),
-                onTap: () {
-                  Navigator.of(ctx).pop();
-                  _pickImageAttachment(ImageSource.camera);
-                },
-              ),
-              ListTile(
-                leading: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: Colors.orange.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(Icons.photo_library_rounded, color: Colors.orange),
-                ),
-                title: const Text('Upload Image from Gallery', style: TextStyle(fontWeight: FontWeight.w600)),
-                subtitle: const Text('Attach diagram or screenshot for multimodal analysis'),
-                onTap: () {
-                  Navigator.of(ctx).pop();
-                  _pickImageAttachment(ImageSource.gallery);
-                },
-              ),
-            ],
+      title: 'Add Study Context',
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(
+            leading: Icon(Icons.auto_stories_rounded,
+                color: AppColors.studyModeAccent),
+            title: Text('Attach Material from Vault',
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.adaptiveTextPrimary(context),
+                )),
+            subtitle: Text('Select one or more uploaded PDFs or notes',
+                style: TextStyle(color: AppColors.adaptiveTextSecondary(context))),
+            onTap: () {
+              Navigator.of(context).pop();
+              MaterialAttachmentDialog.show(context);
+            },
           ),
-        ),
+          ListTile(
+            leading: Icon(Icons.upload_file_rounded,
+                color: AppColors.primaryLight),
+            title: Text('Upload New Study Material',
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.adaptiveTextPrimary(context),
+                )),
+            subtitle: Text('Open Materials Library to upload files',
+                style: TextStyle(color: AppColors.adaptiveTextSecondary(context))),
+            onTap: () {
+              Navigator.of(context).pop();
+              context.push('/library');
+            },
+          ),
+          ListTile(
+            leading: Icon(Icons.camera_alt_rounded,
+                color: AppColors.info),
+            title: Text('Take Photo / Scan Page',
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.adaptiveTextPrimary(context),
+                )),
+            subtitle: Text('Capture notes or textbook pages',
+                style: TextStyle(color: AppColors.adaptiveTextSecondary(context))),
+            onTap: () {
+              Navigator.of(context).pop();
+              _pickImageAttachment(ImageSource.camera);
+            },
+          ),
+          ListTile(
+            leading: Icon(Icons.photo_library_rounded,
+                color: AppColors.warning),
+            title: Text('Upload Image from Gallery',
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.adaptiveTextPrimary(context),
+                )),
+            subtitle: Text('Attach diagram or screenshot',
+                style: TextStyle(color: AppColors.adaptiveTextSecondary(context))),
+            onTap: () {
+              Navigator.of(context).pop();
+              _pickImageAttachment(ImageSource.gallery);
+            },
+          ),
+        ],
       ),
     );
   }
 
   void _showModelPicker(String currentModel) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
     final models = [
-      {
-        'id': 'gemini-1.5-flash',
-        'title': 'Gemini 1.5 Flash',
-        'desc': 'Fast, lightweight & responsive. Recommended for everyday study questions.',
-        'icon': Icons.bolt_rounded,
-        'badge': 'Recommended',
-      },
-      {
-        'id': 'gemini-1.5-pro',
-        'title': 'Gemini 1.5 Pro',
-        'desc': 'Complex reasoning, deep academic analysis & multi-step problem solving.',
-        'icon': Icons.auto_awesome_rounded,
-        'badge': 'Pro Reasoning',
-      },
+      ('auto', 'Auto-Router (Gemini + Claude)', 'Smart routing with failover', Icons.psychology_rounded),
+      ('gemini-3.5-flash-lite', 'Gemini 3.5 Flash-Lite', 'Fast everyday study tutor', Icons.bolt_rounded),
+      ('gemini-3.8-flash', 'Gemini 3.8 Flash', 'Deep multi-step reasoning', Icons.auto_awesome_rounded),
+      ('gemini-3.5-flash', 'Gemini 3.5 Flash', 'Large document context', Icons.flash_on_rounded),
+      ('claude-3-7-sonnet-20250219', 'Claude 3.7 Sonnet', 'Math proofs & logic analysis', Icons.calculate_rounded),
+      ('claude-3-5-sonnet-20241022', 'Claude 3.5 Sonnet', 'Code & structured quizzes', Icons.terminal_rounded),
+      ('claude-3-5-haiku-20241022', 'Claude 3.5 Haiku', 'Rapid definitions & recall', Icons.speed_rounded),
+      ('ollama-local', 'Ollama Local Node', 'Local Wi-Fi / LAN inference', Icons.wifi_tethering_rounded),
     ];
 
-    showModalBottomSheet(
+    AppBottomSheet.show<void>(
       context: context,
-      backgroundColor: isDark ? const Color(0xFF1E1E24) : Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: isDark ? Colors.white24 : Colors.black12,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
+      title: 'Select AI Model',
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 16),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.55,
+        ),
+        child: ListView(
+          shrinkWrap: true,
+          children: models.map((m) {
+            final isSelected = currentModel == m.$1;
+            return ListTile(
+              leading: Icon(
+                m.$4,
+                color: isSelected
+                    ? AppColors.studyModeAccent
+                    : AppColors.adaptiveTextSecondary(context),
+              ),
+              title: Text(
+                m.$2,
+                style: TextStyle(
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                  color: AppColors.adaptiveTextPrimary(context),
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                child: Text(
-                  'Select Model',
-                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+              subtitle: Text(
+                m.$3,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: AppColors.adaptiveTextSecondary(context),
                 ),
               ),
-              const SizedBox(height: 8),
-              ...models.map((m) {
-                final isSelected = currentModel == m['id'];
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: isSelected
-                          ? theme.colorScheme.primary
-                          : (isDark ? Colors.white12 : Colors.black12),
-                      width: isSelected ? 1.5 : 1,
-                    ),
-                  ),
-                  child: Material(
-                    color: isSelected
-                        ? theme.colorScheme.primary.withValues(alpha: 0.08)
-                        : (isDark ? const Color(0xFF282830) : const Color(0xFFF9FAFB)),
-                    borderRadius: BorderRadius.circular(14),
-                    clipBehavior: Clip.antiAlias,
-                    child: ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: isSelected
-                          ? theme.colorScheme.primary
-                          : (isDark ? Colors.white10 : Colors.black12),
-                      foregroundColor: isSelected ? Colors.white : theme.colorScheme.primary,
-                      child: Icon(m['icon'] as IconData, size: 20),
-                    ),
-                    title: Row(
-                      children: [
-                        Text(
-                          m['title'] as String,
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: isSelected ? theme.colorScheme.primary : null,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.primary.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            m['badge'] as String,
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w600,
-                              color: theme.colorScheme.primary,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    subtitle: Text(m['desc'] as String, style: const TextStyle(fontSize: 12)),
-                    trailing: isSelected
-                        ? Icon(Icons.check_circle_rounded, color: theme.colorScheme.primary)
-                        : null,
-                    onTap: () {
-                      HapticFeedback.selectionClick();
-                      ref.read(chatProvider.notifier).setModel(m['id'] as String);
-                      Navigator.of(ctx).pop();
-                    },
-                  ),
-                ),
-              );
-              }),
-            ],
-          ),
+              trailing: isSelected
+                  ? const Icon(Icons.check_circle_rounded,
+                      color: AppColors.studyModeAccent)
+                  : null,
+              onTap: () {
+                ref.read(chatProvider.notifier).setModel(m.$1);
+                Navigator.of(context).pop();
+              },
+            );
+          }).toList(),
         ),
       ),
     );
@@ -331,7 +268,7 @@ class _AIScreenState extends ConsumerState<AIScreen> {
       if (_scrollController.hasClients) {
         _scrollController.animateTo(
           _scrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 300),
+          duration: const Duration(milliseconds: 280),
           curve: Curves.easeOut,
         );
       }
@@ -340,35 +277,30 @@ class _AIScreenState extends ConsumerState<AIScreen> {
 
   void _showRenameDialog(AiConversationItem conv) {
     final textCtrl = TextEditingController(text: conv.title);
-    showDialog(
+    AppModal.show<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Rename Conversation'),
-        content: TextField(
-          controller: textCtrl,
-          autofocus: true,
-          decoration: const InputDecoration(
-            hintText: 'Enter conversation title',
-            border: OutlineInputBorder(),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () {
-              final newTitle = textCtrl.text.trim();
-              if (newTitle.isNotEmpty) {
-                ref.read(chatProvider.notifier).renameConversation(conv.id, newTitle);
-              }
-              Navigator.of(ctx).pop();
-            },
-            child: const Text('Save'),
-          ),
-        ],
+      title: 'Rename Conversation',
+      content: TextField(
+        controller: textCtrl,
+        autofocus: true,
+        decoration: const InputDecoration(hintText: 'Conversation title'),
       ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () {
+            final next = textCtrl.text.trim();
+            if (next.isNotEmpty) {
+              ref.read(chatProvider.notifier).renameConversation(conv.id, next);
+            }
+            Navigator.of(context).pop();
+          },
+          child: const Text('Save'),
+        ),
+      ],
     );
   }
 
@@ -384,19 +316,18 @@ class _AIScreenState extends ConsumerState<AIScreen> {
     }
 
     try {
-      final result = await ChatExportService.exportToStudyNote(chatState: chatState);
+      final result =
+          await ChatExportService.exportToStudyNote(chatState: chatState);
       if (result != null && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Exported study guide to Vault Notes as "${result.title}"'),
+            content: Text('Exported to Vault Notes as "${result.title}"'),
             backgroundColor: AppColors.emerald,
             behavior: SnackBarBehavior.floating,
             action: SnackBarAction(
               label: 'View Note',
               textColor: Colors.white,
-              onPressed: () {
-                context.push('/notes/${result.noteId}');
-              },
+              onPressed: () => context.push('/notes/${result.noteId}'),
             ),
           ),
         );
@@ -422,676 +353,515 @@ class _AIScreenState extends ConsumerState<AIScreen> {
   @override
   Widget build(BuildContext context) {
     final chatState = ref.watch(chatProvider);
+    final resolvedSubjectName = chatState.activeSubjectLabel;
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final modelLabel = switch (chatState.activeModel) {
+      'auto' => 'Auto-Router',
+      'gemini-3.5-flash-lite' => 'Gemini 3.5 Lite',
+      'gemini-3.8-flash' => 'Gemini 3.8 Flash',
+      'gemini-3.5-flash' => 'Gemini 3.5 Flash',
+      'claude-3-7-sonnet-20250219' => 'Claude 3.7 Sonnet',
+      'claude-3-5-sonnet-20241022' => 'Claude 3.5 Sonnet',
+      'claude-3-5-haiku-20241022' => 'Claude 3.5 Haiku',
+      'ollama-local' => 'Ollama Local',
+      _ => chatState.activeModel,
+    };
 
-    final modelDisplayName = chatState.activeModel.contains('pro')
-        ? 'Gemini 1.5 Pro'
-        : 'Gemini 1.5 Flash';
-
-    return Scaffold(
-      drawer: _buildHistoryDrawer(context, chatState, theme, isDark),
-      appBar: AppBar(
-        leading: Builder(
-          builder: (ctx) => IconButton(
-            icon: const Icon(Icons.menu_rounded),
-            tooltip: 'Chat History',
-            onPressed: () {
-              Scaffold.of(ctx).openDrawer();
-            },
-          ),
-        ),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (Navigator.of(context).canPop()) {
+          Navigator.of(context).pop();
+        } else {
+          context.go('/home');
+        }
+      },
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
+      drawer: ChatHistoryDrawer(
+        onRenamePromptRequired: () {},
+        onRenameConversation: _showRenameDialog,
+      ),
+      appBar: AppTopBar(
+        showBottomBorder: false,
+        enableBlur: false,
         centerTitle: true,
-        title: GestureDetector(
-          onTap: () => _showModelPicker(chatState.activeModel),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF282830) : const Color(0xFFF3F4F6),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: isDark ? Colors.white12 : Colors.black12,
+        leadingWidth: AppBreakpoints.isMobile(context) ? 92 : 52,
+        leading: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (AppBreakpoints.isMobile(context)) ...[
+              const SizedBox(width: 8),
+              AppGlassIconButton(
+                icon: AppIcons.back,
+                size: 36,
+                iconSize: 17,
+                tooltip: 'Back',
+                onPressed: () {
+                  if (Navigator.of(context).canPop()) {
+                    Navigator.of(context).pop();
+                  } else {
+                    context.go('/home');
+                  }
+                },
+              ),
+            ],
+            const SizedBox(width: 6),
+            Builder(
+              builder: (ctx) => AppGlassIconButton(
+                icon: Icons.menu_rounded,
+                size: 36,
+                iconSize: 18,
+                tooltip: 'Chat History',
+                onPressed: () => Scaffold.of(ctx).openDrawer(),
               ),
             ),
+          ],
+        ),
+        titleWidget: GestureDetector(
+          onTap: () => _showModelPicker(chatState.activeModel),
+          child: AppGlassSurface(
+            pill: true,
+            variant: AppGlassVariant.elevated,
+            useBlur: true,
+            blurSigma: 20,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  chatState.activeModel.contains('pro')
-                      ? Icons.auto_awesome_rounded
-                      : Icons.bolt_rounded,
-                  size: 16,
-                  color: theme.colorScheme.primary,
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  modelDisplayName,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
+                Flexible(
+                  child: Text(
+                    modelLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                    ),
                   ),
                 ),
-                const SizedBox(width: 4),
-                const Icon(Icons.keyboard_arrow_down_rounded, size: 18),
+                const SizedBox(width: 2),
+                const Icon(Icons.keyboard_arrow_down_rounded, size: 17),
               ],
             ),
           ),
         ),
         actions: [
-          IconButton(
-            key: const ValueKey('export_chat_button'),
-            icon: const Icon(Icons.bookmark_add_outlined, size: 20),
-            tooltip: 'Export as Study Note',
-            onPressed: () => _exportChatAsStudyNote(chatState),
-          ),
-          IconButton(
-            icon: const Icon(Icons.edit_square, size: 20),
+          AppGlassIconButton(
+            icon: Icons.edit_square,
+            size: 36,
+            iconSize: 17,
             tooltip: 'New Chat',
             onPressed: () {
               HapticFeedback.mediumImpact();
               ref.read(chatProvider.notifier).startNewChat();
             },
           ),
+          const SizedBox(width: 4),
+          SizedBox(
+            width: 36,
+            height: 36,
+            child: PopupMenuButton<String>(
+              key: const ValueKey('ai_more_options_button'),
+              icon: const Icon(Icons.more_horiz_rounded, size: 21),
+              tooltip: 'More Options',
+              padding: EdgeInsets.zero,
+              onSelected: (value) {
+                if (value == 'voice') {
+                  VoiceStudyModal.show(
+                    context,
+                    initialContext: chatState.activeMaterialTitle != null
+                        ? 'Material: ${chatState.activeMaterialTitle}'
+                        : null,
+                    topicOrSubject: resolvedSubjectName,
+                  );
+                } else if (value == 'export') {
+                  _exportChatAsStudyNote(chatState);
+                } else if (value == 'all_materials') {
+                  final notifier = ref.read(chatProvider.notifier);
+                  notifier.clearMaterial();
+                  notifier.setSubject(null);
+                } else if (value == 'materials') {
+                  MaterialAttachmentDialog.show(context);
+                } else if (value == 'upload') {
+                  ImportSourceDialog.show(context);
+                } else if (value == 'ai_settings') {
+                  context.push('/ai/settings');
+                } else if (value == 'home') {
+                  context.go('/home');
+                }
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(
+                  key: ValueKey('voice_study_mode_button'),
+                  value: 'voice',
+                  child: ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Icons.headset_mic_outlined, size: 18),
+                    title: Text('Voice Study Mode'),
+                  ),
+                ),
+                PopupMenuItem(
+                  key: ValueKey('export_chat_button'),
+                  value: 'export',
+                  child: ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Icons.bookmark_add_outlined, size: 18),
+                    title: Text('Export as Study Note'),
+                  ),
+                ),
+                PopupMenuDivider(),
+                PopupMenuItem(
+                  value: 'all_materials',
+                  child: ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Icons.all_inclusive_rounded, size: 18),
+                    title: Text('Scope: All Materials'),
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 'materials',
+                  child: ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Icons.auto_stories_outlined, size: 18),
+                    title: Text('Select Specific Materials'),
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 'upload',
+                  child: ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Icons.upload_file_outlined, size: 18),
+                    title: Text('Upload Files'),
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 'ai_settings',
+                  child: ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Icons.tune_rounded, size: 18),
+                    title: Text('AI & Privacy Settings'),
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 'home',
+                  child: ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Icons.home_outlined, size: 18),
+                    title: Text('Back to Home'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
         ],
       ),
       body: Column(
         children: [
-          // Grounding Context Pill & Mode Selector
-          _buildGroundingBar(chatState, theme, isDark),
-          _buildModeSelector(chatState.currentMode, theme),
-          const Divider(height: 1, color: AppColors.border),
+          // Ultra-lightweight borderless mode strip
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 2, 14, 4),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  StudyModeBadge(
+                    isStrictStudyMode: chatState.isStudyMode,
+                    selectedMaterialCount: chatState.selectedSourceCount,
+                    subjectName: resolvedSubjectName,
+                    onTap: () => MaterialAttachmentDialog.show(context),
+                  ),
+                  const SizedBox(width: 8),
+                  ..._modeChips(chatState.currentMode),
+                ],
+              ),
+            ),
+          ),
 
-          // Messages / Empty State
+          // Main Conversation Stream / Airy Minimal Empty State
           Expanded(
             child: chatState.messages.isEmpty
-                ? _buildEmptyState(chatState, theme, isDark)
-                : ListView.builder(
-                    controller: _scrollController,
-                    padding: const EdgeInsets.all(AppSpacing.md),
-                    itemCount: chatState.messages.length,
-                    itemBuilder: (context, index) {
-                      final msg = chatState.messages[index];
-                      return StreamingMessageWidget(
-                        message: msg,
-                        onListen: () => _tts.speak(msg.content),
-                        onStop: chatState.isGenerating
-                            ? () => ref.read(chatProvider.notifier).stopGeneration()
-                            : null,
-                        onRetry: () => ref.read(chatProvider.notifier).retryLast(),
-                      );
-                    },
+                ? ChatEmptyState(onPromptSelected: _sendQuery)
+                : Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 820),
+                      child: ListView.builder(
+                        controller: _scrollController,
+                        padding: const EdgeInsets.all(AppSpacing.md),
+                        itemCount: chatState.messages.length,
+                        itemBuilder: (context, index) {
+                          final msg = chatState.messages[index];
+                          return StreamingMessageWidget(
+                            message: msg,
+                            onListen: () => _tts.speak(msg.content),
+                            onStop: chatState.isGenerating
+                                ? () => ref
+                                    .read(chatProvider.notifier)
+                                    .stopGeneration()
+                                : null,
+                            onRetry: () =>
+                                ref.read(chatProvider.notifier).retryLast(),
+                          );
+                        },
+                      ),
+                    ),
                   ),
           ),
 
-          // Attached Image Preview
+          // Show quick follow-up actions only during active conversations
+          if (chatState.messages.isNotEmpty)
+            _buildQuickActionsBar(context, chatState, resolvedSubjectName),
+
           if (_attachedImagePath != null)
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              color: AppColors.surfaceVariant,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              color: AppColors.adaptiveSurfaceSecondary(context),
               child: Row(
                 children: [
-                  const Icon(Icons.image_rounded, color: AppColors.primaryLight, size: 20),
+                  const Icon(Icons.image_rounded,
+                      color: AppColors.primaryLight, size: 18),
                   const SizedBox(width: 8),
                   const Expanded(
-                    child: Text('Image attached for multimodal reasoning', style: TextStyle(fontSize: 13)),
+                    child: Text(
+                      'Image attached for reasoning',
+                      style: TextStyle(fontSize: 12.5),
+                    ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close_rounded, size: 18),
+                    icon: const Icon(Icons.close_rounded, size: 17),
                     onPressed: () => setState(() => _attachedImagePath = null),
                   ),
                 ],
               ),
             ),
 
-          // Modern Signature Floating Input Area
-          _buildChatGPTInputArea(chatState, theme, isDark),
+          ChatComposer(
+            controller: _controller,
+            isListening: _isListening,
+            onAttachmentPressed: _showAttachmentOptions,
+            onVoicePressed: _toggleListening,
+            onSend: _sendQuery,
+          ),
         ],
+      ),
       ),
     );
   }
 
-  Widget _buildGroundingBar(ChatState chatState, ThemeData theme, bool isDark) {
-    final hasAttached = chatState.activeMaterialTitle != null;
+  Widget _buildQuickActionsBar(
+    BuildContext context,
+    ChatState chatState,
+    String? resolvedSubjectName,
+  ) {
+    final topic = chatState.activeMaterialTitle ??
+        resolvedSubjectName ??
+        'Study Review';
+    final selectedIds = chatState.activeMaterialIds.isNotEmpty
+        ? chatState.activeMaterialIds
+        : (chatState.activeMaterialId != null
+            ? [chatState.activeMaterialId!]
+            : <String>[]);
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-      color: isDark ? const Color(0xFF1B1B22) : const Color(0xFFF9FAFB),
-      child: Row(
-        children: [
-          Icon(
-            hasAttached ? Icons.description_rounded : Icons.all_inclusive_rounded,
-            size: 15,
-            color: theme.colorScheme.primary,
-          ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: InkWell(
-              onTap: () => MaterialAttachmentDialog.show(context),
-              child: Row(
-                children: [
-                  Text(
-                    hasAttached ? 'Attached Doc: ' : 'Grounding: ',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: isDark ? Colors.white60 : Colors.black54,
-                    ),
-                  ),
-                  Flexible(
-                    child: Text(
-                      hasAttached
-                          ? chatState.activeMaterialTitle!
-                          : (chatState.activeSubject != null
-                              ? 'Subject (${chatState.activeSubject})'
-                              : 'All Library Materials'),
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: theme.colorScheme.primary,
-                        decoration: TextDecoration.underline,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          if (hasAttached)
-            IconButton(
-              icon: const Icon(Icons.close_rounded, size: 16),
-              tooltip: 'Clear document attachment',
-              onPressed: () => ref.read(chatProvider.notifier).clearMaterial(),
-              constraints: const BoxConstraints(),
-              padding: const EdgeInsets.all(4),
-            )
-          else
-            TextButton.icon(
-              style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              icon: const Icon(Icons.tune_rounded, size: 14),
-              label: const Text('Change', style: TextStyle(fontSize: 11.5)),
-              onPressed: () => MaterialAttachmentDialog.show(context),
-            ),
-        ],
+    final actions = <(String, IconData, VoidCallback)>[
+      (
+        'Explain simply',
+        Icons.lightbulb_outline_rounded,
+        () {
+          ref.read(chatProvider.notifier).setMode('explain');
+          _sendQuery(
+            'Explain the core concepts from my selected study materials simply with clear examples.',
+          );
+        },
       ),
-    );
-  }
-
-  Widget _buildModeSelector(String currentMode, ThemeData theme) {
-    final modes = [
-      {'id': 'ask', 'label': 'Ask Q&A', 'icon': Icons.chat_bubble_outline_rounded},
-      {'id': 'tutor', 'label': 'Socratic Tutor', 'icon': Icons.psychology_outlined},
-      {'id': 'explain', 'label': 'Explain Simply', 'icon': Icons.lightbulb_outline_rounded},
-      {'id': 'summarize', 'label': 'Summarize', 'icon': Icons.summarize_outlined},
-      {'id': 'quiz', 'label': 'Practice Quiz', 'icon': Icons.quiz_outlined},
+      (
+        'Explain step by step',
+        Icons.format_list_numbered_rounded,
+        () {
+          ref.read(chatProvider.notifier).setMode('explain');
+          _sendQuery(
+            'Walk through the key concepts in my selected study materials step by step.',
+          );
+        },
+      ),
+      (
+        'Summarize',
+        Icons.summarize_outlined,
+        () {
+          ref.read(chatProvider.notifier).setMode('summarize');
+          _sendQuery(
+            'Summarize my selected study materials clearly with key definitions, formulas, and takeaways.',
+          );
+        },
+      ),
+      (
+        'Generate Quiz',
+        Icons.quiz_outlined,
+        () {
+          context.push(
+            '/study/quiz/${Uri.encodeComponent(topic)}',
+            extra: {
+              if (chatState.activeMaterialId != null)
+                'materialId': chatState.activeMaterialId,
+              if (selectedIds.isNotEmpty) 'materialIds': selectedIds,
+              if (chatState.activeSubject != null)
+                'subjectId': chatState.activeSubject,
+            },
+          );
+        },
+      ),
+      (
+        'Generate Flashcards',
+        Icons.style_outlined,
+        () {
+          context.push(
+            '/study/flashcards/${Uri.encodeComponent(topic)}',
+            extra: {
+              if (chatState.activeMaterialId != null)
+                'materialId': chatState.activeMaterialId,
+              if (selectedIds.isNotEmpty) 'materialIds': selectedIds,
+              if (chatState.activeSubject != null)
+                'subjectId': chatState.activeSubject,
+            },
+          );
+        },
+      ),
+      (
+        'Create Notes',
+        Icons.edit_note_rounded,
+        () {
+          ref.read(chatProvider.notifier).setMode('summarize');
+          _sendQuery(
+            'Create structured revision study notes in Markdown with headings, definitions, and bullet takeaways.',
+          );
+        },
+      ),
+      (
+        'Compare Documents',
+        Icons.compare_arrows_rounded,
+        () {
+          if (selectedIds.length < 2) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Select 2 or more documents to compare.'),
+                duration: Duration(seconds: 2),
+              ),
+            );
+            MaterialAttachmentDialog.show(context);
+            return;
+          }
+          ref.read(chatProvider.notifier).setMode('ask');
+          _sendQuery(
+            'Compare the selected study documents: highlight key similarities, differences, and unique details with source citations.',
+          );
+        },
+      ),
     ];
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      color: theme.colorScheme.surface,
-      child: SingleChildScrollView(
+      height: 40,
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      decoration: BoxDecoration(
+        color: Colors.transparent,
+        border: Border(
+          top: BorderSide(
+            color: AppColors.adaptiveSeparator(context).withValues(alpha: 0.45),
+            width: 0.5,
+          ),
+        ),
+      ),
+      child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        child: Row(
-          children: modes.map((m) {
-            final isSelected = currentMode == m['id'];
-            return Padding(
-              padding: const EdgeInsets.only(right: 6.0),
-              child: FilterChip(
-                selected: isSelected,
-                avatar: Icon(
-                  m['icon'] as IconData,
-                  size: 14,
-                  color: isSelected ? Colors.white : AppColors.textSecondary,
-                ),
-                label: Text(
-                  m['label'] as String,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                    color: isSelected ? Colors.white : AppColors.textPrimary,
-                  ),
-                ),
-                backgroundColor: AppColors.surfaceElevated,
-                selectedColor: theme.colorScheme.primary,
-                side: BorderSide(
-                  color: isSelected ? theme.colorScheme.primary : AppColors.cardBorder,
-                ),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                onSelected: (_) => ref.read(chatProvider.notifier).setMode(m['id'] as String),
-              ),
-            );
-          }).toList(),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildEmptyState(ChatState chatState, ThemeData theme, bool isDark) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 28.0),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.primary.withValues(alpha: 0.12),
-              shape: BoxShape.circle,
-              border: Border.all(color: theme.colorScheme.primary.withValues(alpha: 0.25)),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        itemCount: actions.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 6),
+        itemBuilder: (context, index) {
+          final item = actions[index];
+          return ActionChip(
+            avatar: Icon(
+              item.$2,
+              size: 14,
+              color: AppColors.adaptivePrimary(context),
             ),
-            child: Icon(
-              Icons.auto_awesome_rounded,
-              size: 38,
-              color: theme.colorScheme.primary,
-            ),
-          ),
-          const SizedBox(height: 18),
-          Text(
-            'What do you want to learn today?',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.bold,
-              letterSpacing: -0.2,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Ask questions, solve problems, or quiz yourself. Answers are strictly grounded in your study materials with page citations.',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: isDark ? Colors.white60 : Colors.black54,
-              height: 1.45,
-              fontSize: 13.5,
-            ),
-          ),
-          const SizedBox(height: 20),
-
-          // Attach material shortcut button
-          OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-              side: BorderSide(color: theme.colorScheme.primary.withValues(alpha: 0.4)),
-            ),
-            icon: Icon(Icons.attach_file_rounded, size: 18, color: theme.colorScheme.primary),
             label: Text(
-              chatState.activeMaterialTitle != null
-                  ? 'Grounded: ${chatState.activeMaterialTitle}'
-                  : '+ Attach Material from Vault',
-              style: TextStyle(color: theme.colorScheme.primary, fontWeight: FontWeight.w600),
-            ),
-            onPressed: () => MaterialAttachmentDialog.show(context),
-          ),
-
-          const SizedBox(height: 24),
-
-          // Prompt starter cards
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            alignment: WrapAlignment.center,
-            children: [
-              _suggestionChip('💡 Explain DBMS ACID properties'),
-              _suggestionChip('🔄 Deadlock Coffman conditions'),
-              _suggestionChip('🌐 Compare TCP vs UDP'),
-              _suggestionChip('📊 Summarize key exam topics'),
-              _suggestionChip('🎯 Quiz me on Scheduling Algorithms'),
-              _suggestionChip('📝 Generate 5 flashcards from notes'),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _suggestionChip(String label) {
-    return ActionChip(
-      backgroundColor: AppColors.surfaceElevated,
-      side: const BorderSide(color: AppColors.cardBorder),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      label: Text(label, style: const TextStyle(fontSize: 12.5, color: AppColors.textPrimary)),
-      onPressed: () => _sendQuery(label),
-    );
-  }
-
-  Widget _buildChatGPTInputArea(ChatState chatState, ThemeData theme, bool isDark) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        border: const Border(top: BorderSide(color: AppColors.cardBorder)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Container(
-          decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF282830) : const Color(0xFFF3F4F6),
-            borderRadius: BorderRadius.circular(26),
-            border: Border.all(
-              color: isDark ? Colors.white12 : Colors.black12,
-            ),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              // + Attachment Button
-              IconButton(
-                icon: const Icon(Icons.add_rounded, size: 24),
-                color: isDark ? Colors.white70 : Colors.black54,
-                tooltip: 'Attach Vault Material or Photo',
-                onPressed: chatState.isGenerating ? null : _showAttachmentOptions,
-              ),
-
-              // Expanding Multi-line Text Field
-              Expanded(
-                child: TextField(
-                  controller: _controller,
-                  enabled: !chatState.isGenerating,
-                  minLines: 1,
-                  maxLines: 5,
-                  textInputAction: TextInputAction.send,
-                  onSubmitted: _sendQuery,
-                  onChanged: (_) => setState(() {}),
-                  decoration: InputDecoration(
-                    hintText: _isListening
-                        ? 'Listening...'
-                        : (chatState.isGenerating
-                            ? 'Generating response...'
-                            : (chatState.activeMaterialTitle != null
-                                ? 'Ask about ${chatState.activeMaterialTitle}...'
-                                : 'Message Study Vault...')),
-                    hintStyle: TextStyle(
-                      fontSize: 14,
-                      color: isDark ? Colors.white38 : Colors.black38,
-                    ),
-                    border: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
-                  ),
-                ),
-              ),
-
-              // Voice Mic Button
-              IconButton(
-                icon: Icon(
-                  _isListening ? Icons.mic_rounded : Icons.mic_none_rounded,
-                  color: _isListening ? Colors.redAccent : (isDark ? Colors.white60 : Colors.black45),
-                ),
-                tooltip: 'Voice Input',
-                onPressed: chatState.isGenerating ? null : _toggleListening,
-              ),
-
-              // Circular Send / Stop Button
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4, right: 4),
-                child: chatState.isGenerating
-                    ? Material(
-                        color: AppColors.rose,
-                        shape: const CircleBorder(),
-                        child: InkWell(
-                          customBorder: const CircleBorder(),
-                          onTap: () => ref.read(chatProvider.notifier).stopGeneration(),
-                          child: const Padding(
-                            padding: EdgeInsets.all(8.0),
-                            child: Icon(Icons.stop_rounded, size: 20, color: Colors.white),
-                          ),
-                        ),
-                      )
-                    : Material(
-                        color: _controller.text.trim().isNotEmpty
-                            ? (isDark ? Colors.white : Colors.black87)
-                            : (isDark ? Colors.white24 : Colors.black12),
-                        shape: const CircleBorder(),
-                        child: InkWell(
-                          customBorder: const CircleBorder(),
-                          onTap: _controller.text.trim().isNotEmpty
-                              ? () => _sendQuery(_controller.text)
-                              : null,
-                          child: Padding(
-                            padding: const EdgeInsets.all(8.0),
-                            child: Icon(
-                              Icons.arrow_upward_rounded,
-                              size: 20,
-                              color: _controller.text.trim().isNotEmpty
-                                  ? (isDark ? Colors.black87 : Colors.white)
-                                  : (isDark ? Colors.white38 : Colors.black26),
-                            ),
-                          ),
-                        ),
-                      ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHistoryDrawer(
-    BuildContext context,
-    ChatState chatState,
-    ThemeData theme,
-    bool isDark,
-  ) {
-    final conversations = chatState.conversations;
-
-    // Grouping by date
-    final now = DateTime.now();
-    final today = <AiConversationItem>[];
-    final yesterday = <AiConversationItem>[];
-    final prev7Days = <AiConversationItem>[];
-    final older = <AiConversationItem>[];
-
-    for (final conv in conversations) {
-      final diff = now.difference(conv.updatedAt).inDays;
-      if (diff == 0 && now.day == conv.updatedAt.day) {
-        today.add(conv);
-      } else if (diff <= 1) {
-        yesterday.add(conv);
-      } else if (diff <= 7) {
-        prev7Days.add(conv);
-      } else {
-        older.add(conv);
-      }
-    }
-
-    return Drawer(
-      backgroundColor: isDark ? const Color(0xFF18181E) : Colors.white,
-      child: SafeArea(
-        child: Column(
-          children: [
-            // Drawer Header
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: Row(
-                children: [
-                  CircleAvatar(
-                    radius: 16,
-                    backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.15),
-                    child: Icon(Icons.school_rounded, color: theme.colorScheme.primary, size: 18),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Study Vault AI',
-                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close_rounded),
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                ],
+              item.$1,
+              style: AppTypography.caption.copyWith(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: AppColors.adaptiveTextPrimary(context),
               ),
             ),
-
-            // New Chat Button
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              child: SizedBox(
-                width: double.infinity,
-                child: FilledButton.tonalIcon(
-                  style: FilledButton.styleFrom(
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                  ),
-                  icon: const Icon(Icons.add_rounded, size: 20),
-                  label: const Text('New Chat', style: TextStyle(fontWeight: FontWeight.bold)),
-                  onPressed: () {
-                    Navigator.of(context).pop();
-                    ref.read(chatProvider.notifier).startNewChat();
-                  },
-                ),
-              ),
-            ),
-
-            const Divider(height: 16, color: AppColors.border),
-
-            // Conversations List
-            Expanded(
-              child: conversations.isEmpty
-                  ? Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.chat_bubble_outline_rounded,
-                              size: 40, color: isDark ? Colors.white24 : Colors.black26),
-                          const SizedBox(height: 10),
-                          Text(
-                            'No previous chats',
-                            style: TextStyle(color: isDark ? Colors.white54 : Colors.black45),
-                          ),
-                        ],
-                      ),
-                    )
-                  : ListView(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      children: [
-                        if (today.isNotEmpty) ...[
-                          _drawerSectionTitle('Today'),
-                          ...today.map((c) => _drawerConversationTile(c, chatState, theme, isDark)),
-                        ],
-                        if (yesterday.isNotEmpty) ...[
-                          _drawerSectionTitle('Yesterday'),
-                          ...yesterday.map((c) => _drawerConversationTile(c, chatState, theme, isDark)),
-                        ],
-                        if (prev7Days.isNotEmpty) ...[
-                          _drawerSectionTitle('Previous 7 Days'),
-                          ...prev7Days.map((c) => _drawerConversationTile(c, chatState, theme, isDark)),
-                        ],
-                        if (older.isNotEmpty) ...[
-                          _drawerSectionTitle('Older'),
-                          ...older.map((c) => _drawerConversationTile(c, chatState, theme, isDark)),
-                        ],
-                      ],
-                    ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _drawerSectionTitle(String title) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 14, 12, 6),
-      child: Text(
-        title,
-        style: const TextStyle(
-          fontSize: 11.5,
-          fontWeight: FontWeight.bold,
-          color: AppColors.textSecondary,
-        ),
-      ),
-    );
-  }
-
-  Widget _drawerConversationTile(
-    AiConversationItem conv,
-    ChatState chatState,
-    ThemeData theme,
-    bool isDark,
-  ) {
-    final isSelected = chatState.conversationId == conv.id;
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 4),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Material(
-        color: isSelected
-            ? theme.colorScheme.primary.withValues(alpha: 0.12)
-            : Colors.transparent,
-        borderRadius: BorderRadius.circular(10),
-        clipBehavior: Clip.antiAlias,
-        child: ListTile(
-        dense: true,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
-        leading: Icon(
-          Icons.chat_bubble_outline_rounded,
-          size: 17,
-          color: isSelected ? theme.colorScheme.primary : (isDark ? Colors.white60 : Colors.black54),
-        ),
-        title: Text(
-          conv.title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: 13.5,
-            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-            color: isSelected ? theme.colorScheme.primary : null,
-          ),
-        ),
-        trailing: PopupMenuButton<String>(
-          icon: Icon(
-            Icons.more_horiz_rounded,
-            size: 16,
-            color: isDark ? Colors.white38 : Colors.black38,
-          ),
-          padding: EdgeInsets.zero,
-          onSelected: (val) {
-            if (val == 'rename') {
-              _showRenameDialog(conv);
-            } else if (val == 'delete') {
-              ref.read(chatProvider.notifier).deleteConversation(conv.id);
-            }
-          },
-          itemBuilder: (ctx) => [
-            const PopupMenuItem(
-              value: 'rename',
-              child: Row(
-                children: [
-                  Icon(Icons.edit_outlined, size: 16),
-                  SizedBox(width: 8),
-                  Text('Rename'),
-                ],
-              ),
-            ),
-            const PopupMenuItem(
-              value: 'delete',
-              child: Row(
-                children: [
-                  Icon(Icons.delete_outline_rounded, size: 16, color: Colors.redAccent),
-                  SizedBox(width: 8),
-                  Text('Delete', style: TextStyle(color: Colors.redAccent)),
-                ],
-              ),
-            ),
-          ],
-        ),
-        onTap: () {
-          Navigator.of(context).pop();
-          ref.read(chatProvider.notifier).loadConversation(conv.id);
+            visualDensity: VisualDensity.compact,
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            backgroundColor: AppColors.adaptiveSurface(context),
+            side: BorderSide(color: AppColors.adaptiveBorder(context)),
+            shape: const StadiumBorder(),
+            onPressed: chatState.isGenerating ? null : item.$3,
+          );
         },
       ),
-    ),
-  );
+    );
+  }
+
+  List<Widget> _modeChips(String currentMode) {
+    final modes = [
+      ('ask', 'Ask Q&A'),
+      ('tutor', 'Socratic Tutor'),
+      ('explain', 'Explain Simply'),
+      ('summarize', 'Summarize'),
+      ('quiz', 'Practice Quiz'),
+    ];
+
+    final accent = PersonalizationScope.of(context).accent;
+    final adaptiveAccent = accent.adaptive(context);
+    final isDark = AppColors.isDark(context);
+    return modes.map((m) {
+      final isSelected = currentMode == m.$1;
+      return Padding(
+        padding: const EdgeInsets.only(right: 6),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            HapticFeedback.selectionClick();
+            ref.read(chatProvider.notifier).setMode(m.$1);
+          },
+          child: AnimatedContainer(
+            duration: AppAnimations.fast,
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? accent.primary.withValues(alpha: isDark ? 0.22 : 0.14)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: isSelected
+                    ? adaptiveAccent.withValues(alpha: 0.55)
+                    : AppColors.adaptiveBorder(context).withValues(alpha: 0.55),
+                width: 0.75,
+              ),
+            ),
+            child: Text(
+              m.$2,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                color: isSelected
+                    ? adaptiveAccent
+                    : AppColors.adaptiveTextSecondary(context),
+              ),
+            ),
+          ),
+        ),
+      );
+    }).toList();
   }
 }

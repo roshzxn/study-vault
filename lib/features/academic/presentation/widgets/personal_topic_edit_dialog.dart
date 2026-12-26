@@ -97,10 +97,13 @@ class _PersonalTopicEditDialogState
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      backgroundColor: AppColors.surface,
+      backgroundColor: AppColors.adaptiveSurface(context),
       shape: RoundedRectangleBorder(
         borderRadius: AppRadius.modal,
-        side: AppBorders.standard,
+        side: BorderSide(
+          color: AppColors.adaptiveBorder(context),
+          width: AppBorders.subtleWidth,
+        ),
       ),
       insetPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
       child: ConstrainedBox(

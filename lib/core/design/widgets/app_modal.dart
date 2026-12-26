@@ -1,8 +1,11 @@
+import 'dart:ui';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import '../theme/glass_quality_provider.dart';
 import '../tokens/tokens.dart';
 import 'app_button.dart';
 
-/// Clean academic dialog modal for confirmations and contextual actions.
+/// Clean iOS-inspired modal dialog + native [CupertinoAlertDialog] confirmation helper.
 class AppModal extends StatelessWidget {
   final String title;
   final String? message;
@@ -14,6 +17,7 @@ class AppModal extends StatelessWidget {
   final bool isDestructive;
   final bool isConfirmLoading;
   final IconData? icon;
+  final List<Widget>? actions;
 
   const AppModal({
     super.key,
@@ -27,7 +31,45 @@ class AppModal extends StatelessWidget {
     this.isDestructive = false,
     this.isConfirmLoading = false,
     this.icon,
+    this.actions,
   });
+
+  /// Native iOS [CupertinoAlertDialog] confirmation prompt.
+  static Future<bool> confirmCupertino({
+    required BuildContext context,
+    required String title,
+    String? message,
+    String confirmText = 'Confirm',
+    String cancelText = 'Cancel',
+    bool isDestructive = false,
+  }) async {
+    final result = await showCupertinoDialog<bool>(
+      context: context,
+      barrierDismissible: true,
+      builder: (ctx) => CupertinoAlertDialog(
+        title: Text(title),
+        content: message != null
+            ? Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(message),
+              )
+            : null,
+        actions: [
+          CupertinoDialogAction(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(cancelText),
+          ),
+          CupertinoDialogAction(
+            isDestructiveAction: isDestructive,
+            isDefaultAction: !isDestructive,
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(confirmText),
+          ),
+        ],
+      ),
+    );
+    return result == true;
+  }
 
   static Future<T?> show<T>({
     required BuildContext context,
@@ -40,6 +82,7 @@ class AppModal extends StatelessWidget {
     VoidCallback? onCancel,
     bool isDestructive = false,
     IconData? icon,
+    List<Widget>? actions,
   }) {
     return showDialog<T>(
       context: context,
@@ -54,19 +97,34 @@ class AppModal extends StatelessWidget {
         onCancel: onCancel ?? () => Navigator.of(ctx).pop(),
         isDestructive: isDestructive,
         icon: icon,
+        actions: actions,
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      backgroundColor: AppColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: AppRadius.modal,
-        side: AppBorders.standard,
+    final isDark = AppColors.isDark(context);
+    final quality = GlassQualityScope.of(context);
+    final sigma = quality == GlassQuality.solid
+        ? 0.0
+        : (quality == GlassQuality.frosted ? 15.0 : 30.0);
+    final radius = BorderRadius.circular(AppRadius.glassModal);
+
+    final inner = Container(
+      decoration: BoxDecoration(
+        color: quality == GlassQuality.solid
+            ? (isDark ? AppColors.surface : AppColors.lightSurface)
+            : (isDark ? const Color(0xD8151A28) : const Color(0xEAFFFFFF)),
+        borderRadius: radius,
+        border: Border.all(
+          color: quality == GlassQuality.solid
+              ? AppColors.adaptiveBorder(context)
+              : AppColors.adaptiveGlassRimTop(context),
+          width: 0.9,
+        ),
+        boxShadow: AppElevation.floatingCapsule(isDark),
       ),
-      insetPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: AppDimensions.dialogMaxWidth),
         child: Padding(
@@ -82,13 +140,13 @@ class AppModal extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: isDestructive
                         ? AppColors.destructiveSubtle
-                        : AppColors.surfaceSecondary,
+                        : AppColors.adaptiveSurfaceSecondary(context),
                     borderRadius: AppRadius.brMd,
                     border: Border.all(
                       color: isDestructive
                           ? AppColors.destructive.withValues(alpha: 0.3)
-                          : AppColors.border,
-                      width: AppBorders.subtleWidth,
+                          : AppColors.adaptiveBorder(context),
+                      width: AppBorders.hairlineWidth,
                     ),
                   ),
                   child: Icon(
@@ -103,13 +161,17 @@ class AppModal extends StatelessWidget {
               ],
               Text(
                 title,
-                style: AppTypography.title,
+                style: AppTypography.title.copyWith(
+                  color: AppColors.adaptiveTextPrimary(context),
+                ),
               ),
               if (message != null) ...[
                 AppSpacing.v8,
                 Text(
                   message!,
-                  style: AppTypography.bodySmall,
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColors.adaptiveTextSecondary(context),
+                  ),
                 ),
               ],
               if (content != null) ...[
@@ -117,35 +179,58 @@ class AppModal extends StatelessWidget {
                 content!,
               ],
               AppSpacing.v24,
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  AppButton.tertiary(
-                    text: cancelText,
-                    onPressed: onCancel ?? () => Navigator.of(context).pop(),
-                    size: AppButtonSize.md,
-                  ),
-                  if (confirmText != null && onConfirm != null) ...[
-                    AppSpacing.h12,
-                    isDestructive
-                        ? AppButton.destructive(
-                            text: confirmText!,
-                            onPressed: onConfirm,
-                            size: AppButtonSize.md,
-                            isLoading: isConfirmLoading,
-                          )
-                        : AppButton.primary(
-                            text: confirmText!,
-                            onPressed: onConfirm,
-                            size: AppButtonSize.md,
-                            isLoading: isConfirmLoading,
-                          ),
+              if (actions != null)
+                Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.xs,
+                  children: actions!,
+                )
+              else
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    AppButton.tertiary(
+                      text: cancelText,
+                      onPressed: onCancel ?? () => Navigator.of(context).pop(),
+                      size: AppButtonSize.md,
+                    ),
+                    if (confirmText != null && onConfirm != null) ...[
+                      AppSpacing.h12,
+                      isDestructive
+                          ? AppButton.destructive(
+                              text: confirmText!,
+                              onPressed: onConfirm,
+                              size: AppButtonSize.md,
+                              isLoading: isConfirmLoading,
+                            )
+                          : AppButton.primary(
+                              text: confirmText!,
+                              onPressed: onConfirm,
+                              size: AppButtonSize.md,
+                              isLoading: isConfirmLoading,
+                            ),
+                    ],
                   ],
-                ],
-              ),
+                ),
             ],
           ),
         ),
+      ),
+    );
+
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      insetPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: sigma > 0
+            ? BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+                child: inner,
+              )
+            : inner,
       ),
     );
   }

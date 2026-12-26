@@ -73,16 +73,29 @@ class _StudyPackDetailScreenState extends ConsumerState<StudyPackDetailScreen> {
   Widget build(BuildContext context) {
     final pack = widget.pack;
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.surface,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
-          onPressed: () => context.pop(),
-        ),
-        title: Text('Study Pack', style: AppTypography.subtitle.copyWith(fontWeight: FontWeight.bold)),
+    return AppGlassBackdrop(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppTopBar(
+          title: 'Study Pack',
+          leading: Center(
+            child: Padding(
+              padding: const EdgeInsets.only(left: 10),
+              child: AppGlassIconButton(
+                icon: AppIcons.back,
+                size: 36,
+                iconSize: 18,
+                tooltip: 'Back',
+                onPressed: () {
+                  if (context.canPop()) {
+                    context.pop();
+                  } else {
+                    context.go('/shared');
+                  }
+                },
+              ),
+            ),
+          ),
         actions: [
           IconButton(
             icon: const Icon(Icons.share_outlined),
@@ -110,9 +123,12 @@ class _StudyPackDetailScreenState extends ConsumerState<StudyPackDetailScreen> {
                   Container(
                     padding: const EdgeInsets.all(AppSpacing.lg),
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
+                      color: AppColors.adaptiveSurface(context),
                       borderRadius: AppRadius.card,
-                      border: AppBorders.allStandard,
+                      border: Border.all(
+                        color: AppColors.adaptiveBorder(context),
+                        width: AppBorders.subtleWidth,
+                      ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -140,7 +156,14 @@ class _StudyPackDetailScreenState extends ConsumerState<StudyPackDetailScreen> {
                           ],
                         ),
                         const SizedBox(height: AppSpacing.sm),
-                        Text(pack.name, style: AppTypography.title.copyWith(fontSize: 22, fontWeight: FontWeight.bold)),
+                        Text(
+                          pack.name,
+                          style: AppTypography.title.copyWith(
+                            fontSize: 22,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.adaptiveTextPrimary(context),
+                          ),
+                        ),
                         const SizedBox(height: 4),
                         Text(
                           'Created by ${pack.displayOwner}',
@@ -150,7 +173,7 @@ class _StudyPackDetailScreenState extends ConsumerState<StudyPackDetailScreen> {
                           const SizedBox(height: AppSpacing.md),
                           Text(
                             pack.description!,
-                            style: AppTypography.body.copyWith(color: AppColors.textSecondary),
+                            style: AppTypography.body.copyWith(color: AppColors.adaptiveTextSecondary(context)),
                           ),
                         ],
                         const SizedBox(height: AppSpacing.lg),
@@ -177,8 +200,8 @@ class _StudyPackDetailScreenState extends ConsumerState<StudyPackDetailScreen> {
                             if (!_isOwner)
                               ElevatedButton.icon(
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppColors.surfaceSecondary,
-                                  foregroundColor: AppColors.textPrimary,
+                                  backgroundColor: AppColors.adaptiveSurfaceSecondary(context),
+                                  foregroundColor: AppColors.adaptiveTextPrimary(context),
                                   shape: const RoundedRectangleBorder(borderRadius: AppRadius.button),
                                 ),
                                 icon: const Icon(Icons.save_alt_rounded, size: 16),
@@ -194,21 +217,27 @@ class _StudyPackDetailScreenState extends ConsumerState<StudyPackDetailScreen> {
                   const SizedBox(height: AppSpacing.lg),
                   Text(
                     'Curated Materials',
-                    style: AppTypography.subtitle.copyWith(fontSize: 16, fontWeight: FontWeight.bold),
+                    style: AppTypography.subtitle.copyWith(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.adaptiveTextPrimary(context),
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.sm),
 
                   if (pack.items.isEmpty)
-                    const Center(
+                    Center(
                       child: Padding(
-                        padding: EdgeInsets.all(32.0),
-                        child: Text('This study pack contains no materials.', style: TextStyle(color: AppColors.textMuted)),
+                        padding: const EdgeInsets.all(32.0),
+                        child: Text(
+                          'This study pack contains no materials.',
+                          style: TextStyle(color: AppColors.adaptiveTextMuted(context)),
+                        ),
                       ),
                     )
                   else
-                    Card(
-                      color: AppColors.surface,
-                      shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
+                    AppCard.standard(
+                      padding: EdgeInsets.zero,
                       child: ListView.separated(
                         shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),
@@ -222,9 +251,15 @@ class _StudyPackDetailScreenState extends ConsumerState<StudyPackDetailScreen> {
                               backgroundColor: AppColors.primaryLight.withValues(alpha: 0.12),
                               child: Text('${index + 1}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.primaryLight)),
                             ),
-                            title: Text(item.materialTitle, style: AppTypography.body.copyWith(fontWeight: FontWeight.w600)),
-                            subtitle: Text(item.materialType, style: AppTypography.caption.copyWith(color: AppColors.textMuted)),
-                            trailing: const Icon(Icons.chevron_right, size: 18, color: AppColors.textMuted),
+                            title: Text(
+                              item.materialTitle,
+                              style: AppTypography.body.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.adaptiveTextPrimary(ctx),
+                              ),
+                            ),
+                            subtitle: Text(item.materialType, style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(ctx))),
+                            trailing: Icon(Icons.chevron_right, size: 18, color: AppColors.adaptiveTextMuted(ctx)),
                             onTap: () {
                               context.push('/material/${item.materialId}');
                             },
@@ -237,6 +272,7 @@ class _StudyPackDetailScreenState extends ConsumerState<StudyPackDetailScreen> {
             ),
           ),
         ),
+      ),
       ),
     );
   }

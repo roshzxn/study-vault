@@ -20,6 +20,59 @@ class HybridRetriever implements Retriever {
     LocalDbService? localDb,
   })  : _localDb = localDb ?? LocalDbService.instance;
 
+  static const Set<String> _stopwords = {
+    'the', 'and', 'for', 'are', 'but', 'not', 'you', 'all', 'can', 'had', 'her',
+    'was', 'one', 'our', 'out', 'day', 'get', 'has', 'him', 'his', 'how', 'its',
+    'may', 'new', 'now', 'old', 'see', 'two', 'who', 'did', 'let', 'put', 'say',
+    'she', 'too', 'use', 'what', 'when', 'where', 'which', 'while', 'with',
+    'from', 'that', 'this', 'they', 'them', 'then', 'than', 'into', 'over',
+    'your', 'will', 'would', 'could', 'should', 'about', 'after', 'again',
+    'also', 'because', 'been', 'before', 'being', 'between', 'both', 'does',
+    'done', 'each', 'even', 'here', 'just', 'like', 'make', 'many', 'more',
+    'most', 'much', 'must', 'only', 'other', 'same', 'some', 'such', 'take',
+    'their', 'there', 'these', 'those', 'very', 'want', 'well', 'were', 'why',
+  };
+
+  /// Tokenizes text into whole-word term frequency counts (case-insensitive).
+  Map<String, int> _computeTermCounts(String text) {
+    final counts = <String, int>{};
+    if (text.isEmpty) return counts;
+    for (final token in text.toLowerCase().split(RegExp(r'[^\w]+'))) {
+      if (token.length >= 3) {
+        counts[token] = (counts[token] ?? 0) + 1;
+      }
+    }
+    return counts;
+  }
+
+  /// Computes a normalized BM25-inspired keyword score in [0.0, 0.95].
+  double _computeBm25Score({
+    required Set<String> queryTokens,
+    required Map<String, int> textTermCounts,
+    required Map<String, int> titleTermCounts,
+    required int textLength,
+  }) {
+    if (queryTokens.isEmpty || textLength == 0) return 0.0;
+    double termFrequencyScore = 0.0;
+    const double k1 = 1.2;
+    const double b = 0.75;
+    final double lenNorm = (1.0 - b) + (b * (textLength / 400.0).clamp(0.5, 3.0));
+
+    for (final token in queryTokens) {
+      final bodyTf = textTermCounts[token] ?? 0;
+      final titleTf = titleTermCounts[token] ?? 0;
+      final tf = bodyTf + (titleTf * 2);
+
+      if (tf > 0) {
+        final double bm25Tf = (tf * (k1 + 1.0)) / (tf + (k1 * lenNorm));
+        termFrequencyScore += bm25Tf;
+      }
+    }
+
+    if (termFrequencyScore <= 0.0) return 0.0;
+    return (termFrequencyScore / (queryTokens.length * 2.2)).clamp(0.0, 0.95);
+  }
+
   @override
   Future<List<RetrievedChunk>> retrieve(RetrievalQuery query) async {
     final cleanQuery = query.queryText.trim();
@@ -65,11 +118,11 @@ class HybridRetriever implements Retriever {
       final Map<String, RetrievedChunk> vectorMatches = {};
       final Map<String, RetrievedChunk> keywordMatches = {};
 
-      // Tokenize query for keyword matching
+      // Tokenize query for keyword matching (filter common English stopwords)
       final queryTokens = cleanQuery
           .toLowerCase()
           .split(RegExp(r'[^\w]+'))
-          .where((t) => t.length >= 3)
+          .where((t) => t.length >= 3 && !_stopwords.contains(t))
           .toSet();
 
       // Evaluate chunks
@@ -105,17 +158,18 @@ class HybridRetriever implements Retriever {
           }
         }
 
-        // Keyword Term Frequency Scoring
+        // Keyword / BM25 Term Frequency with Length Normalization
         if (queryTokens.isNotEmpty && text.isNotEmpty) {
-          final lowerText = text.toLowerCase();
-          final lowerTitle = title.toLowerCase();
-          int matchCount = 0;
-          for (final token in queryTokens) {
-            if (lowerText.contains(token)) matchCount += 2;
-            if (lowerTitle.contains(token)) matchCount += 3;
-          }
-          if (matchCount > 0) {
-            final keywordScore = (matchCount / (queryTokens.length * 2.5)).clamp(0.4, 0.95);
+          final textTermCounts = _computeTermCounts(text);
+          final titleTermCounts = _computeTermCounts(title);
+          final bm25Score = _computeBm25Score(
+            queryTokens: queryTokens,
+            textTermCounts: textTermCounts,
+            titleTermCounts: titleTermCounts,
+            textLength: text.length,
+          );
+
+          if (bm25Score > 0.0) {
             keywordMatches[chunkId] = RetrievedChunk(
               chunkId: chunkId,
               materialId: materialId,
@@ -123,8 +177,8 @@ class HybridRetriever implements Retriever {
               pageNumber: pageNum,
               chunkIndex: chunkIdx,
               text: text,
-              score: keywordScore,
-              matchType: 'keyword',
+              score: bm25Score,
+              matchType: queryVector.isEmpty ? 'bm25_offline' : 'keyword',
             );
           }
         }
@@ -132,9 +186,42 @@ class HybridRetriever implements Retriever {
 
       // If document_chunks had no hits, search material full text / notes as fallback
       if (vectorMatches.isEmpty && keywordMatches.isEmpty) {
-        final fallbackHits = await _searchMaterialsContentFallback(query, authorizedMaterials, queryTokens);
+        final fallbackHits = await _searchMaterialsContentFallback(
+          query,
+          authorizedMaterials,
+          queryTokens,
+        );
         if (fallbackHits.isNotEmpty) {
           return fallbackHits.take(query.topK).toList();
+        }
+
+        // If user explicitly scoped specific materials (e.g. "Summarize", "Explain simply",
+        // "Compare documents", "Create quiz") or used a broad study task prompt on a scoped
+        // subject, inject representative chunks in reading order instead of falsely abstaining.
+        final hasExplicitMaterialScope =
+            (query.materialId != null && query.materialId!.trim().isNotEmpty) ||
+            (query.materialIds != null && query.materialIds!.any((id) => id.trim().isNotEmpty));
+        final hasBroadIntentWithSubjectScope =
+            (query.subjectId != null && query.subjectId!.trim().isNotEmpty) &&
+            _isBroadStudyTaskQuery(cleanQuery);
+
+        if (hasExplicitMaterialScope || hasBroadIntentWithSubjectScope) {
+          if (chunkRows.isNotEmpty) {
+            return _selectRepresentativeChunks(
+              chunkRows: chunkRows,
+              authorizedMaterials: authorizedMaterials,
+              topK: query.topK,
+            );
+          }
+          final broadFallbackHits = await _searchMaterialsContentFallback(
+            query,
+            authorizedMaterials,
+            queryTokens,
+            allowBroadSelectedFallback: true,
+          );
+          if (broadFallbackHits.isNotEmpty) {
+            return broadFallbackHits.take(query.topK).toList();
+          }
         }
       }
 
@@ -160,7 +247,7 @@ class HybridRetriever implements Retriever {
           matchType = 'semantic';
         } else {
           finalScore = kScore;
-          matchType = 'keyword';
+          matchType = queryVector.isEmpty ? 'bm25_offline' : 'keyword';
         }
 
         final base = v ?? k!;
@@ -179,7 +266,20 @@ class HybridRetriever implements Retriever {
 
       // 5. Rank by score descending and deduplicate redundant chunks
       scoredChunks.sort((a, b) => b.score.compareTo(a.score));
-      return scoredChunks.take(query.topK).toList();
+      final uniqueChunks = <RetrievedChunk>[];
+      final seenKeys = <String>{};
+
+      for (final chunk in scoredChunks) {
+        final snippet = chunk.text.replaceAll(RegExp(r'\s+'), ' ').trim();
+        final prefix = snippet.length > 80 ? snippet.substring(0, 80) : snippet;
+        final key = '${chunk.materialId}_${chunk.pageNumber}_$prefix';
+        if (!seenKeys.contains(key)) {
+          seenKeys.add(key);
+          uniqueChunks.add(chunk);
+        }
+        if (uniqueChunks.length >= query.topK) break;
+      }
+      return uniqueChunks;
     } catch (e) {
       debugPrint('Hybrid retrieval failed: $e');
       return [];
@@ -192,16 +292,40 @@ class HybridRetriever implements Retriever {
     final Map<String, String> materials = {}; // materialId -> title
 
     // 1. User's own active materials
-    final whereClauses = <String>['user_id = ?', 'is_archived = 0'];
+    final whereClauses = <String>['user_id = ?', 'is_archived = 0', 'deleted_at IS NULL'];
     final whereArgs = <dynamic>[query.userId];
+    Set<String>? subjectFilterIds;
 
-    if (query.materialId != null && query.materialId!.isNotEmpty) {
+    if (query.materialIds != null && query.materialIds!.isNotEmpty) {
+      final placeholders = List.filled(query.materialIds!.length, '?').join(',');
+      whereClauses.add('id IN ($placeholders)');
+      whereArgs.addAll(query.materialIds!);
+    } else if (query.materialId != null && query.materialId!.isNotEmpty) {
       whereClauses.add('id = ?');
       whereArgs.add(query.materialId);
     }
     if (query.subjectId != null && query.subjectId!.isNotEmpty) {
-      whereClauses.add('subject_id = ?');
-      whereArgs.add(query.subjectId);
+      final rawSubj = query.subjectId!.trim();
+      final resolvedIds = <String>{rawSubj};
+      try {
+        final subjectRows = await db.query(
+          'academic_subjects',
+          columns: ['id'],
+          where:
+              'user_id = ? AND deleted_at IS NULL AND (LOWER(id) = LOWER(?) OR LOWER(name) = LOWER(?) OR LOWER(code) = LOWER(?))',
+          whereArgs: [query.userId, rawSubj, rawSubj, rawSubj],
+        );
+        for (final sr in subjectRows) {
+          final sid = sr['id'] as String?;
+          if (sid != null && sid.isNotEmpty) resolvedIds.add(sid);
+        }
+      } catch (e) {
+        debugPrint('HybridRetriever: Error resolving subject filter "$rawSubj": $e');
+      }
+      subjectFilterIds = resolvedIds;
+      final subjPlaceholders = List.filled(resolvedIds.length, '?').join(',');
+      whereClauses.add('subject_id IN ($subjPlaceholders)');
+      whereArgs.addAll(resolvedIds);
     }
     if (query.workspaceId != null && query.workspaceId!.isNotEmpty) {
       whereClauses.add('workspace_id = ?');
@@ -223,20 +347,46 @@ class HybridRetriever implements Retriever {
       materials[r['id'] as String] = (r['title'] as String?) ?? 'Study Material';
     }
 
-    // 2. Active shared materials (if includeShared is true and specific material is not isolated)
+    // 2. Active shared materials (if includeShared is true and specific single material is not isolated)
     if (query.includeShared && query.materialId == null) {
       try {
+        final shareWhereClauses = <String>[
+          's.recipient_id = ?',
+          "s.status = 'active'",
+          's.revoked_at IS NULL',
+          "(s.expires_at IS NULL OR datetime(s.expires_at) > datetime('now'))",
+          'm.deleted_at IS NULL',
+          'm.is_archived = 0',
+        ];
+        final shareWhereArgs = <dynamic>[query.userId];
+
+        if (query.materialIds != null && query.materialIds!.isNotEmpty) {
+          final placeholders = List.filled(query.materialIds!.length, '?').join(',');
+          shareWhereClauses.add('s.resource_id IN ($placeholders)');
+          shareWhereArgs.addAll(query.materialIds!);
+        }
+        if (subjectFilterIds != null && subjectFilterIds.isNotEmpty) {
+          final subjPlaceholders = List.filled(subjectFilterIds.length, '?').join(',');
+          shareWhereClauses.add('m.subject_id IN ($subjPlaceholders)');
+          shareWhereArgs.addAll(subjectFilterIds);
+        }
+        if (query.workspaceId != null && query.workspaceId!.isNotEmpty) {
+          shareWhereClauses.add('m.workspace_id = ?');
+          shareWhereArgs.add(query.workspaceId);
+        }
+        if (query.academicPeriodId != null && query.academicPeriodId!.isNotEmpty) {
+          shareWhereClauses.add('m.academic_period_id = ?');
+          shareWhereArgs.add(query.academicPeriodId);
+        }
+
         final shareRows = await db.rawQuery(
           '''
           SELECT s.resource_id, m.title
           FROM shares s
           JOIN materials m ON s.resource_id = m.id
-          WHERE s.recipient_id = ?
-            AND s.status = 'active'
-            AND s.revoked_at IS NULL
-            AND (s.expires_at IS NULL OR s.expires_at > datetime('now'))
+          WHERE ${shareWhereClauses.join(' AND ')}
           ''',
-          [query.userId],
+          shareWhereArgs,
         );
 
         for (final r in shareRows) {
@@ -250,12 +400,81 @@ class HybridRetriever implements Retriever {
     return materials;
   }
 
+  /// Returns true when the prompt is a generic study directive (e.g. "Summarize", "Explain simply")
+  /// rather than a specific factual lookup that should abstain if missing.
+  bool _isBroadStudyTaskQuery(String queryText) {
+    final lower = queryText.toLowerCase();
+    const broadPhrases = [
+      'summarize',
+      'summary',
+      'explain',
+      'overview',
+      'review',
+      'key points',
+      'takeaways',
+      'flashcards',
+      'quiz',
+      'compare',
+      'notes',
+      'study guide',
+    ];
+    return broadPhrases.any((p) => lower.contains(p));
+  }
+
+  /// Distributes representative chunks evenly across all selected/authorized materials
+  /// in ascending page/chunk order so multi-document selection and broad prompts receive
+  /// balanced context from every chosen source.
+  List<RetrievedChunk> _selectRepresentativeChunks({
+    required List<Map<String, Object?>> chunkRows,
+    required Map<String, String> authorizedMaterials,
+    required int topK,
+  }) {
+    final byMaterial = <String, List<RetrievedChunk>>{};
+    for (final row in chunkRows) {
+      final text = (row['text'] as String?) ?? '';
+      if (text.trim().isEmpty) continue;
+      final materialId = row['material_id'] as String;
+      final title = (row['material_title'] as String?) ??
+          authorizedMaterials[materialId] ??
+          'Material';
+      final chunk = RetrievedChunk(
+        chunkId: row['id'] as String,
+        materialId: materialId,
+        materialTitle: title,
+        pageNumber: (row['page_number'] as num?)?.toInt() ?? 1,
+        chunkIndex: (row['chunk_index'] as num?)?.toInt() ?? 0,
+        text: text,
+        score: 0.78,
+        matchType: 'selected_material_context',
+      );
+      byMaterial.putIfAbsent(materialId, () => []).add(chunk);
+    }
+
+    final selected = <RetrievedChunk>[];
+    final queues = byMaterial.values.toList();
+    int round = 0;
+    while (selected.length < topK) {
+      bool addedAny = false;
+      for (final list in queues) {
+        if (round < list.length) {
+          selected.add(list[round]);
+          addedAny = true;
+          if (selected.length >= topK) break;
+        }
+      }
+      if (!addedAny) break;
+      round++;
+    }
+    return selected;
+  }
+
   /// Fallback search into raw material text/notes when document_chunks have not been generated.
   Future<List<RetrievedChunk>> _searchMaterialsContentFallback(
     RetrievalQuery query,
     Map<String, String> authorizedMaterials,
-    Set<String> queryTokens,
-  ) async {
+    Set<String> queryTokens, {
+    bool allowBroadSelectedFallback = false,
+  }) async {
     final db = await _localDb.database;
     final idList = authorizedMaterials.keys.toList();
     final placeholders = List.filled(idList.length, '?').join(',');
@@ -311,24 +530,29 @@ class HybridRetriever implements Retriever {
         }
       }
 
+      final titleTermCounts = _computeTermCounts(title);
+
       // Score each window against query tokens
       for (final win in windows) {
         final winText = win['text'] as String;
         if (winText.isEmpty) continue;
 
-        int matches = 0;
-        final lowerText = winText.toLowerCase();
-        final lowerTitle = title.toLowerCase();
+        final bm25Score = queryTokens.isNotEmpty
+            ? _computeBm25Score(
+                queryTokens: queryTokens,
+                textTermCounts: _computeTermCounts(winText),
+                titleTermCounts: titleTermCounts,
+                textLength: winText.length,
+              )
+            : 0.0;
 
-        for (final t in queryTokens) {
-          if (lowerText.contains(t)) matches += 2;
-          if (lowerTitle.contains(t)) matches += 3;
-        }
-
-        if (matches > 0 || queryTokens.isEmpty) {
-          final score = queryTokens.isEmpty
-              ? 0.7
-              : (matches / (queryTokens.length * 2.0)).clamp(0.4, 0.95);
+        if (bm25Score > 0.0 || allowBroadSelectedFallback) {
+          final double score;
+          if (bm25Score > 0.0) {
+            score = allowBroadSelectedFallback && bm25Score < 0.72 ? 0.72 : bm25Score;
+          } else {
+            score = 0.72;
+          }
 
           results.add(RetrievedChunk(
             chunkId: 'content_${id}_${win['index']}',
@@ -338,7 +562,9 @@ class HybridRetriever implements Retriever {
             chunkIndex: win['index'] as int,
             text: winText,
             score: score,
-            matchType: 'keyword',
+            matchType: allowBroadSelectedFallback && bm25Score == 0.0
+                ? 'selected_material_context'
+                : 'keyword',
           ));
         }
       }

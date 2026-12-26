@@ -1,0 +1,15 @@
+{
+  "name": "study-vault-promo-motion",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Deterministic 60fps motion graphics teaser for Study Vault built with Bang Motion",
+  "scripts": {
+    "dev": "python3 serve.py",
+    "export": "node export-frames.mjs",
+    "encode": "ffmpeg -y -framerate 60 -i frames/f%05d.png -c:v libx264 -pix_fmt yuv420p -crf 16 study-vault-promo.mp4",
+    "build:video": "npm run export && npm run encode"
+  },
+  "dependencies": {
+    "puppeteer-core": "^22.0.0"
+  }
+}

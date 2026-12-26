@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
+import 'package:study_vault/core/design/widgets/app_modal.dart';
 import 'package:study_vault/features/academic/domain/models/models.dart';
 import '../../domain/models/models.dart';
 
@@ -94,10 +95,8 @@ class _MoveDialogState extends State<MoveDialog> {
       return true;
     }).toList();
 
-    return AlertDialog(
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-      title: Text(widget.title, style: AppTypography.title),
+    return AppModal(
+      title: widget.title,
       content: SizedBox(
         width: double.maxFinite,
         child: SingleChildScrollView(
@@ -111,13 +110,13 @@ class _MoveDialogState extends State<MoveDialog> {
                   'Select Subject',
                   style: AppTypography.caption.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textSecondary,
+                    color: AppColors.adaptiveTextSecondary(context),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 DropdownButtonFormField<String?>(
                   initialValue: _selectedSubjectId,
-                  dropdownColor: AppColors.surface,
+                  dropdownColor: AppColors.adaptiveSurface(context),
                   decoration: InputDecoration(
                     border: OutlineInputBorder(borderRadius: AppRadius.button),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -149,7 +148,7 @@ class _MoveDialogState extends State<MoveDialog> {
                 'Select Destination Folder',
                 style: AppTypography.caption.copyWith(
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textSecondary,
+                  color: AppColors.adaptiveTextSecondary(context),
                 ),
               ),
               const SizedBox(height: AppSpacing.xs),
@@ -162,7 +161,7 @@ class _MoveDialogState extends State<MoveDialog> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     RadioListTile<String?>(
-                      title: Text('Root level (no folder)', style: AppTypography.body),
+                      title: Text('Root level (no folder)', style: AppTypography.body.copyWith(color: AppColors.adaptiveTextPrimary(context))),
                       value: null,
                       activeColor: AppColors.primaryLight,
                       contentPadding: EdgeInsets.zero,
@@ -173,7 +172,7 @@ class _MoveDialogState extends State<MoveDialog> {
                         title: Text(
                           f.name,
                           style: AppTypography.body.copyWith(
-                            color: isInvalid ? AppColors.textMuted : AppColors.textPrimary,
+                            color: isInvalid ? AppColors.adaptiveTextMuted(context) : AppColors.adaptiveTextPrimary(context),
                           ),
                         ),
                         subtitle: isInvalid
@@ -195,7 +194,7 @@ class _MoveDialogState extends State<MoveDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: Text('Cancel', style: AppTypography.button.copyWith(color: AppColors.textSecondary)),
+          child: Text('Cancel', style: AppTypography.button.copyWith(color: AppColors.adaptiveTextSecondary(context))),
         ),
         ElevatedButton(
           onPressed: () {

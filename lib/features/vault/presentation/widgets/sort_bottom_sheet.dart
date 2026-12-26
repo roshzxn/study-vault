@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
+import 'package:study_vault/core/design/widgets/app_bottom_sheet.dart';
 import '../../domain/models/models.dart';
 
 /// Modal bottom sheet allowing selection of material sorting strategy.
@@ -18,13 +19,11 @@ class SortBottomSheet extends StatelessWidget {
     required MaterialSortOption currentSort,
     required ValueChanged<MaterialSortOption> onSelectSort,
   }) {
-    return showModalBottomSheet(
+    return AppBottomSheet.show(
       context: context,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: AppRadius.bottomSheet,
-      ),
-      builder: (ctx) => SortBottomSheet(
+      isScrollable: false,
+      padding: EdgeInsets.zero,
+      child: SortBottomSheet(
         currentSort: currentSort,
         onSelectSort: onSelectSort,
       ),
@@ -45,7 +44,7 @@ class SortBottomSheet extends StatelessWidget {
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.border,
+                  color: AppColors.adaptiveBorder(context),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -57,7 +56,7 @@ class SortBottomSheet extends StatelessWidget {
                 'Sort Materials',
                 style: AppTypography.title.copyWith(
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
+                  color: AppColors.adaptiveTextPrimary(context),
                 ),
               ),
             ),
@@ -68,7 +67,7 @@ class SortBottomSheet extends StatelessWidget {
                 title: Text(
                   option.label,
                   style: AppTypography.body.copyWith(
-                    color: isSelected ? AppColors.primaryLight : AppColors.textPrimary,
+                    color: isSelected ? AppColors.primaryLight : AppColors.adaptiveTextPrimary(context),
                     fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
                   ),
                 ),

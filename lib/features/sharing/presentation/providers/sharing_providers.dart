@@ -394,12 +394,15 @@ class NotificationsNotifier extends StateNotifier<NotificationsState> {
   String get _userId => _ref.read(authRepositoryProvider).getCurrentUser()?.id ?? 'guest';
 
   Future<void> loadNotifications() async {
+    if (!mounted) return;
     state = state.copyWith(isLoading: true);
     try {
       final notifs = await _repo.getNotifications(_userId);
       final count = await _repo.getUnreadNotificationCount(_userId);
+      if (!mounted) return;
       state = state.copyWith(notifications: notifs, unreadCount: count, isLoading: false);
     } catch (_) {
+      if (!mounted) return;
       state = state.copyWith(isLoading: false);
     }
   }

@@ -14,6 +14,12 @@ class AppRadius {
   static const double xl = 20;
   static const double full = 9999;
 
+  // Liquid Glass Geometry Tokens
+  static const double glassCard = 20;
+  static const double glassSheet = 28;
+  static const double glassCapsule = 32;
+  static const double glassModal = 24;
+
   // Radius Tokens
   static const Radius rNone = Radius.zero;
   static const Radius rXs = Radius.circular(xs);
@@ -38,4 +44,12 @@ class AppRadius {
   static const BorderRadius chip = brSm;
   static const BorderRadius modal = brLg;
   static const BorderRadius bottomSheet = BorderRadius.vertical(top: rXl);
+
+  /// Apple iOS squircle corner smoothing shape.
+  static ShapeBorder squircle([double radius = lg, BorderSide side = BorderSide.none]) {
+    return ContinuousRectangleBorder(
+      borderRadius: BorderRadius.circular(radius * 1.45),
+      side: side,
+    );
+  }
 }

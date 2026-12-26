@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_vault/core/design/design_system.dart';
+import 'package:study_vault/features/planner/presentation/providers/planner_providers.dart';
 import '../providers/progress_provider.dart';
 
 class ProgressScreen extends ConsumerWidget {
@@ -12,21 +13,38 @@ class ProgressScreen extends ConsumerWidget {
     final statsAsync = ref.watch(topicProgressProvider);
     final generalStats = ref.watch(studyStatsProvider);
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
+    return AppGlassBackdrop(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppTopBar(
         title: 'Study Analytics & Mastery',
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppColors.textPrimary),
-          onPressed: () => context.pop(),
+        leading: Center(
+          child: Padding(
+            padding: const EdgeInsets.only(left: 10),
+            child: AppGlassIconButton(
+              icon: AppIcons.back,
+              size: 36,
+              iconSize: 18,
+              tooltip: 'Back',
+              onPressed: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/profile');
+                }
+              },
+            ),
+          ),
         ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, 120),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, AppSpacing.xxl),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildSummaryCard(generalStats),
+            _buildSummaryCard(context, generalStats),
+            const SizedBox(height: AppSpacing.md),
+            _buildPlannerMetricsCard(context, ref),
             const SizedBox(height: AppSpacing.xl),
 
             Text(
@@ -53,13 +71,13 @@ class ProgressScreen extends ConsumerWidget {
                       width: double.infinity,
                       padding: const EdgeInsets.all(AppSpacing.lg),
                       decoration: BoxDecoration(
-                        color: AppColors.surface,
+                        color: AppColors.adaptiveSurface(context),
                         borderRadius: AppRadius.card,
-                        border: AppBorders.allStandard,
+                        border: Border.all(color: AppColors.adaptiveBorder(context), width: AppBorders.subtleWidth),
                       ),
                       child: Column(
                         children: [
-                          const Icon(Icons.psychology_outlined, size: 40, color: AppColors.textMuted),
+                          Icon(Icons.psychology_outlined, size: 40, color: AppColors.adaptiveTextMuted(context)),
                           const SizedBox(height: AppSpacing.sm),
                           Text(
                             'No topic progress recorded yet.',
@@ -69,7 +87,7 @@ class ProgressScreen extends ConsumerWidget {
                           Text(
                             'Practice flashcards or take quizzes to track topic mastery and accuracy!',
                             textAlign: TextAlign.center,
-                            style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+                            style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextSecondary(context)),
                           ),
                         ],
                       ),
@@ -99,9 +117,9 @@ class ProgressScreen extends ConsumerWidget {
                       width: double.infinity,
                       padding: const EdgeInsets.all(AppSpacing.md),
                       decoration: BoxDecoration(
-                        color: AppColors.surface,
+                        color: AppColors.adaptiveSurface(context),
                         borderRadius: AppRadius.card,
-                        border: AppBorders.allStandard,
+                        border: Border.all(color: AppColors.adaptiveBorder(context), width: AppBorders.subtleWidth),
                       ),
                       child: Row(
                         children: [
@@ -110,7 +128,7 @@ class ProgressScreen extends ConsumerWidget {
                           Expanded(
                             child: Text(
                               'No weak areas identified! Outstanding mastery across topics.',
-                              style: AppTypography.bodySmall.copyWith(color: AppColors.textSecondary),
+                              style: AppTypography.bodySmall.copyWith(color: AppColors.adaptiveTextSecondary(context)),
                             ),
                           ),
                         ],
@@ -125,7 +143,7 @@ class ProgressScreen extends ConsumerWidget {
                         border: Border.all(color: AppColors.amber.withValues(alpha: 0.3)),
                       ),
                       child: Material(
-                        color: AppColors.surface,
+                        color: AppColors.adaptiveSurface(context),
                         borderRadius: AppRadius.card,
                         clipBehavior: Clip.antiAlias,
                         child: ListTile(
@@ -133,7 +151,7 @@ class ProgressScreen extends ConsumerWidget {
                           title: Text(topic, style: AppTypography.bodySmall.copyWith(fontWeight: FontWeight.w600)),
                           subtitle: Text(
                             'Recommended for practice review',
-                            style: AppTypography.caption.copyWith(color: AppColors.textMuted),
+                            style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(context)),
                           ),
                           trailing: FilledButton.tonalIcon(
                             style: FilledButton.styleFrom(
@@ -152,10 +170,62 @@ class ProgressScreen extends ConsumerWidget {
           ],
         ),
       ),
+      ),
     );
   }
 
-  Widget _buildSummaryCard(Map<String, dynamic> stats) {
+  Widget _buildPlannerMetricsCard(BuildContext context, WidgetRef ref) {
+    final todayMinutes = ref.watch(todayStudyMinutesProvider);
+    final sessions = ref.watch(studySessionsProvider).valueOrNull ?? const [];
+    final monthMinutes = sessions.fold<int>(0, (s, e) => s + e.actualMinutes);
+    final attendance = ref.watch(subjectAttendanceSummariesProvider);
+    final held = attendance.fold<int>(0, (s, e) => s + e.totalClasses);
+    final attended = attendance.fold<int>(0, (s, e) => s + e.attendedClasses);
+    final attPct = held == 0 ? 100.0 : (attended / held) * 100.0;
+    final textPrimary = AppColors.adaptiveTextPrimary(context);
+    final textSecondary = AppColors.adaptiveTextSecondary(context);
+
+    return AppCard.standard(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${todayMinutes}m', style: AppTypography.title.copyWith(color: textPrimary)),
+                Text('Focused Today', style: AppTypography.caption.copyWith(color: textSecondary)),
+              ],
+            ),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${(monthMinutes / 60).toStringAsFixed(1)}h',
+                    style: AppTypography.title.copyWith(color: textPrimary)),
+                Text('30-Day Study', style: AppTypography.caption.copyWith(color: textSecondary)),
+              ],
+            ),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${attPct.toStringAsFixed(0)}%',
+                    style: AppTypography.title.copyWith(
+                      color: attPct < 75 ? AppColors.destructive : AppColors.success,
+                    )),
+                Text('Attendance Avg', style: AppTypography.caption.copyWith(color: textSecondary)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSummaryCard(BuildContext context, Map<String, dynamic> stats) {
     final double accuracy = (stats['avgAccuracy'] as num?)?.toDouble() ?? 0.0;
     final int totalQuestions = stats['totalQuestions'] as int? ?? 0;
     final int streak = stats['streak'] as int? ?? 1;
@@ -164,20 +234,10 @@ class ProgressScreen extends ConsumerWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF1E1B4B), Color(0xFF312E81)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: AppColors.adaptiveSurface(context),
         borderRadius: AppRadius.card,
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.4)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.25),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        border: Border.all(color: AppColors.adaptiveBorder(context)),
+        boxShadow: AppElevation.subtle,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -187,13 +247,14 @@ class ProgressScreen extends ConsumerWidget {
             children: [
               Text(
                 'Overall Accuracy',
-                style: AppTypography.caption.copyWith(color: Colors.white70, fontWeight: FontWeight.w600),
+                style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextSecondary(context), fontWeight: FontWeight.w600),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.12),
-                  borderRadius: AppRadius.brSm,
+                  color: AppColors.adaptiveSurfaceSecondary(context),
+                  borderRadius: AppRadius.chip,
+                  border: Border.all(color: AppColors.adaptiveBorder(context)),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -202,7 +263,7 @@ class ProgressScreen extends ConsumerWidget {
                     const SizedBox(width: 4),
                     Text(
                       '$streak day streak',
-                      style: AppTypography.caption.copyWith(color: Colors.white, fontWeight: FontWeight.bold),
+                      style: AppTypography.caption.tabular.copyWith(color: AppColors.adaptiveTextPrimary(context), fontWeight: FontWeight.bold),
                     ),
                   ],
                 ),
@@ -212,9 +273,8 @@ class ProgressScreen extends ConsumerWidget {
           const SizedBox(height: 6),
           Text(
             '${(accuracy * 100).toStringAsFixed(1)}%',
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 44,
+            style: AppTypography.display.tabular.copyWith(
+              color: AppColors.adaptiveTextPrimary(context),
               fontWeight: FontWeight.w800,
               letterSpacing: -1,
             ),
@@ -222,7 +282,7 @@ class ProgressScreen extends ConsumerWidget {
           const SizedBox(height: 4),
           Text(
             'Across $totalQuestions practice questions answered',
-            style: AppTypography.caption.copyWith(color: Colors.white60),
+            style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(context)),
           ),
         ],
       ),
@@ -237,47 +297,51 @@ class ProgressScreen extends ConsumerWidget {
 
     return Container(
       margin: const EdgeInsets.only(bottom: AppSpacing.xs),
-      decoration: BoxDecoration(
+      child: AppPressable(
+        backgroundColor: AppColors.adaptiveSurface(context),
+        border: Border.all(color: AppColors.adaptiveBorder(context)),
         borderRadius: AppRadius.card,
-        border: AppBorders.allStandard,
-      ),
-      child: Material(
-        color: AppColors.surface,
-        borderRadius: AppRadius.card,
-        clipBehavior: Clip.antiAlias,
-        child: ListTile(
-          onTap: () => context.push('/study/${Uri.encodeComponent(stat.topic)}'),
-          title: Text(
-            stat.topic,
-            style: AppTypography.bodySmall.copyWith(fontWeight: FontWeight.w600),
-          ),
-          subtitle: Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(3),
-              child: LinearProgressIndicator(
-                value: stat.accuracy.clamp(0.0, 1.0),
-                minHeight: 6,
-                backgroundColor: AppColors.surfaceSecondary,
-                valueColor: AlwaysStoppedAnimation<Color>(barColor),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
+        onTap: () => context.push('/study/${Uri.encodeComponent(stat.topic)}'),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    stat.topic,
+                    style: AppTypography.bodySmall.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 6),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(3),
+                    child: LinearProgressIndicator(
+                      value: stat.accuracy.clamp(0.0, 1.0),
+                      minHeight: 6,
+                      backgroundColor: AppColors.adaptiveSurfaceSecondary(context),
+                      valueColor: AlwaysStoppedAnimation<Color>(barColor),
+                    ),
+                  ),
+                ],
               ),
             ),
-          ),
-          trailing: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: barColor.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              '$percent%',
-              style: TextStyle(
-                color: barColor,
-                fontWeight: FontWeight.bold,
-                fontSize: 12,
+            const SizedBox(width: AppSpacing.md),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: barColor.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                '$percent%',
+                style: AppTypography.caption.tabular.copyWith(
+                  color: barColor,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
-          ),
+          ],
         ),
       ),
     );

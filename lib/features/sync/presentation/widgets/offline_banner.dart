@@ -53,8 +53,8 @@ class OfflineBanner extends ConsumerWidget {
     String label;
 
     if (syncState.isOffline) {
-      bg = AppColors.surfaceSecondary;
-      fg = AppColors.textSecondary;
+      bg = AppColors.adaptiveSurfaceSecondary(context);
+      fg = AppColors.adaptiveTextSecondary(context);
       icon = Icons.cloud_off_rounded;
       label = 'Offline';
     } else if (syncState.isSyncing) {
@@ -68,8 +68,8 @@ class OfflineBanner extends ConsumerWidget {
       icon = Icons.sync_problem_rounded;
       label = 'Sync issue';
     } else if (hasPending) {
-      bg = AppColors.surfaceSecondary;
-      fg = AppColors.textMuted;
+      bg = AppColors.adaptiveSurfaceSecondary(context);
+      fg = AppColors.adaptiveTextMuted(context);
       icon = Icons.cloud_queue_rounded;
       label = 'Changes pending';
     } else {
@@ -119,9 +119,9 @@ class OfflineBanner extends ConsumerWidget {
     Widget? action;
 
     if (syncState.isOffline) {
-      bg = AppColors.surfaceSecondary;
-      borderColor = AppColors.border;
-      fg = AppColors.textSecondary;
+      bg = AppColors.adaptiveSurfaceSecondary(context);
+      borderColor = AppColors.adaptiveBorder(context);
+      fg = AppColors.adaptiveTextSecondary(context);
       icon = Icons.cloud_off_rounded;
       message = hasPending
           ? 'Working offline. Changes are saved locally and will sync when connected.'
@@ -153,9 +153,9 @@ class OfflineBanner extends ConsumerWidget {
         ),
       );
     } else if (hasPending) {
-      bg = AppColors.surface;
-      borderColor = AppColors.border;
-      fg = AppColors.textSecondary;
+      bg = AppColors.adaptiveSurface(context);
+      borderColor = AppColors.adaptiveBorder(context);
+      fg = AppColors.adaptiveTextSecondary(context);
       icon = Icons.cloud_upload_outlined;
       message = 'Unsynced changes waiting in outbox queue.';
       action = TextButton(

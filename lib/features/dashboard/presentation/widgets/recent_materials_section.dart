@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
+import 'package:study_vault/core/design/widgets/app_card.dart';
+import 'package:study_vault/core/design/widgets/app_pressable.dart';
 import 'package:study_vault/features/dashboard/domain/models/dashboard_models.dart';
 
 /// Preview section displaying recent materials across the active workspace.
@@ -17,13 +19,8 @@ class RecentMaterialsSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasMaterials = materials.isNotEmpty;
 
-    return Container(
+    return AppCard.standard(
       padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: AppRadius.card,
-        border: AppBorders.allStandard,
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -40,7 +37,7 @@ class RecentMaterialsSection extends StatelessWidget {
                 'Recent',
                 style: AppTypography.subtitle.copyWith(
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
+                  color: AppColors.adaptiveTextPrimary(context),
                 ),
               ),
             ],
@@ -55,7 +52,7 @@ class RecentMaterialsSection extends StatelessWidget {
               child: Text(
                 'No recent materials yet.',
                 style: AppTypography.caption.copyWith(
-                  color: AppColors.textSecondary,
+                  color: AppColors.adaptiveTextSecondary(context),
                   fontSize: 13,
                 ),
               ),
@@ -65,31 +62,56 @@ class RecentMaterialsSection extends StatelessWidget {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: materials.length,
-              separatorBuilder: (_, _) => const Divider(
+              separatorBuilder: (_, _) => Divider(
                 height: 14,
-                color: AppColors.cardBorder,
+                color: AppColors.adaptiveBorder(context),
               ),
               itemBuilder: (context, index) {
                 final item = materials[index];
-                return InkWell(
-                  onTap: () => context.push('/vault/material/${item.id}'),
-                  borderRadius: AppRadius.card,
+                IconData iconData;
+                Color iconColor;
+                switch (item.type.toUpperCase()) {
+                  case 'NOTE':
+                    iconData = Icons.edit_note_rounded;
+                    iconColor = AppColors.fileNote;
+                    break;
+                  case 'IMAGE':
+                  case 'IMG':
+                    iconData = Icons.image_rounded;
+                    iconColor = AppColors.fileImage;
+                    break;
+                  case 'LINK':
+                  case 'URL':
+                    iconData = Icons.link_rounded;
+                    iconColor = AppColors.fileAudio;
+                    break;
+                  case 'PDF':
+                    iconData = Icons.picture_as_pdf_rounded;
+                    iconColor = AppColors.filePdf;
+                    break;
+                  default:
+                    iconData = Icons.description_rounded;
+                    iconColor = AppColors.primaryLight;
+                }
+
+                return AppPressable(
+                  onTap: () => context.push('/material/${item.id}'),
+                  borderRadius: AppRadius.brSm,
+                  padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Container(
                         margin: const EdgeInsets.only(top: 2),
-                        padding: const EdgeInsets.all(4),
+                        padding: const EdgeInsets.all(5),
                         decoration: BoxDecoration(
-                          color: AppColors.surfaceSecondary,
+                          color: iconColor.withValues(alpha: 0.12),
                           borderRadius: AppRadius.chip,
                         ),
                         child: Icon(
-                          item.type.toUpperCase() == 'NOTE'
-                              ? Icons.edit_note_rounded
-                              : Icons.picture_as_pdf_outlined,
+                          iconData,
                           size: 16,
-                          color: AppColors.primaryLight,
+                          color: iconColor,
                         ),
                       ),
                       const SizedBox(width: AppSpacing.sm),
@@ -102,7 +124,7 @@ class RecentMaterialsSection extends StatelessWidget {
                               style: AppTypography.body.copyWith(
                                 fontWeight: FontWeight.w600,
                                 fontSize: 13,
-                                color: AppColors.textPrimary,
+                                color: AppColors.adaptiveTextPrimary(context),
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -110,8 +132,8 @@ class RecentMaterialsSection extends StatelessWidget {
                             const SizedBox(height: 2),
                             Text(
                               item.formattedSubtitle,
-                              style: AppTypography.caption.copyWith(
-                                color: AppColors.textMuted,
+                              style: AppTypography.caption.tabular.copyWith(
+                                color: AppColors.adaptiveTextMuted(context),
                                 fontSize: 11,
                               ),
                               maxLines: 1,

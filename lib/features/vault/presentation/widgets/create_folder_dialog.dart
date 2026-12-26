@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
+import 'package:study_vault/core/design/widgets/app_modal.dart';
 
 /// Dialog to create a new folder with non-empty validation.
 class CreateFolderDialog extends StatefulWidget {
@@ -57,23 +58,9 @@ class _CreateFolderDialogState extends State<CreateFolderDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-      title: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.12),
-              borderRadius: AppRadius.button,
-            ),
-            child: const Icon(Icons.create_new_folder_outlined, color: AppColors.primaryLight, size: 20),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Text(widget.title, style: AppTypography.title),
-        ],
-      ),
+    return AppModal(
+      title: widget.title,
+      icon: Icons.create_new_folder_outlined,
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -81,20 +68,20 @@ class _CreateFolderDialogState extends State<CreateFolderDialog> {
           if (widget.parentFolderName != null) ...[
             Text(
               'Inside: ${widget.parentFolderName}',
-              style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+              style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextSecondary(context)),
             ),
             const SizedBox(height: AppSpacing.sm),
           ],
           TextField(
             controller: _controller,
             autofocus: true,
-            style: AppTypography.body.copyWith(color: AppColors.textPrimary),
+            style: AppTypography.body.copyWith(color: AppColors.adaptiveTextPrimary(context)),
             decoration: InputDecoration(
               labelText: 'Folder Name',
               hintText: 'e.g., Unit 3, Revision, Lab Notes',
               errorText: _errorText,
-              labelStyle: AppTypography.caption.copyWith(color: AppColors.textSecondary),
-              hintStyle: AppTypography.caption.copyWith(color: AppColors.textMuted),
+              labelStyle: AppTypography.caption.copyWith(color: AppColors.adaptiveTextSecondary(context)),
+              hintStyle: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(context)),
               border: OutlineInputBorder(borderRadius: AppRadius.button),
             ),
             onSubmitted: (_) => _submit(),
@@ -104,7 +91,7 @@ class _CreateFolderDialogState extends State<CreateFolderDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: Text('Cancel', style: AppTypography.button.copyWith(color: AppColors.textSecondary)),
+          child: Text('Cancel', style: AppTypography.button.copyWith(color: AppColors.adaptiveTextSecondary(context))),
         ),
         ElevatedButton(
           onPressed: _submit,

@@ -14,23 +14,6 @@ import 'package:study_vault/features/sharing/presentation/screens/create_study_p
 import 'package:study_vault/features/sharing/presentation/screens/study_pack_detail_screen.dart';
 import 'package:study_vault/features/sharing/presentation/screens/privacy_sharing_settings_screen.dart';
 
-/// Custom FAB location ensuring buttons in sub-tabs float comfortably above the bottom navigation bar.
-class FloatingAboveNavLocation extends FloatingActionButtonLocation {
-  final double bottomClearance;
-  const FloatingAboveNavLocation({this.bottomClearance = 100.0});
-
-  @override
-  Offset getOffset(ScaffoldPrelayoutGeometry scaffoldGeometry) {
-    final double fabX = scaffoldGeometry.scaffoldSize.width -
-        scaffoldGeometry.floatingActionButtonSize.width -
-        20.0;
-    final double fabY = scaffoldGeometry.scaffoldSize.height -
-        scaffoldGeometry.floatingActionButtonSize.height -
-        bottomClearance;
-    return Offset(fabX, fabY);
-  }
-}
-
 /// Phase 9: Student Sharing, Study Groups, Study Packs, and Collaboration Suite.
 class SharedScreen extends ConsumerStatefulWidget {
   const SharedScreen({super.key});
@@ -56,32 +39,17 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
   }
 
   void _handleRevokeAccess(ShareItem item) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await AppModal.confirmCupertino(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-        title: const Text('Stop Sharing?'),
-        content: Text(
+      title: 'Stop Sharing?',
+      message:
           'Stop sharing "${item.resourceTitle}" with @${item.recipientUsername ?? "student"}? '
-          'They will lose access to this shared resource. Note: Any independent copy they already saved into their personal Vault will remain in their Vault.',
-          style: AppTypography.body.copyWith(color: AppColors.textSecondary),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Stop Sharing', style: TextStyle(color: Colors.white)),
-          ),
-        ],
-      ),
+          'They will lose access to this shared resource. Any copy already saved into their Vault remains theirs.',
+      confirmText: 'Stop Sharing',
+      isDestructive: true,
     );
 
-    if (confirmed == true && mounted) {
+    if (confirmed && mounted) {
       await ref.read(sharedByMeProvider.notifier).revokeShare(item.id);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -92,19 +60,18 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
   }
 
   void _showNotificationsSheet(BuildContext context) {
-    showModalBottomSheet(
+    AppBottomSheet.show<void>(
       context: context,
-      backgroundColor: AppColors.surface,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (_) => DraggableScrollableSheet(
-        initialChildSize: 0.7,
-        maxChildSize: 0.9,
-        minChildSize: 0.4,
-        expand: false,
-        builder: (_, scrollCtrl) => _buildNotificationsSheetContent(scrollCtrl),
+      isScrollable: false,
+      padding: EdgeInsets.zero,
+      child: SizedBox(
+        height: MediaQuery.sizeOf(context).height * 0.72,
+        child: Builder(
+          builder: (sheetCtx) => _buildNotificationsSheetContent(
+            sheetCtx,
+            ScrollController(),
+          ),
+        ),
       ),
     );
   }
@@ -114,41 +81,41 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
     final unreadNotifs = ref.watch(shareNotificationsProvider).unreadCount;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.surface,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/home');
-            }
-          },
-        ),
-        title: Text(
-          'Shared & Collaboration',
-          style: AppTypography.subtitle.copyWith(fontWeight: FontWeight.bold, color: AppColors.textPrimary),
-        ),
+      backgroundColor: Colors.transparent,
+      appBar: AppTopBar(
+        title: 'Shared',
+        leading: (GoRouter.maybeOf(context)?.canPop() ?? (Navigator.maybeOf(context)?.canPop() ?? false))
+            ? Center(
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 10),
+                  child: AppGlassIconButton(
+                    icon: AppIcons.back,
+                    size: 36,
+                    iconSize: 18,
+                    tooltip: 'Back',
+                    onPressed: () {
+                      if (GoRouter.maybeOf(context)?.canPop() ?? false) {
+                        context.pop();
+                      } else if (Navigator.maybeOf(context)?.canPop() ?? false) {
+                        Navigator.of(context).pop();
+                      }
+                    },
+                  ),
+                ),
+              )
+            : null,
         actions: [
           IconButton(
-            icon: const Icon(Icons.person_search_rounded, color: AppColors.textPrimary),
+            icon: Icon(Icons.person_search_rounded, color: AppColors.adaptiveTextPrimary(context)),
             tooltip: 'Search Students',
             onPressed: () => StudentSearchSheet.show(context),
-          ),
-          IconButton(
-            icon: const Icon(Icons.qr_code_rounded, color: AppColors.textPrimary),
-            tooltip: 'My Study Vault QR',
-            onPressed: () => QrDiscoveryModal.show(context),
           ),
           // Notification Bell
           Stack(
             alignment: Alignment.center,
             children: [
               IconButton(
-                icon: const Icon(Icons.notifications_outlined, color: AppColors.textPrimary),
+                icon: Icon(Icons.notifications_outlined, color: AppColors.adaptiveTextPrimary(context)),
                 tooltip: 'Sharing Notifications',
                 onPressed: () => _showNotificationsSheet(context),
               ),
@@ -172,21 +139,63 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
                 ),
             ],
           ),
-          IconButton(
-            icon: const Icon(Icons.shield_outlined, color: AppColors.textPrimary),
-            tooltip: 'Privacy & Sharing Settings',
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const PrivacySharingSettingsScreen()),
-              );
+          PopupMenuButton<String>(
+            icon: Icon(Icons.more_horiz_rounded, color: AppColors.adaptiveTextPrimary(context)),
+            tooltip: 'More Options',
+            onSelected: (value) {
+              switch (value) {
+                case 'classrooms':
+                  context.push('/classrooms');
+                  break;
+                case 'qr':
+                  QrDiscoveryModal.show(context);
+                  break;
+                case 'privacy':
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const PrivacySharingSettingsScreen()),
+                  );
+                  break;
+              }
             },
+            itemBuilder: (ctx) => const [
+              PopupMenuItem(
+                value: 'classrooms',
+                child: Row(
+                  children: [
+                    Icon(Icons.school_outlined, size: 18, color: AppColors.primary),
+                    SizedBox(width: 10),
+                    Text('Classrooms'),
+                  ],
+                ),
+              ),
+              PopupMenuItem(
+                value: 'qr',
+                child: Row(
+                  children: [
+                    Icon(Icons.qr_code_rounded, size: 18),
+                    SizedBox(width: 10),
+                    Text('My Study Vault QR'),
+                  ],
+                ),
+              ),
+              PopupMenuItem(
+                value: 'privacy',
+                child: Row(
+                  children: [
+                    Icon(Icons.shield_outlined, size: 18),
+                    SizedBox(width: 10),
+                    Text('Privacy & Sharing'),
+                  ],
+                ),
+              ),
+            ],
           ),
         ],
         bottom: TabBar(
           controller: _tabController,
           indicatorColor: AppColors.primaryLight,
           labelColor: AppColors.primaryLight,
-          unselectedLabelColor: AppColors.textMuted,
+          unselectedLabelColor: AppColors.adaptiveTextMuted(context),
           labelStyle: AppTypography.subtitle.copyWith(fontWeight: FontWeight.w600, fontSize: 13),
           tabs: const [
             Tab(text: 'Shared With Me'),
@@ -199,9 +208,9 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
         child: TabBarView(
           controller: _tabController,
           children: [
-            _buildSharedWithMeTab(),
-            _buildSharedByMeTab(),
-            _buildUnifiedGroupsTab(),
+            _buildSharedWithMeTab(context),
+            _buildSharedByMeTab(context),
+            _buildUnifiedGroupsTab(context),
           ],
         ),
       ),
@@ -211,7 +220,7 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
   // ===========================================================================
   // TAB 1: SHARED WITH ME
   // ===========================================================================
-  Widget _buildSharedWithMeTab() {
+  Widget _buildSharedWithMeTab(BuildContext context) {
     final state = ref.watch(sharedWithMeProvider);
 
     if (state.isLoading) {
@@ -236,115 +245,117 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
     return RefreshIndicator(
       onRefresh: () => ref.read(sharedWithMeProvider.notifier).loadItems(),
       child: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 120),
+        padding: EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, AppDimensions.bottomNavClearance(context)),
         itemCount: state.items.length,
         separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
         itemBuilder: (ctx, index) {
           final item = state.items[index];
           final isExpired = item.isExpired;
 
-          return Card(
-            color: AppColors.surface,
-            shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 18,
-                        backgroundColor: isExpired ? AppColors.textMuted.withValues(alpha: 0.15) : AppColors.primaryLight.withValues(alpha: 0.15),
-                        child: Icon(
-                          Icons.description_outlined,
-                          size: 18,
-                          color: isExpired ? AppColors.textMuted : AppColors.primaryLight,
-                        ),
+          return AppCard.standard(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 18,
+                      backgroundColor: isExpired
+                          ? AppColors.adaptiveTextMuted(ctx).withValues(alpha: 0.15)
+                          : AppColors.primaryLight.withValues(alpha: 0.15),
+                      child: Icon(
+                        Icons.description_outlined,
+                        size: 18,
+                        color: isExpired ? AppColors.adaptiveTextMuted(ctx) : AppColors.primaryLight,
                       ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              item.resourceTitle,
-                              style: AppTypography.body.copyWith(
-                                fontWeight: FontWeight.bold,
-                                decoration: isExpired ? TextDecoration.lineThrough : null,
-                              ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.resourceTitle,
+                            style: AppTypography.body.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.adaptiveTextPrimary(ctx),
+                              decoration: isExpired ? TextDecoration.lineThrough : null,
                             ),
-                            Text(
-                              'Shared by @${item.ownerUsername?.replaceAll('@', '') ?? "scholar"} • ${item.relativeCreatedTime}',
-                              style: AppTypography.caption.copyWith(color: AppColors.textMuted),
-                            ),
-                          ],
-                        ),
+                          ),
+                          Text(
+                            'Shared by @${item.ownerUsername?.replaceAll('@', '') ?? "scholar"} • ${item.relativeCreatedTime}',
+                            style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(ctx)),
+                          ),
+                        ],
                       ),
-                      // Status Badge
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: item.status.color.withValues(alpha: 0.12),
-                          borderRadius: AppRadius.chip,
-                        ),
-                        child: Text(
-                          item.displayStatusText,
-                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: item.status.color),
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (item.message?.isNotEmpty == true) ...[
-                    const SizedBox(height: AppSpacing.sm),
+                    ),
+                    // Status Badge
                     Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(AppSpacing.sm),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
-                        color: AppColors.surfaceSecondary,
+                        color: item.status.color.withValues(alpha: 0.12),
                         borderRadius: AppRadius.chip,
                       ),
                       child: Text(
-                        '"${item.message!}"',
-                        style: AppTypography.caption.copyWith(fontStyle: FontStyle.italic, color: AppColors.textSecondary),
+                        item.displayStatusText,
+                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: item.status.color),
                       ),
                     ),
                   ],
+                ),
+                if (item.message?.isNotEmpty == true) ...[
                   const SizedBox(height: AppSpacing.sm),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      if (!isExpired)
-                        TextButton.icon(
-                          icon: const Icon(Icons.visibility_outlined, size: 16),
-                          label: const Text('Open'),
-                          onPressed: () {
-                            context.push('/material/${item.resourceId}');
-                          },
-                        ),
-                      if (!isExpired && item.canSaveCopy) ...[
-                        const SizedBox(width: 8),
-                        ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primaryLight,
-                            foregroundColor: Colors.white,
-                            shape: const RoundedRectangleBorder(borderRadius: AppRadius.button),
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                          ),
-                          icon: const Icon(Icons.save_alt_rounded, size: 16),
-                          label: const Text('Save to Library'),
-                          onPressed: () => SaveToVaultDialog.show(context, share: item),
-                        ),
-                      ],
-                      IconButton(
-                        icon: const Icon(Icons.close_rounded, size: 18, color: AppColors.textMuted),
-                        tooltip: 'Remove from Shared',
-                        onPressed: () => ref.read(sharedWithMeProvider.notifier).removeItem(item.id),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(AppSpacing.sm),
+                    decoration: BoxDecoration(
+                      color: AppColors.adaptiveSurfaceSecondary(ctx),
+                      borderRadius: AppRadius.chip,
+                    ),
+                    child: Text(
+                      '"${item.message!}"',
+                      style: AppTypography.caption.copyWith(
+                        fontStyle: FontStyle.italic,
+                        color: AppColors.adaptiveTextSecondary(ctx),
                       ),
-                    ],
+                    ),
                   ),
                 ],
-              ),
+                const SizedBox(height: AppSpacing.sm),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    if (!isExpired)
+                      TextButton.icon(
+                        icon: const Icon(Icons.visibility_outlined, size: 16),
+                        label: const Text('Open'),
+                        onPressed: () {
+                          context.push('/material/${item.resourceId}');
+                        },
+                      ),
+                    if (!isExpired && item.canSaveCopy) ...[
+                      const SizedBox(width: 8),
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primaryLight,
+                          foregroundColor: Colors.white,
+                          shape: const RoundedRectangleBorder(borderRadius: AppRadius.button),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        ),
+                        icon: const Icon(Icons.save_alt_rounded, size: 16),
+                        label: const Text('Save to Library'),
+                        onPressed: () => SaveToVaultDialog.show(context, share: item),
+                      ),
+                    ],
+                    IconButton(
+                      icon: Icon(Icons.close_rounded, size: 18, color: AppColors.adaptiveTextMuted(ctx)),
+                      tooltip: 'Remove from Shared',
+                      onPressed: () => ref.read(sharedWithMeProvider.notifier).removeItem(item.id),
+                    ),
+                  ],
+                ),
+              ],
             ),
           );
         },
@@ -355,7 +366,7 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
   // ===========================================================================
   // TAB 2: SHARED BY ME
   // ===========================================================================
-  Widget _buildSharedByMeTab() {
+  Widget _buildSharedByMeTab(BuildContext context) {
     final state = ref.watch(sharedByMeProvider);
 
     if (state.isLoading) {
@@ -370,8 +381,8 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
             icon: Icons.send_outlined,
             title: 'Shared by me',
             description: 'You haven\'t shared any materials yet. Open any material in your Vault to share with classmates.',
-            actionText: 'Go to Vault',
-            onAction: () => context.go('/vault'),
+            actionText: 'Go to Library',
+            onAction: () => context.push('/library'),
           ),
         ),
       );
@@ -380,76 +391,78 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
     return RefreshIndicator(
       onRefresh: () => ref.read(sharedByMeProvider.notifier).loadItems(),
       child: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 120),
+        padding: EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, AppDimensions.bottomNavClearance(context)),
         itemCount: state.items.length,
         separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
         itemBuilder: (ctx, index) {
           final item = state.items[index];
 
-          return Card(
-            color: AppColors.surface,
-            shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const CircleAvatar(
-                        radius: 18,
-                        backgroundColor: Color(0x1A10B981),
-                        child: Icon(Icons.arrow_outward_rounded, size: 18, color: Color(0xFF10B981)),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(item.resourceTitle, style: AppTypography.body.copyWith(fontWeight: FontWeight.bold)),
-                            Text(
-                              'Shared with @${item.recipientUsername?.replaceAll('@', '') ?? "student"} • ${item.expiryDescription}',
-                              style: AppTypography.caption.copyWith(color: AppColors.textMuted),
+          return AppCard.standard(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 18,
+                      backgroundColor: AppColors.emerald.withValues(alpha: 0.15),
+                      child: const Icon(Icons.arrow_outward_rounded, size: 18, color: AppColors.emerald),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.resourceTitle,
+                            style: AppTypography.body.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.adaptiveTextPrimary(ctx),
                             ),
-                          ],
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: item.status.color.withValues(alpha: 0.12),
-                          borderRadius: AppRadius.chip,
-                        ),
-                        child: Text(
-                          item.displayStatusText,
-                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: item.status.color),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Permissions: ${item.permissions.map((p) => p.label).join(', ')}',
-                        style: AppTypography.caption.copyWith(color: AppColors.textSecondary, fontSize: 12),
-                      ),
-                      if (item.isActive)
-                        OutlinedButton(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: AppColors.error,
-                            side: const BorderSide(color: AppColors.error),
-                            shape: const RoundedRectangleBorder(borderRadius: AppRadius.button),
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           ),
-                          onPressed: () => _handleRevokeAccess(item),
-                          child: const Text('Revoke Access', style: TextStyle(fontSize: 12)),
+                          Text(
+                            'Shared with @${item.recipientUsername?.replaceAll('@', '') ?? "student"} • ${item.expiryDescription}',
+                            style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(ctx)),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: item.status.color.withValues(alpha: 0.12),
+                        borderRadius: AppRadius.chip,
+                      ),
+                      child: Text(
+                        item.displayStatusText,
+                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: item.status.color),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Permissions: ${item.permissions.map((p) => p.label).join(', ')}',
+                      style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextSecondary(ctx), fontSize: 12),
+                    ),
+                    if (item.isActive)
+                      OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.error,
+                          side: const BorderSide(color: AppColors.error),
+                          shape: const RoundedRectangleBorder(borderRadius: AppRadius.button),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         ),
-                    ],
-                  ),
-                ],
-              ),
+                        onPressed: () => _handleRevokeAccess(item),
+                        child: const Text('Revoke Access', style: TextStyle(fontSize: 12)),
+                      ),
+                  ],
+                ),
+              ],
             ),
           );
         },
@@ -460,18 +473,18 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
   // ===========================================================================
   // TAB 3: UNIFIED GROUPS & PACKS
   // ===========================================================================
-  Widget _buildUnifiedGroupsTab() {
+  Widget _buildUnifiedGroupsTab(BuildContext context) {
     return Column(
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
           child: Material(
-            color: AppColors.surfaceSecondary,
+            color: AppColors.adaptiveSurfaceSecondary(context),
             borderRadius: BorderRadius.circular(12),
             child: Container(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.cardBorder),
+                border: Border.all(color: AppColors.adaptiveBorder(context)),
               ),
               padding: const EdgeInsets.all(4),
               child: Row(
@@ -483,7 +496,7 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
                       child: Ink(
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         decoration: BoxDecoration(
-                          color: _groupsSubTab == 0 ? AppColors.surface : Colors.transparent,
+                          color: _groupsSubTab == 0 ? AppColors.adaptiveSurface(context) : Colors.transparent,
                           borderRadius: BorderRadius.circular(10),
                           boxShadow: _groupsSubTab == 0
                               ? [
@@ -501,14 +514,14 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
                             Icon(
                               Icons.groups_rounded,
                               size: 16,
-                              color: _groupsSubTab == 0 ? AppColors.primaryLight : AppColors.textSecondary,
+                              color: _groupsSubTab == 0 ? AppColors.primaryLight : AppColors.adaptiveTextSecondary(context),
                             ),
                             const SizedBox(width: 6),
                             Text(
                               'Study Groups',
                               style: AppTypography.caption.copyWith(
                                 fontWeight: _groupsSubTab == 0 ? FontWeight.bold : FontWeight.normal,
-                                color: _groupsSubTab == 0 ? AppColors.textPrimary : AppColors.textSecondary,
+                                color: _groupsSubTab == 0 ? AppColors.adaptiveTextPrimary(context) : AppColors.adaptiveTextSecondary(context),
                               ),
                             ),
                           ],
@@ -523,7 +536,7 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
                       child: Ink(
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         decoration: BoxDecoration(
-                          color: _groupsSubTab == 1 ? AppColors.surface : Colors.transparent,
+                          color: _groupsSubTab == 1 ? AppColors.adaptiveSurface(context) : Colors.transparent,
                           borderRadius: BorderRadius.circular(10),
                           boxShadow: _groupsSubTab == 1
                               ? [
@@ -541,14 +554,14 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
                             Icon(
                               Icons.folder_zip_outlined,
                               size: 16,
-                              color: _groupsSubTab == 1 ? AppColors.primaryLight : AppColors.textSecondary,
+                              color: _groupsSubTab == 1 ? AppColors.primaryLight : AppColors.adaptiveTextSecondary(context),
                             ),
                             const SizedBox(width: 6),
                             Text(
                               'Study Packs',
                               style: AppTypography.caption.copyWith(
                                 fontWeight: _groupsSubTab == 1 ? FontWeight.bold : FontWeight.normal,
-                                color: _groupsSubTab == 1 ? AppColors.textPrimary : AppColors.textSecondary,
+                                color: _groupsSubTab == 1 ? AppColors.adaptiveTextPrimary(context) : AppColors.adaptiveTextSecondary(context),
                               ),
                             ),
                           ],
@@ -562,7 +575,7 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
           ),
         ),
         Expanded(
-          child: _groupsSubTab == 0 ? _buildGroupsTab() : _buildStudyPacksTab(),
+          child: _groupsSubTab == 0 ? _buildGroupsTab(context) : _buildStudyPacksTab(context),
         ),
       ],
     );
@@ -571,7 +584,7 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
   // ===========================================================================
   // SUB-VIEW: STUDY GROUPS
   // ===========================================================================
-  Widget _buildGroupsTab() {
+  Widget _buildGroupsTab(BuildContext context) {
     final groupsState = ref.watch(studyGroupsProvider);
 
     return Scaffold(
@@ -602,57 +615,57 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
               : RefreshIndicator(
                   onRefresh: () => ref.read(studyGroupsProvider.notifier).loadGroups(),
                   child: ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 120),
+                    padding: EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, AppDimensions.bottomNavClearance(context)),
                     itemCount: groupsState.groups.length,
                     separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
                     itemBuilder: (ctx, index) {
                       final group = groupsState.groups[index];
-                      return Card(
-                        color: AppColors.surface,
-                        shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-                        child: InkWell(
-                          borderRadius: AppRadius.card,
-                          onTap: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(builder: (_) => GroupDetailScreen(group: group)),
-                            );
-                          },
-                          child: Padding(
-                            padding: const EdgeInsets.all(AppSpacing.md),
-                            child: Row(
-                              children: [
-                                CircleAvatar(
-                                  radius: 22,
-                                  backgroundColor: AppColors.primaryLight.withValues(alpha: 0.15),
-                                  child: const Icon(Icons.groups_rounded, color: AppColors.primaryLight),
-                                ),
-                                const SizedBox(width: AppSpacing.md),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(group.name, style: AppTypography.body.copyWith(fontWeight: FontWeight.bold, fontSize: 16)),
-                                      if (group.description?.isNotEmpty == true) ...[
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          group.description!,
-                                          style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ],
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        'Owner: ${group.displayOwner} • ${group.memberCount} members',
-                                        style: AppTypography.caption.copyWith(color: AppColors.textMuted, fontSize: 11),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const Icon(Icons.chevron_right, color: AppColors.textMuted),
-                              ],
+                      return AppCard.interactive(
+                        padding: const EdgeInsets.all(AppSpacing.md),
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(builder: (_) => GroupDetailScreen(group: group)),
+                          );
+                        },
+                        child: Row(
+                          children: [
+                            CircleAvatar(
+                              radius: 22,
+                              backgroundColor: AppColors.primaryLight.withValues(alpha: 0.15),
+                              child: const Icon(Icons.groups_rounded, color: AppColors.primaryLight),
                             ),
-                          ),
+                            const SizedBox(width: AppSpacing.md),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    group.name,
+                                    style: AppTypography.body.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 16,
+                                      color: AppColors.adaptiveTextPrimary(ctx),
+                                    ),
+                                  ),
+                                  if (group.description?.isNotEmpty == true) ...[
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      group.description!,
+                                      style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextSecondary(ctx)),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    'Owner: ${group.displayOwner} • ${group.memberCount} members',
+                                    style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(ctx), fontSize: 11),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Icon(Icons.chevron_right, color: AppColors.adaptiveTextMuted(ctx)),
+                          ],
                         ),
                       );
                     },
@@ -664,14 +677,14 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
   // ===========================================================================
   // TAB 4: STUDY PACKS
   // ===========================================================================
-  Widget _buildStudyPacksTab() {
+  Widget _buildStudyPacksTab(BuildContext context) {
     final packsState = ref.watch(studyPacksProvider);
 
     return Scaffold(
       backgroundColor: Colors.transparent,
       floatingActionButtonLocation: const FloatingAboveNavLocation(),
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: const Color(0xFF8B5CF6),
+        backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.folder_zip_outlined),
         label: const Text('Create Pack'),
@@ -703,57 +716,60 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
               : RefreshIndicator(
                   onRefresh: () => ref.read(studyPacksProvider.notifier).loadPacks(),
                   child: ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 120),
+                    padding: EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, AppDimensions.bottomNavClearance(context)),
                     itemCount: packsState.packs.length,
                     separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
                     itemBuilder: (ctx, index) {
                       final pack = packsState.packs[index];
-                      return Card(
-                        color: AppColors.surface,
-                        shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-                        child: InkWell(
-                          borderRadius: AppRadius.card,
-                          onTap: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(builder: (_) => StudyPackDetailScreen(pack: pack)),
-                            );
-                          },
-                          child: Padding(
-                            padding: const EdgeInsets.all(AppSpacing.md),
-                            child: Row(
-                              children: [
-                                CircleAvatar(
-                                  radius: 22,
-                                  backgroundColor: const Color(0xFF8B5CF6).withValues(alpha: 0.15),
-                                  child: const Icon(Icons.folder_zip_outlined, color: Color(0xFF8B5CF6)),
-                                ),
-                                const SizedBox(width: AppSpacing.md),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(pack.name, style: AppTypography.body.copyWith(fontWeight: FontWeight.bold, fontSize: 16)),
-                                      if (pack.description?.isNotEmpty == true) ...[
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          pack.description!,
-                                          style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ],
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        'Created by ${pack.displayOwner} • ${pack.itemCount} materials',
-                                        style: AppTypography.caption.copyWith(color: AppColors.textMuted, fontSize: 11),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const Icon(Icons.chevron_right, color: AppColors.textMuted),
-                              ],
+                      return AppPressable(
+                        backgroundColor: AppColors.adaptiveSurface(ctx),
+                        border: Border.all(color: AppColors.adaptiveBorder(ctx)),
+                        borderRadius: AppRadius.card,
+                        padding: const EdgeInsets.all(AppSpacing.md),
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(builder: (_) => StudyPackDetailScreen(pack: pack)),
+                          );
+                        },
+                        child: Row(
+                          children: [
+                            CircleAvatar(
+                              radius: 22,
+                              backgroundColor: AppColors.primaryLight.withValues(alpha: 0.15),
+                              child: const Icon(Icons.folder_zip_outlined, color: AppColors.primaryLight),
                             ),
-                          ),
+                            const SizedBox(width: AppSpacing.md),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    pack.name,
+                                    style: AppTypography.body.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 16,
+                                      color: AppColors.adaptiveTextPrimary(ctx),
+                                    ),
+                                  ),
+                                  if (pack.description?.isNotEmpty == true) ...[
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      pack.description!,
+                                      style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextSecondary(ctx)),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    'Created by ${pack.displayOwner} • ${pack.itemCount} materials',
+                                    style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(ctx), fontSize: 11),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Icon(Icons.chevron_right, color: AppColors.adaptiveTextMuted(ctx)),
+                          ],
                         ),
                       );
                     },
@@ -762,7 +778,7 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
     );
   }
 
-  Widget _buildNotificationsSheetContent(ScrollController scrollCtrl) {
+  Widget _buildNotificationsSheetContent(BuildContext context, ScrollController scrollCtrl) {
     final notifsState = ref.watch(shareNotificationsProvider);
     final notifsNotifier = ref.read(shareNotificationsProvider.notifier);
 
@@ -775,7 +791,10 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
             children: [
               Text(
                 'Sharing Notifications',
-                style: AppTypography.subtitle.copyWith(fontWeight: FontWeight.bold),
+                style: AppTypography.subtitle.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.adaptiveTextPrimary(context),
+                ),
               ),
               if (notifsState.notifications.isNotEmpty)
                 TextButton(
@@ -811,14 +830,15 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
                         notif.title,
                         style: AppTypography.body.copyWith(
                           fontWeight: notif.isRead ? FontWeight.normal : FontWeight.bold,
+                          color: AppColors.adaptiveTextPrimary(ctx),
                         ),
                       ),
                       subtitle: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(notif.message, style: AppTypography.caption.copyWith(color: AppColors.textSecondary)),
+                          Text(notif.message, style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextSecondary(ctx))),
                           const SizedBox(height: 2),
-                          Text(notif.relativeTime, style: AppTypography.caption.copyWith(color: AppColors.textMuted, fontSize: 11)),
+                          Text(notif.relativeTime, style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(ctx), fontSize: 11)),
                         ],
                       ),
                       onTap: () {

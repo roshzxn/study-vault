@@ -13,7 +13,7 @@ import 'package:study_vault/features/dashboard/domain/models/dashboard_models.da
 import 'package:study_vault/features/dashboard/presentation/providers/dashboard_provider.dart';
 import 'package:study_vault/features/dashboard/presentation/screens/dashboard_screen.dart';
 import 'package:study_vault/features/dashboard/presentation/screens/subject_detail_screen.dart';
-import 'package:study_vault/features/dashboard/presentation/screens/inbox_screen.dart';
+import 'package:study_vault/features/inbox/presentation/screens/inbox_screen.dart';
 import 'package:study_vault/features/dashboard/presentation/widgets/historical_period_banner.dart';
 import 'package:study_vault/features/dashboard/presentation/widgets/subject_card.dart';
 import 'package:study_vault/features/onboarding/domain/models/onboarding_models.dart';
@@ -54,6 +54,9 @@ class FakeAuthRepository implements AuthRepository {
 
   @override
   Future<void> signInWithGoogle({String? redirectTo}) async {}
+
+  @override
+  Future<void> exchangeCodeOrUrl(String urlOrCode) async {}
 }
 
 class FakeAcademicWorkspaceRepository implements AcademicWorkspaceRepository {
@@ -66,6 +69,11 @@ class FakeAcademicWorkspaceRepository implements AcademicWorkspaceRepository {
 
   int _idCounter = 1;
   String _genId(String prefix) => '${prefix}_${_idCounter++}';
+
+  @override
+  Future<({int workspacesMerged, int yearsMerged, int periodsMerged})>
+      deduplicateHierarchy({required String userId}) async =>
+          (workspacesMerged: 0, yearsMerged: 0, periodsMerged: 0);
 
   @override
   Future<void> ensureInitialized({required String userId}) async {
@@ -903,8 +911,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('B.E Computer Science Engineering'), findsOneWidget);
-      expect(find.text('Search notes, PDFs, subjects...'), findsOneWidget);
+      expect(find.text('Search Study Vault...'), findsOneWidget);
+      expect(find.text('Semester 3'), findsOneWidget);
       expect(find.text('Subjects'), findsOneWidget);
       expect(find.text('Operating Systems'), findsOneWidget);
       expect(find.text('CS-301'), findsOneWidget);
@@ -1005,9 +1013,10 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            authRepositoryProvider.overrideWithValue(fakeAuth),
+            academicWorkspaceRepositoryProvider.overrideWithValue(fakeAcademicRepo),
             inboxProvider.overrideWith(
-              (ref) => InboxNotifier(VaultRepository(), ref)
-                ..state = const InboxState(items: [], isLoading: false),
+              (ref) => _StaticEmptyInboxNotifier(ref),
             ),
           ],
           child: const MaterialApp(
@@ -1016,9 +1025,22 @@ void main() {
         ),
       );
       await tester.pump();
+      await tester.pump();
 
       expect(find.text('Inbox'), findsOneWidget);
       expect(find.text("You're all caught up."), findsOneWidget);
     });
   });
+}
+
+class _StaticEmptyInboxNotifier extends InboxNotifier {
+  _StaticEmptyInboxNotifier(Ref ref) : super(VaultRepository(), ref) {
+    state = const InboxState(items: [], isLoading: false);
+  }
+
+  @override
+  Future<void> init() async {}
+
+  @override
+  Future<void> loadInbox() async {}
 }

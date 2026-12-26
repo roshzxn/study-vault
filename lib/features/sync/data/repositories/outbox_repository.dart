@@ -13,6 +13,33 @@ class OutboxRepository {
 
   static const int maxRetryAttempts = 5;
 
+  /// Collapses pre-existing duplicate pending/failed outbox rows for the same
+  /// `(user_id, entity_type, entity_id, operation)` keeping only the newest row.
+  Future<int> deduplicateOperations({required String userId}) async {
+    final db = await _localDb.database;
+    return db.rawDelete(
+      '''
+      DELETE FROM outbox_operations
+      WHERE user_id = ?
+        AND status IN ('pending', 'failed')
+        AND id NOT IN (
+          SELECT id FROM (
+            SELECT id,
+                   ROW_NUMBER() OVER (
+                     PARTITION BY user_id, entity_type, entity_id, operation
+                     ORDER BY updated_at DESC, created_at DESC, rowid DESC
+                   ) AS rn
+            FROM outbox_operations
+            WHERE user_id = ?
+              AND status IN ('pending', 'failed')
+          )
+          WHERE rn = 1
+        )
+      ''',
+      [userId, userId],
+    );
+  }
+
   /// Enqueues a local mutation for future cloud synchronization.
   Future<OutboxOperation> enqueue({
     required String userId,
@@ -37,9 +64,10 @@ class OutboxRepository {
       final existing = OutboxOperation.fromMap(existingRows.first);
 
       // Coalesce operations:
-      // If previous was CREATE and current is UPDATE -> update payload and keep CREATE
+      // If previous was CREATE and current is CREATE or UPDATE -> merge payload and keep single CREATE
       if (existing.operation == OutboxOperationType.create &&
-          operation == OutboxOperationType.update) {
+          (operation == OutboxOperationType.create ||
+              operation == OutboxOperationType.update)) {
         final mergedPayload = {
           ...?existing.payload,
           ...?payload,

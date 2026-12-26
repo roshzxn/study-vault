@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:study_vault/core/design/tokens/app_icons.dart';
+import 'package:study_vault/core/design/widgets/app_glass_backdrop.dart';
+import 'package:study_vault/core/design/widgets/app_glass_icon_button.dart';
+import 'package:study_vault/core/design/widgets/app_top_bar.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:study_vault/features/scan/presentation/providers/scan_provider.dart';
 
@@ -12,9 +16,31 @@ class ScanScreen extends ConsumerWidget {
     final scanState = ref.watch(scanProvider);
     final scanNotifier = ref.read(scanProvider.notifier);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Scan Study Material'),
+    return AppGlassBackdrop(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppTopBar(
+        title: 'Scan Study Material',
+        leading: Center(
+          child: Padding(
+            padding: const EdgeInsets.only(left: 10),
+            child: AppGlassIconButton(
+              icon: AppIcons.back,
+              size: 36,
+              iconSize: 18,
+              tooltip: 'Back',
+              onPressed: () {
+                if (Navigator.of(context).canPop()) {
+                  Navigator.of(context).pop();
+                } else if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/home');
+                }
+              },
+            ),
+          ),
+        ),
         actions: [
           if (scanState.image != null)
             IconButton(
@@ -109,6 +135,7 @@ class ScanScreen extends ConsumerWidget {
               ),
           ],
         ),
+      ),
       ),
     );
   }

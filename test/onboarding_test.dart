@@ -47,6 +47,9 @@ class MockAuthRepository implements AuthRepository {
 
   @override
   Future<void> signInWithGoogle({String? redirectTo}) async {}
+
+  @override
+  Future<void> exchangeCodeOrUrl(String urlOrCode) async {}
 }
 
 void main() {
@@ -499,14 +502,15 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Check header and cards
+      // Check header and 4 education-level cards
       expect(find.text('What are you organizing?'), findsOneWidget);
-      expect(find.text('College'), findsOneWidget);
-      expect(find.text('School'), findsOneWidget);
-      expect(find.text('Personal Learning'), findsOneWidget);
+      expect(find.text('School Student'), findsOneWidget);
+      expect(find.text('College Student'), findsOneWidget);
+      expect(find.text('University Student'), findsOneWidget);
+      expect(find.text('Other'), findsOneWidget);
 
-      // Tap College Card
-      await tester.tap(find.text('College'));
+      // Tap College Student Card
+      await tester.tap(find.text('College Student'));
       await tester.pumpAndSettle();
 
       // Tap Continue Button

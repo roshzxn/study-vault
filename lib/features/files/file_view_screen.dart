@@ -1,13 +1,13 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_markdown/flutter_markdown.dart';
+import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:go_router/go_router.dart';
 import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
-import '../../core/theme/app_colors.dart';
 import '../../core/providers/database_providers.dart';
 import '../../core/services/file_action_service.dart';
 import '../ai/presentation/providers/chat_provider.dart';
+import 'package:study_vault/core/design/design_system.dart';
 
 final fileDetailsProvider = FutureProvider.family<Map<String, dynamic>?, String>((ref, id) async {
   final repo = ref.watch(fileRepositoryProvider);
@@ -47,6 +47,7 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
   bool _isDarkModeInvert = false;
   String? _textContent;
   String? _pdfLoadError;
+  String? _selectedPdfText;
   int _retryKey = 0;
   bool _showCitationBanner = false;
   bool _didPerformInitialJump = false;
@@ -119,82 +120,67 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
     ref.invalidate(fileDetailsProvider(widget.id));
   }
 
-  void _confirmDelete(BuildContext context, Map<String, dynamic> file) {
-    showDialog(
+  Future<void> _confirmDelete(BuildContext context, Map<String, dynamic> file) async {
+    final ok = await AppModal.confirmCupertino(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surfaceElevated,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Delete Document?'),
-        content: Text('Are you sure you want to delete "${file['name']}" from your vault?'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
-            onPressed: () async {
-              Navigator.pop(ctx);
-              try {
-                await ref.read(fileRepositoryProvider).deleteFile(widget.id, file['storage_path'] ?? '');
-                if (context.mounted) {
-                  if (context.canPop()) {
-                    context.pop();
-                  } else {
-                    context.go('/home');
-                  }
-                  ref.invalidate(fileRepositoryProvider);
-                }
-              } catch (e) {
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Something went wrong: $e'),
-                      action: SnackBarAction(
-                        label: 'Retry',
-                        onPressed: () => _confirmDelete(context, file),
-                      ),
-                    ),
-                  );
-                }
-              }
-            },
-            child: const Text('Delete', style: TextStyle(color: Colors.white)),
-          ),
-        ],
-      ),
+      title: 'Delete Document?',
+      message: 'Are you sure you want to delete "${file['name']}" from your vault?',
+      confirmText: 'Delete',
+      isDestructive: true,
     );
+    if (!ok) return;
+    try {
+      await ref.read(fileRepositoryProvider).deleteFile(widget.id, file['storage_path'] ?? '');
+      if (context.mounted) {
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go('/home');
+        }
+        ref.invalidate(fileRepositoryProvider);
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Something went wrong: $e'),
+            action: SnackBarAction(
+              label: 'Retry',
+              onPressed: () => _confirmDelete(context, file),
+            ),
+          ),
+        );
+      }
+    }
   }
 
   void _showJumpToPageDialog() {
     final pageCtrl = TextEditingController(text: _currentPageNumber.toString());
-    showDialog(
+    AppModal.show<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surfaceElevated,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Jump to Page', style: TextStyle(fontWeight: FontWeight.bold)),
-        content: TextField(
-          controller: pageCtrl,
-          keyboardType: TextInputType.number,
-          autofocus: true,
-          decoration: InputDecoration(
-            labelText: 'Page Number (1 - $_totalPageCount)',
-            hintText: 'e.g., 2',
-          ),
+      title: 'Jump to Page',
+      content: TextField(
+        controller: pageCtrl,
+        keyboardType: TextInputType.number,
+        autofocus: true,
+        decoration: InputDecoration(
+          labelText: 'Page Number (1 - $_totalPageCount)',
+          hintText: 'e.g., 2',
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          ElevatedButton(
-            onPressed: () {
-              final page = int.tryParse(pageCtrl.text.trim());
-              if (page != null && page >= 1 && page <= _totalPageCount) {
-                _pdfViewerController.jumpToPage(page);
-                Navigator.pop(ctx);
-              }
-            },
-            child: const Text('Go'),
-          ),
-        ],
       ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        ElevatedButton(
+          onPressed: () {
+            final page = int.tryParse(pageCtrl.text.trim());
+            if (page != null && page >= 1 && page <= _totalPageCount) {
+              _pdfViewerController.jumpToPage(page);
+              Navigator.pop(context);
+            }
+          },
+          child: const Text('Go'),
+        ),
+      ],
     );
   }
 
@@ -230,14 +216,12 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
   }
 
   void _showAiStudyDrawer(BuildContext context, String fileName) {
-    showModalBottomSheet(
+    AppBottomSheet.show<void>(
       context: context,
-      backgroundColor: AppColors.surfaceElevated,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
-          child: Column(
+      isScrollable: true,
+      padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 12.0),
+      child: Builder(
+        builder: (ctx) => Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -255,9 +239,9 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
                         child: const Icon(Icons.auto_awesome, color: Colors.white, size: 20),
                       ),
                       const SizedBox(width: 12),
-                      const Text(
+                      Text(
                         "AI Study Assistant",
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17, color: AppColors.textPrimary),
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17, color: AppColors.adaptiveTextPrimary(ctx)),
                       ),
                     ],
                   ),
@@ -267,10 +251,10 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
               const SizedBox(height: 6),
               Text(
                 "Active Document: $fileName (Page $_currentPageNumber of $_totalPageCount)",
-                style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 12, color: AppColors.adaptiveTextSecondary(ctx)),
               ),
               const SizedBox(height: 16),
-              const Divider(color: AppColors.border, height: 1),
+              Divider(color: AppColors.adaptiveBorder(ctx), height: 1),
               const SizedBox(height: 8),
 
               ListTile(
@@ -326,14 +310,83 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
                 trailing: const Icon(Icons.chevron_right, size: 20),
                 onTap: () {
                   Navigator.pop(ctx);
-                  ref.read(chatProvider.notifier).setMode('summarize');
-                  ref.read(chatProvider.notifier).sendMessage('Provide a structured summary of $fileName for exam preparation.');
+                  final notifier = ref.read(chatProvider.notifier);
+                  notifier.setMaterial(widget.id, fileName);
+                  notifier.setMode('summarize');
+                  notifier.sendMessage(
+                    'Provide a structured summary of "$fileName" strictly based on its uploaded content.',
+                  );
                   context.push('/ai');
                 },
               ),
             ],
           ),
-        ),
+      ),
+    );
+  }
+
+  void _openAskAiModal(String selectedText, String materialTitle) {
+    AppBottomSheet.show<void>(
+      context: context,
+      isScrollable: true,
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+      child: Builder(
+        builder: (ctx) => Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.auto_awesome_rounded, color: Color(0xFF8B5CF6), size: 20),
+                      const SizedBox(width: 8),
+                      Text('Ask AI on Selected Text', style: Theme.of(ctx).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
+                    ],
+                  ),
+                  IconButton(icon: const Icon(Icons.close_rounded, size: 20), onPressed: () => Navigator.pop(ctx)),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.05),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  selectedText.length > 180 ? '${selectedText.substring(0, 180)}...' : selectedText,
+                  style: const TextStyle(fontSize: 12.5, fontStyle: FontStyle.italic),
+                ),
+              ),
+              const SizedBox(height: 14),
+              ListTile(
+                leading: const Icon(Icons.lightbulb_outline_rounded, color: Colors.amber),
+                title: const Text('Explain this passage simply'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  context.push('/ai?materialId=${widget.id}&materialTitle=${Uri.encodeComponent(materialTitle)}&query=${Uri.encodeComponent("Explain this passage: \"$selectedText\"")}');
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.style_outlined, color: Colors.blueAccent),
+                title: const Text('Generate flashcards from this'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  context.push('/ai?mode=flashcards&materialId=${widget.id}&materialTitle=${Uri.encodeComponent(materialTitle)}&query=${Uri.encodeComponent("Generate high-yield flashcards from this passage: \"$selectedText\"")}');
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.quiz_outlined, color: AppColors.emerald),
+                title: const Text('Quiz me on this concept'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  context.push('/ai?mode=quiz&materialId=${widget.id}&materialTitle=${Uri.encodeComponent(materialTitle)}&query=${Uri.encodeComponent("Create 3 quiz questions based on: \"$selectedText\"")}');
+                },
+              ),
+            ],
+          ),
       ),
     );
   }
@@ -344,19 +397,39 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
 
     return Scaffold(
       backgroundColor: _isDarkModeInvert ? const Color(0xFF0F172A) : Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded),
-          tooltip: 'Back',
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/home');
-            }
-          },
+      floatingActionButton: fileAsync.maybeWhen(
+        data: (file) => file != null
+            ? ContextualAiFloatingButton(
+                heroTag: 'file_view_ai_fab_${widget.id}',
+                materialId: widget.id,
+                materialTitle: file['name'] ?? 'Document',
+                tooltip: 'Ask AI about this page',
+                initialQuery: 'Explain key concepts on page $_currentPageNumber of "${file['name'] ?? 'Document'}".',
+                bottomOffset: 76.0,
+              )
+            : null,
+        orElse: () => null,
+      ),
+      appBar: AppTopBar(
+        leading: Center(
+          child: Padding(
+            padding: const EdgeInsets.only(left: 10),
+            child: AppGlassIconButton(
+              icon: AppIcons.back,
+              size: 36,
+              iconSize: 18,
+              tooltip: 'Back',
+              onPressed: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/home');
+                }
+              },
+            ),
+          ),
         ),
-        title: fileAsync.when(
+        titleWidget: fileAsync.when(
           data: (file) => Text(
             file?['name'] ?? 'Document Viewer',
             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
@@ -366,25 +439,6 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
           error: (e, _) => const Text("Document Viewer"),
         ),
         actions: [
-          // Ask AI about this page
-          IconButton(
-            icon: const Icon(Icons.auto_awesome_rounded, color: AppColors.primaryLight),
-            tooltip: 'Ask AI about this page',
-            onPressed: () {
-              fileAsync.whenData((file) {
-                final fileName = file?['name'] ?? 'Document';
-                ref.read(chatProvider.notifier).setContext(
-                  materialId: widget.id,
-                  materialTitle: fileName,
-                );
-                ref.read(chatProvider.notifier).setMode('explain');
-                ref.read(chatProvider.notifier).sendMessage(
-                  'Explain key concepts on page $_currentPageNumber of "$fileName".',
-                );
-                context.push('/ai?materialId=${widget.id}&materialTitle=${Uri.encodeComponent(fileName)}');
-              });
-            },
-          ),
           // Search in document
           IconButton(
             icon: Icon(_isSearchOpen ? Icons.search_off : Icons.search),
@@ -399,19 +453,7 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
               });
             },
           ),
-          // Jump to page
-          IconButton(
-            icon: const Icon(Icons.my_location_outlined),
-            tooltip: 'Jump to Page',
-            onPressed: _showJumpToPageDialog,
-          ),
-          // Dark Mode / Contrast Toggle
-          IconButton(
-            icon: Icon(_isDarkModeInvert ? Icons.light_mode : Icons.dark_mode_outlined),
-            tooltip: 'Invert Reading Contrast',
-            onPressed: () => setState(() => _isDarkModeInvert = !_isDarkModeInvert),
-          ),
-          // More options (Open with, Share, Download, Delete)
+          // Consolidated Actions Menu (Mobile-Optimized)
           fileAsync.when(
              data: (file) {
               if (file == null) return const SizedBox.shrink();
@@ -423,9 +465,15 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
 
               return PopupMenuButton<String>(
                 icon: const Icon(Icons.more_vert_rounded),
-                tooltip: 'More actions',
+                tooltip: 'Viewer options',
                 onSelected: (val) {
                   switch (val) {
+                    case 'jump_to_page':
+                      _showJumpToPageDialog();
+                      break;
+                    case 'toggle_contrast':
+                      setState(() => _isDarkModeInvert = !_isDarkModeInvert);
+                      break;
                     case 'zoom_in':
                       _zoomIn();
                       break;
@@ -450,6 +498,27 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
                   }
                 },
                 itemBuilder: (ctx) => [
+                  const PopupMenuItem(
+                    value: 'jump_to_page',
+                    child: Row(
+                      children: [
+                        Icon(Icons.my_location_outlined, size: 18),
+                        SizedBox(width: 8),
+                        Text('Jump to Page'),
+                      ],
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'toggle_contrast',
+                    child: Row(
+                      children: [
+                        Icon(_isDarkModeInvert ? Icons.light_mode_outlined : Icons.dark_mode_outlined, size: 18),
+                        const SizedBox(width: 8),
+                        Text(_isDarkModeInvert ? 'Standard Contrast' : 'Invert Contrast'),
+                      ],
+                    ),
+                  ),
+                  const PopupMenuDivider(),
                   const PopupMenuItem(
                     value: 'zoom_in',
                     child: Row(
@@ -531,23 +600,25 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
         ],
       ),
       body: fileAsync.when(
-        loading: () => const Center(
+        loading: () => Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              CircularProgressIndicator(),
-              SizedBox(height: 16),
-              Text("Opening Document...", style: TextStyle(color: AppColors.textSecondary)),
+              const CircularProgressIndicator(),
+              const SizedBox(height: 16),
+              Text("Opening Document...", style: TextStyle(color: AppColors.adaptiveTextSecondary(context))),
             ],
           ),
         ),
         error: (err, stack) => _buildFailureState(
+          context,
           title: 'PDF unavailable',
           message: 'Error loading document: $err',
         ),
         data: (file) {
           if (file == null) {
             return _buildFailureState(
+              context,
               title: 'PDF unavailable',
               message: 'The requested document record could not be found.',
             );
@@ -557,6 +628,7 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
 
           if (_pdfLoadError != null) {
             return _buildFailureState(
+              context,
               title: 'PDF unavailable',
               message: _pdfLoadError!,
             );
@@ -610,7 +682,7 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
               if (_isSearchOpen)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  color: AppColors.surfaceElevated,
+                  color: AppColors.adaptiveSurfaceElevated(context),
                   child: Row(
                     children: [
                       Expanded(
@@ -657,15 +729,66 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
 
               // Document Body (PDF Viewer / Image / Text Reader)
               Expanded(
-                child: _buildDocumentContent(file),
+                child: Stack(
+                  children: [
+                    _buildDocumentContent(context, file),
+                    if (_selectedPdfText != null && _selectedPdfText!.trim().isNotEmpty)
+                      Positioned(
+                        bottom: 16,
+                        left: 16,
+                        right: 16,
+                        child: Material(
+                          elevation: 6,
+                          borderRadius: BorderRadius.circular(16),
+                          color: const Color(0xFF1E293B),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.text_fields_rounded, color: Colors.cyanAccent, size: 18),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    'Selected: "${_selectedPdfText!.trim()}"',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(color: Colors.white, fontSize: 12),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                ElevatedButton.icon(
+                                  key: const ValueKey('ask_ai_on_selection_button'),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFF8B5CF6),
+                                    foregroundColor: Colors.white,
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                  ),
+                                  onPressed: () => _openAskAiModal(_selectedPdfText!, fileName),
+                                  icon: const Icon(Icons.auto_awesome_rounded, size: 15),
+                                  label: const Text('Ask AI', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.close_rounded, size: 16, color: Colors.white54),
+                                  onPressed: () {
+                                    setState(() => _selectedPdfText = null);
+                                  },
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
 
               // Bottom Reader & Navigation Controls
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceElevated,
-                  border: const Border(top: BorderSide(color: AppColors.cardBorder)),
+                  color: AppColors.adaptiveSurfaceElevated(context),
+                  border: Border(top: BorderSide(color: AppColors.adaptiveBorder(context))),
                   boxShadow: [
                     BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 10, offset: const Offset(0, -2)),
                   ],
@@ -673,91 +796,97 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
                 child: SafeArea(
                   top: false,
                   child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      // Page Status & Navigation Chip
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            icon: const Icon(Icons.chevron_left_rounded, size: 22),
-                            tooltip: 'Previous Page',
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                            onPressed: _currentPageNumber > 1
-                                ? () => _pdfViewerController.previousPage()
-                                : null,
-                          ),
-                          Material(
-                            color: AppColors.surfaceVariant,
-                            borderRadius: BorderRadius.circular(12),
-                            child: InkWell(
-                              onTap: _showJumpToPageDialog,
-                              borderRadius: BorderRadius.circular(12),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                                decoration: BoxDecoration(
+                      // Page Status & Navigation Chip (horizontally scrollable on narrow screens)
+                      Expanded(
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                icon: const Icon(Icons.chevron_left_rounded, size: 22),
+                                tooltip: 'Previous Page',
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(minWidth: 30, minHeight: 32),
+                                onPressed: _currentPageNumber > 1
+                                    ? () => _pdfViewerController.previousPage()
+                                    : null,
+                              ),
+                              Material(
+                                color: AppColors.adaptiveSurfaceSecondary(context),
+                                borderRadius: BorderRadius.circular(12),
+                                child: InkWell(
+                                  onTap: _showJumpToPageDialog,
                                   borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: AppColors.cardBorder),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Icon(Icons.menu_book_rounded, size: 13, color: AppColors.primaryLight),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      "$_currentPageNumber/$_totalPageCount",
-                                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(color: AppColors.adaptiveBorder(context)),
                                     ),
-                                  ],
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(Icons.menu_book_rounded, size: 13, color: AppColors.primaryLight),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          "$_currentPageNumber/$_totalPageCount",
+                                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.adaptiveTextPrimary(context)),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                                 ),
                               ),
-                            ),
+                              IconButton(
+                                icon: const Icon(Icons.chevron_right_rounded, size: 22),
+                                tooltip: 'Next Page',
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(minWidth: 30, minHeight: 32),
+                                onPressed: _currentPageNumber < _totalPageCount
+                                    ? () => _pdfViewerController.nextPage()
+                                    : null,
+                              ),
+                              const SizedBox(width: 2),
+                              IconButton(
+                                icon: const Icon(Icons.zoom_out_rounded, size: 18),
+                                tooltip: 'Zoom Out',
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                                onPressed: _zoomOut,
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.fit_screen_rounded, size: 18),
+                                tooltip: 'Fit to Width',
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                                onPressed: _fitToWidth,
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.zoom_in_rounded, size: 18),
+                                tooltip: 'Zoom In',
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                                onPressed: _zoomIn,
+                              ),
+                            ],
                           ),
-                          IconButton(
-                            icon: const Icon(Icons.chevron_right_rounded, size: 22),
-                            tooltip: 'Next Page',
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                            onPressed: _currentPageNumber < _totalPageCount
-                                ? () => _pdfViewerController.nextPage()
-                                : null,
-                          ),
-                          const SizedBox(width: 2),
-                          IconButton(
-                            icon: const Icon(Icons.zoom_out_rounded, size: 18),
-                            tooltip: 'Zoom Out',
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-                            onPressed: _zoomOut,
-                          ),
-                          IconButton(
-                            icon: const Icon(Icons.fit_screen_rounded, size: 18),
-                            tooltip: 'Fit to Width',
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-                            onPressed: _fitToWidth,
-                          ),
-                          IconButton(
-                            icon: const Icon(Icons.zoom_in_rounded, size: 18),
-                            tooltip: 'Zoom In',
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-                            onPressed: _zoomIn,
-                          ),
-                        ],
+                        ),
                       ),
-
+                      const SizedBox(width: 8),
                       // AI Study Action Button
                       ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primary,
                           foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         ),
                         onPressed: () => _showAiStudyDrawer(context, fileName),
-                        icon: const Icon(Icons.auto_awesome, size: 16),
+                        icon: const Icon(Icons.auto_awesome, size: 15),
                         label: const Text(
                           "AI Tools",
                           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
@@ -774,7 +903,7 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
     );
   }
 
-  Widget _buildDocumentContent(Map<String, dynamic> file) {
+  Widget _buildDocumentContent(BuildContext context, Map<String, dynamic> file) {
     final fileName = file['name'] ?? 'Study Document.pdf';
     final storagePath = (file['storage_path'] ?? '') as String;
     final remoteUrl = (file['remote_url'] ?? '') as String;
@@ -788,40 +917,36 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
           padding: const EdgeInsets.all(24.0),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 500),
-            child: Card(
-              color: AppColors.surfaceElevated,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-                side: const BorderSide(color: AppColors.cardBorder),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(24.0),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF8B5CF6).withValues(alpha: 0.15),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(Icons.link_rounded, size: 40, color: Color(0xFF8B5CF6)),
+            child: AppCard.standard(
+              frosted: true,
+              padding: const EdgeInsets.all(24.0),
+              borderRadius: BorderRadius.circular(20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF8B5CF6).withValues(alpha: 0.15),
+                      shape: BoxShape.circle,
                     ),
-                    const SizedBox(height: 16),
-                    Text(
-                      fileName,
-                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      targetUrl,
-                      style: const TextStyle(fontSize: 13, color: AppColors.primaryLight),
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 24),
+                    child: const Icon(Icons.link_rounded, size: 40, color: Color(0xFF8B5CF6)),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    fileName,
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.adaptiveTextPrimary(context)),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    targetUrl,
+                    style: const TextStyle(fontSize: 13, color: AppColors.primaryLight),
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 24),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -861,7 +986,6 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
                       ],
                     ),
                   ],
-                ),
               ),
             ),
           ),
@@ -880,6 +1004,7 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
               File(storagePath),
               fit: BoxFit.contain,
               errorBuilder: (context, error, stackTrace) => _buildFailureState(
+                context,
                 title: 'Image unavailable',
                 message: 'Could not render image file.',
               ),
@@ -895,6 +1020,7 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
               storagePath,
               fit: BoxFit.contain,
               errorBuilder: (context, error, stackTrace) => _buildFailureState(
+                context,
                 title: 'Image unavailable',
                 message: 'Could not load network image.',
               ),
@@ -921,42 +1047,55 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
         child: MarkdownBody(
           data: textToDisplay,
           styleSheet: MarkdownStyleSheet(
-            p: const TextStyle(fontSize: 15, height: 1.6, color: AppColors.textPrimary),
-            h1: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+            p: TextStyle(fontSize: 15, height: 1.6, color: AppColors.adaptiveTextPrimary(context)),
+            h1: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.adaptiveTextPrimary(context)),
             h2: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.primaryLight),
-            code: const TextStyle(backgroundColor: AppColors.surfaceVariant, color: AppColors.cyan),
+            code: TextStyle(backgroundColor: AppColors.adaptiveSurfaceSecondary(context), color: AppColors.cyan),
           ),
         ),
       );
     }
 
+    final lowerPath = storagePath.toLowerCase();
+    final lowerName = fileName.toLowerCase();
+    final isOfficeDoc = ['doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'rtf', 'csv', 'epub']
+        .any((ext) => lowerPath.endsWith('.$ext') || lowerName.endsWith('.$ext')) ||
+        fileType == 'DOCUMENT';
+
+    // 2.5 Office Documents & Slides (Word, PPT, Excel, etc.)
+    if (isOfficeDoc) {
+      return _buildOfficeDocumentView(context, file);
+    }
+
+    final isPdf = fileType == 'PDF' || lowerPath.endsWith('.pdf') || lowerName.endsWith('.pdf');
+
     // 3. Real PDF from local file system
-    if (storagePath.isNotEmpty && File(storagePath).existsSync()) {
+    if (isPdf && storagePath.isNotEmpty && File(storagePath).existsSync()) {
       return _buildPdfViewerWidget(isNetwork: false, source: storagePath);
     }
 
     // 4. Real PDF from direct Network URL
-    if (storagePath.startsWith('http://') || storagePath.startsWith('https://')) {
+    if (isPdf && (storagePath.startsWith('http://') || storagePath.startsWith('https://'))) {
       return _buildPdfViewerWidget(isNetwork: true, source: storagePath);
     }
 
-    if (remoteUrl.startsWith('http://') || remoteUrl.startsWith('https://')) {
+    if (isPdf && (remoteUrl.startsWith('http://') || remoteUrl.startsWith('https://'))) {
       return _buildPdfViewerWidget(isNetwork: true, source: remoteUrl);
     }
 
     // 5. PDF in Supabase remote storage
-    if (storagePath.isNotEmpty && !storagePath.startsWith('/')) {
+    if (isPdf && storagePath.isNotEmpty && !storagePath.startsWith('/')) {
       return FutureBuilder<String>(
         future: ref.read(fileRepositoryProvider).getAuthenticatedUrl(storagePath),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(
+            return Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  CircularProgressIndicator(),
-                  SizedBox(height: 16),
-                  Text("Retrieving secure document...", style: TextStyle(color: AppColors.textSecondary)),
+                  const CircularProgressIndicator(),
+                  const SizedBox(height: 16),
+                  Text("Retrieving secure document...", style: TextStyle(color: AppColors.adaptiveTextSecondary(context))),
                 ],
               ),
             );
@@ -966,6 +1105,7 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
             return _buildPdfViewerWidget(isNetwork: true, source: signedUrl);
           }
           return _buildFailureState(
+            context,
             title: 'PDF unavailable',
             message: 'Could not retrieve document from cloud storage.',
           );
@@ -975,8 +1115,109 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
 
     // 6. File not found or inaccessible state
     return _buildFailureState(
-      title: 'PDF unavailable',
+      context,
+      title: 'Document unavailable',
       message: 'The material file is missing or inaccessible on your device storage.',
+    );
+  }
+
+  Widget _buildOfficeDocumentView(BuildContext context, Map<String, dynamic> file) {
+    final fileName = file['name'] ?? 'Office Document';
+    final storagePath = (file['storage_path'] ?? '') as String;
+    final cloudUrl = (file['remote_url'] ?? '') as String;
+    final mime = file['mime_type'] as String?;
+    final ext = fileName.contains('.') ? fileName.split('.').last.toUpperCase() : 'DOC';
+
+    Color docColor = const Color(0xFF3B82F6);
+    IconData docIcon = Icons.description_rounded;
+    if (['PPT', 'PPTX'].contains(ext)) {
+      docColor = const Color(0xFFEA580C);
+      docIcon = Icons.slideshow_rounded;
+    } else if (['XLS', 'XLSX', 'CSV'].contains(ext)) {
+      docColor = const Color(0xFF10B981);
+      docIcon = Icons.table_chart_rounded;
+    }
+
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24.0),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: AppCard.standard(
+            frosted: true,
+            padding: const EdgeInsets.all(28.0),
+            borderRadius: BorderRadius.circular(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    color: docColor.withValues(alpha: 0.15),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(docIcon, size: 48, color: docColor),
+                ),
+                const SizedBox(height: 18),
+                Text(
+                  fileName,
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.adaptiveTextPrimary(context)),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: docColor.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                      ext,
+                      style: TextStyle(color: docColor, fontWeight: FontWeight.bold, fontSize: 12),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    alignment: WrapAlignment.center,
+                    children: [
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: docColor,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                        onPressed: () => _handleOpenWith(storagePath, fileName, mime, remoteUrl: cloudUrl),
+                        icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                        label: const Text('Open in App'),
+                      ),
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                        onPressed: () => _handleShare(storagePath, fileName, remoteUrl: cloudUrl),
+                        icon: const Icon(Icons.share_rounded, size: 18),
+                        label: const Text('Share'),
+                      ),
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                        onPressed: () => _handleDownload(storagePath, fileName, remoteUrl: cloudUrl),
+                        icon: const Icon(Icons.download_rounded, size: 18),
+                        label: const Text('Download'),
+                      ),
+                    ],
+                  ),
+                ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -994,6 +1235,13 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
           if (mounted) {
             setState(() {
               _pdfLoadError = 'Network error downloading PDF. Please check your internet connection.';
+            });
+          }
+        },
+        onTextSelectionChanged: (details) {
+          if (mounted) {
+            setState(() {
+              _selectedPdfText = details.selectedText;
             });
           }
         },
@@ -1023,6 +1271,13 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
             });
           }
         },
+        onTextSelectionChanged: (details) {
+          if (mounted) {
+            setState(() {
+              _selectedPdfText = details.selectedText;
+            });
+          }
+        },
         onPageChanged: (details) {
           if (mounted) {
             setState(() {
@@ -1034,7 +1289,8 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
     }
   }
 
-  Widget _buildFailureState({
+  Widget _buildFailureState(
+    BuildContext context, {
     required String title,
     required String message,
   }) {
@@ -1055,13 +1311,13 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
             const SizedBox(height: 20),
             Text(
               title,
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.adaptiveTextPrimary(context)),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 10),
             Text(
               message,
-              style: const TextStyle(fontSize: 14, color: AppColors.textSecondary, height: 1.4),
+              style: TextStyle(fontSize: 14, color: AppColors.adaptiveTextSecondary(context), height: 1.4),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 28),
@@ -1080,7 +1336,7 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
                       context.go('/home');
                     }
                   },
-                  icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                  icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
                   label: const Text('Go Back'),
                 ),
                 const SizedBox(width: 14),

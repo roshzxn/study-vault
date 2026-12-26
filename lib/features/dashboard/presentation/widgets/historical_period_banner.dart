@@ -61,7 +61,7 @@ class HistoricalPeriodBanner extends StatelessWidget {
                 child: Text(
                   'Viewing $periodName. Preserved for reference.',
                   style: AppTypography.caption.copyWith(
-                    color: AppColors.textPrimary,
+                    color: AppColors.adaptiveTextPrimary(context),
                     fontWeight: FontWeight.w500,
                   ),
                 ),

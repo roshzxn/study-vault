@@ -1,7 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:study_vault/core/design/tokens/app_icons.dart';
+import 'package:study_vault/core/design/widgets/app_glass_backdrop.dart';
+import 'package:study_vault/core/design/widgets/app_glass_icon_button.dart';
+import 'package:study_vault/core/design/widgets/app_top_bar.dart';
 import 'package:study_vault/core/providers/database_providers.dart';
 import 'package:study_vault/features/scan/presentation/providers/scan_provider.dart';
+import 'package:study_vault/features/notes/presentation/providers/notes_provider.dart';
+import 'package:study_vault/features/vault/presentation/providers/vault_provider.dart';
+import 'package:study_vault/features/dashboard/presentation/providers/dashboard_provider.dart';
 
 class OCRReviewScreen extends ConsumerStatefulWidget {
   const OCRReviewScreen({super.key});
@@ -48,7 +56,9 @@ class _OCRReviewScreenState extends ConsumerState<OCRReviewScreen> {
       );
 
       ref.read(scanProvider.notifier).clear();
-      ref.invalidate(noteRepositoryProvider);
+      ref.invalidate(allNotesProvider);
+      ref.invalidate(vaultProvider);
+      ref.invalidate(dashboardProvider);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -72,9 +82,31 @@ class _OCRReviewScreenState extends ConsumerState<OCRReviewScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Review Extracted Notes'),
+    return AppGlassBackdrop(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppTopBar(
+        title: 'Review Extracted Notes',
+        leading: Center(
+          child: Padding(
+            padding: const EdgeInsets.only(left: 10),
+            child: AppGlassIconButton(
+              icon: AppIcons.back,
+              size: 36,
+              iconSize: 18,
+              tooltip: 'Back',
+              onPressed: () {
+                if (Navigator.of(context).canPop()) {
+                  Navigator.of(context).pop();
+                } else if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/scan');
+                }
+              },
+            ),
+          ),
+        ),
       ),
       body: Padding(
         padding: const EdgeInsets.all(20.0),
@@ -125,6 +157,7 @@ class _OCRReviewScreenState extends ConsumerState<OCRReviewScreen> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

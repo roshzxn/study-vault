@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../theme/app_personalization_provider.dart';
 import '../tokens/tokens.dart';
 
 enum AppButtonVariant { primary, secondary, tertiary, destructive }
@@ -92,7 +94,12 @@ class AppButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDisabled = onPressed == null || isLoading;
-    final effectiveOnPressed = isDisabled ? null : onPressed;
+    final effectiveOnPressed = isDisabled
+        ? null
+        : () {
+            HapticFeedback.lightImpact();
+            onPressed!();
+          };
 
     Widget childContent;
     if (isLoading) {
@@ -103,7 +110,7 @@ class AppButton extends StatelessWidget {
           strokeWidth: 2,
           valueColor: AlwaysStoppedAnimation<Color>(
             variant == AppButtonVariant.secondary || variant == AppButtonVariant.tertiary
-                ? AppColors.textSecondary
+                ? AppColors.adaptiveTextSecondary(context)
                 : Colors.white,
           ),
         ),
@@ -117,16 +124,21 @@ class AppButton extends StatelessWidget {
             icon!,
             const SizedBox(width: AppSpacing.xs),
           ],
-          Text(
-            text,
-            style: _textStyle.copyWith(
-              color: _getTextColor(isDisabled),
+          Flexible(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: _textStyle.copyWith(
+                color: _getTextColor(context, isDisabled),
+              ),
             ),
           ),
         ],
       );
     }
 
+    final accent = PersonalizationScope.of(context).accent;
     Widget buttonWidget;
     switch (variant) {
       case AppButtonVariant.primary:
@@ -134,9 +146,9 @@ class AppButton extends StatelessWidget {
           onPressed: effectiveOnPressed,
           style: ElevatedButton.styleFrom(
             elevation: 0,
-            backgroundColor: AppColors.primary,
+            backgroundColor: accent.primary,
             foregroundColor: Colors.white,
-            disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.35),
+            disabledBackgroundColor: accent.primary.withValues(alpha: 0.35),
             shape: RoundedRectangleBorder(borderRadius: AppRadius.button),
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
           ),
@@ -149,9 +161,12 @@ class AppButton extends StatelessWidget {
           onPressed: effectiveOnPressed,
           style: OutlinedButton.styleFrom(
             elevation: 0,
-            backgroundColor: AppColors.surface,
-            foregroundColor: AppColors.textPrimary,
-            side: AppBorders.standard,
+            backgroundColor: AppColors.adaptiveSurface(context),
+            foregroundColor: AppColors.adaptiveTextPrimary(context),
+            side: BorderSide(
+              color: AppColors.adaptiveBorder(context),
+              width: AppBorders.subtleWidth,
+            ),
             shape: RoundedRectangleBorder(borderRadius: AppRadius.button),
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
           ),
@@ -163,7 +178,7 @@ class AppButton extends StatelessWidget {
         buttonWidget = TextButton(
           onPressed: effectiveOnPressed,
           style: TextButton.styleFrom(
-            foregroundColor: AppColors.textSecondary,
+            foregroundColor: AppColors.adaptiveTextSecondary(context),
             shape: RoundedRectangleBorder(borderRadius: AppRadius.button),
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
           ),
@@ -194,18 +209,18 @@ class AppButton extends StatelessWidget {
     );
   }
 
-  Color _getTextColor(bool isDisabled) {
+  Color _getTextColor(BuildContext context, bool isDisabled) {
     if (isDisabled) {
-      return AppColors.textMuted;
+      return AppColors.adaptiveTextMuted(context);
     }
     switch (variant) {
       case AppButtonVariant.primary:
       case AppButtonVariant.destructive:
         return Colors.white;
       case AppButtonVariant.secondary:
-        return AppColors.textPrimary;
+        return AppColors.adaptiveTextPrimary(context);
       case AppButtonVariant.tertiary:
-        return AppColors.textSecondary;
+        return AppColors.adaptiveTextSecondary(context);
     }
   }
 }

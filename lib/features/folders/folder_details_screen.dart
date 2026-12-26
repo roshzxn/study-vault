@@ -2,13 +2,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_vault/core/design/widgets/add_material_sheet.dart';
-import '../../core/providers/database_providers.dart';
-import '../../core/theme/app_colors.dart';
+import 'package:study_vault/core/design/widgets/app_card.dart';
+import 'package:study_vault/core/design/widgets/app_glass_backdrop.dart';
+import 'package:study_vault/core/design/widgets/app_glass_icon_button.dart';
+import 'package:study_vault/core/design/widgets/app_top_bar.dart';
+import 'package:study_vault/core/design/widgets/contextual_ai_floating_button.dart';
+import 'package:study_vault/core/design/tokens/app_icons.dart';
+import 'package:study_vault/core/providers/database_providers.dart';
+import 'package:study_vault/core/design/tokens/app_colors.dart';
+import 'package:study_vault/features/auth/presentation/providers/auth_provider.dart';
+import 'package:study_vault/features/vault/presentation/providers/vault_provider.dart';
 
 final folderDetailsNameProvider = FutureProvider.family<String, String>((ref, folderId) async {
-  final db = await ref.read(folderRepositoryProvider).getFolders();
-  final folder = db.firstWhere((f) => f['id'] == folderId, orElse: () => {'name': 'Folder'});
-  return folder['name'] ?? 'Folder';
+  final userId = ref.read(authRepositoryProvider).getCurrentUser()?.id ?? 'guest';
+  final folders = await ref.read(vaultRepositoryProvider).getFolders(userId: userId);
+  final folder = folders.where((f) => f.id == folderId).firstOrNull;
+  return folder?.name ?? 'Folder';
 });
 
 final folderContentProvider = FutureProvider.family<Map<String, dynamic>, String>((ref, folderId) async {
@@ -41,9 +50,31 @@ class _FolderDetailsScreenState extends ConsumerState<FolderDetailsScreen> {
     final folderNameAsync = ref.watch(folderDetailsNameProvider(widget.id));
     final contentAsync = ref.watch(folderContentProvider(widget.id));
 
-    return Scaffold(
-      appBar: AppBar(
-        title: folderNameAsync.when(
+    return AppGlassBackdrop(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppTopBar(
+        leading: Center(
+          child: Padding(
+            padding: const EdgeInsets.only(left: 10),
+            child: AppGlassIconButton(
+              icon: AppIcons.back,
+              size: 36,
+              iconSize: 18,
+              tooltip: 'Back',
+              onPressed: () {
+                if (Navigator.of(context).canPop()) {
+                  Navigator.of(context).pop();
+                } else if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/library');
+                }
+              },
+            ),
+          ),
+        ),
+        titleWidget: folderNameAsync.when(
           data: (name) => Text(name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
           loading: () => const Text("Folder Contents"),
           error: (e, _) => const Text("Folder Contents"),
@@ -82,7 +113,7 @@ class _FolderDetailsScreenState extends ConsumerState<FolderDetailsScreen> {
                     const SizedBox(height: 20),
                     const Text("Folder is empty", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 8),
-                    const Text("Add your study notes, PDF slides, and syllabus to organize this subject.", textAlign: TextAlign.center, style: TextStyle(color: AppColors.textSecondary)),
+                    Text("Add your study notes, PDF slides, and syllabus to organize this subject.", textAlign: TextAlign.center, style: TextStyle(color: AppColors.adaptiveTextSecondary(context))),
                     const SizedBox(height: 24),
                     ElevatedButton.icon(
                       onPressed: () => _showAddOptions(context),
@@ -105,35 +136,35 @@ class _FolderDetailsScreenState extends ConsumerState<FolderDetailsScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
                 child: Row(
                   children: [
-                    _filterChip(0, 'All (${notes.length + files.length})'),
+                    _filterChip(context, 0, 'All (${notes.length + files.length})'),
                     const SizedBox(width: 8),
-                    _filterChip(1, 'Notes (${notes.length})'),
+                    _filterChip(context, 1, 'Notes (${notes.length})'),
                     const SizedBox(width: 8),
-                    _filterChip(2, 'Documents (${files.length})'),
+                    _filterChip(context, 2, 'Documents (${files.length})'),
                   ],
                 ),
               ),
-              const Divider(height: 1, color: AppColors.border),
+              Divider(height: 1, color: AppColors.adaptiveBorder(context)),
 
               // Items List
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
                   children: [
                     if (showNotes && notes.isNotEmpty) ...[
-                      const Padding(
-                        padding: EdgeInsets.only(bottom: 8.0),
-                        child: Text("Study Notes", style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8.0),
+                        child: Text("Study Notes", style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.adaptiveTextPrimary(context))),
                       ),
-                      ...notes.map((note) => _buildNoteTile(note)),
+                      ...notes.map((note) => _buildNoteTile(context, note)),
                       const SizedBox(height: 16),
                     ],
                     if (showFiles && files.isNotEmpty) ...[
-                      const Padding(
-                        padding: EdgeInsets.only(bottom: 8.0),
-                        child: Text("Files & Documents", style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8.0),
+                        child: Text("Files & Documents", style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.adaptiveTextPrimary(context))),
                       ),
-                      ...files.map((file) => _buildFileTile(file)),
+                      ...files.map((file) => _buildFileTile(context, file)),
                     ],
                   ],
                 ),
@@ -142,15 +173,30 @@ class _FolderDetailsScreenState extends ConsumerState<FolderDetailsScreen> {
           );
         },
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _showAddOptions(context),
-        icon: const Icon(Icons.add),
-        label: const Text('Add Material'),
+      floatingActionButton: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          ContextualAiFloatingButton(
+            heroTag: 'folder_ai_fab_${widget.id}',
+            folderId: widget.id,
+            folderName: folderNameAsync.asData?.value ?? 'Folder',
+            initialQuery: 'Help me review the study materials in the "${folderNameAsync.asData?.value ?? 'Folder'}" folder.',
+          ),
+          const SizedBox(height: 12),
+          FloatingActionButton.extended(
+            heroTag: 'folder_add_material_fab_${widget.id}',
+            onPressed: () => _showAddOptions(context),
+            icon: const Icon(Icons.add),
+            label: const Text('Add Material'),
+          ),
+        ],
+      ),
       ),
     );
   }
 
-  Widget _filterChip(int index, String label) {
+  Widget _filterChip(BuildContext context, int index, String label) {
     final isSelected = _selectedFilter == index;
     return ChoiceChip(
       selected: isSelected,
@@ -159,19 +205,20 @@ class _FolderDetailsScreenState extends ConsumerState<FolderDetailsScreen> {
         style: TextStyle(
           fontSize: 12,
           fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-          color: isSelected ? Colors.white : AppColors.textSecondary,
+          color: isSelected ? Colors.white : AppColors.adaptiveTextSecondary(context),
         ),
       ),
       selectedColor: AppColors.primary,
-      backgroundColor: AppColors.surfaceElevated,
-      side: BorderSide(color: isSelected ? AppColors.primary : AppColors.cardBorder),
+      backgroundColor: AppColors.adaptiveSurfaceElevated(context),
+      side: BorderSide(color: isSelected ? AppColors.primary : AppColors.adaptiveBorder(context)),
       onSelected: (_) => setState(() => _selectedFilter = index),
     );
   }
 
-  Widget _buildNoteTile(Map<String, dynamic> note) {
-    return Card(
+  Widget _buildNoteTile(BuildContext context, Map<String, dynamic> note) {
+    return AppCard.standard(
       margin: const EdgeInsets.only(bottom: 10),
+      padding: EdgeInsets.zero,
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         leading: const CircleAvatar(
@@ -183,17 +230,18 @@ class _FolderDetailsScreenState extends ConsumerState<FolderDetailsScreen> {
           (note['content'] ?? '').replaceAll('#', '').replaceAll('*', '').trim(),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 12, color: AppColors.adaptiveTextSecondary(context)),
         ),
-        trailing: const Icon(Icons.chevron_right, size: 18, color: AppColors.textSecondary),
+        trailing: Icon(Icons.chevron_right, size: 18, color: AppColors.adaptiveTextSecondary(context)),
         onTap: () => context.push('/notes/${note['id']}'),
       ),
     );
   }
 
-  Widget _buildFileTile(Map<String, dynamic> file) {
-    return Card(
+  Widget _buildFileTile(BuildContext context, Map<String, dynamic> file) {
+    return AppCard.standard(
       margin: const EdgeInsets.only(bottom: 10),
+      padding: EdgeInsets.zero,
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         leading: const CircleAvatar(
@@ -201,8 +249,8 @@ class _FolderDetailsScreenState extends ConsumerState<FolderDetailsScreen> {
           child: Icon(Icons.picture_as_pdf_rounded, color: Color(0xFF3B82F6), size: 22),
         ),
         title: Text(file['name'] ?? 'Document.pdf', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-        subtitle: Text('${file['file_type'] ?? 'PDF'} • Indexed for AI', style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-        trailing: const Icon(Icons.chevron_right, size: 18, color: AppColors.textSecondary),
+        subtitle: Text('${file['file_type'] ?? 'PDF'} • Indexed for AI', style: TextStyle(fontSize: 12, color: AppColors.adaptiveTextSecondary(context))),
+        trailing: Icon(Icons.chevron_right, size: 18, color: AppColors.adaptiveTextSecondary(context)),
         onTap: () => context.push('/files/${file['id']}'),
       ),
     );

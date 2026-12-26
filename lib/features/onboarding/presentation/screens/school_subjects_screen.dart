@@ -110,7 +110,7 @@ class _SchoolSubjectsScreenState extends ConsumerState<SchoolSubjectsScreen> {
             'Organizing classes for $gradeTitle. You can rename, reorder, or add custom subjects.',
             textAlign: TextAlign.center,
             style: AppTypography.bodySmall.copyWith(
-              color: AppColors.textSecondary,
+              color: AppColors.adaptiveTextSecondary(context),
             ),
           ),
 
@@ -120,9 +120,9 @@ class _SchoolSubjectsScreenState extends ConsumerState<SchoolSubjectsScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: AppColors.adaptiveSurface(context),
               borderRadius: AppRadius.brMd,
-              border: AppBorders.allStandard,
+              border: Border.all(color: AppColors.adaptiveBorder(context), width: AppBorders.subtleWidth),
             ),
             child: Row(
               children: [
@@ -140,7 +140,7 @@ class _SchoolSubjectsScreenState extends ConsumerState<SchoolSubjectsScreen> {
                 Text(
                   '${subjects.length} ${subjects.length == 1 ? 'subject' : 'subjects'}',
                   style: AppTypography.caption.copyWith(
-                    color: AppColors.textMuted,
+                    color: AppColors.adaptiveTextMuted(context),
                   ),
                 ),
               ],
@@ -184,10 +184,10 @@ class _SchoolSubjectsScreenState extends ConsumerState<SchoolSubjectsScreen> {
                   margin: const EdgeInsets.only(bottom: AppSpacing.xs),
                   decoration: BoxDecoration(
                     borderRadius: AppRadius.brMd,
-                    border: AppBorders.allStandard,
+                    border: Border.all(color: AppColors.adaptiveBorder(context), width: AppBorders.subtleWidth),
                   ),
                   child: Material(
-                    color: AppColors.surface,
+                    color: AppColors.adaptiveSurface(context),
                     borderRadius: AppRadius.brMd,
                     clipBehavior: Clip.antiAlias,
                     child: ListTile(
@@ -223,12 +223,12 @@ class _SchoolSubjectsScreenState extends ConsumerState<SchoolSubjectsScreen> {
                           ),
                           ReorderableDragStartListener(
                             index: index,
-                            child: const Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 4),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 4),
                               child: Icon(
                                 Icons.drag_indicator_rounded,
                                 size: 20,
-                                color: AppColors.textMuted,
+                                color: AppColors.adaptiveTextMuted(context),
                               ),
                             ),
                           ),
@@ -247,9 +247,9 @@ class _SchoolSubjectsScreenState extends ConsumerState<SchoolSubjectsScreen> {
             Container(
               padding: AppSpacing.p16,
               decoration: BoxDecoration(
-                color: AppColors.surfaceSecondary,
+                color: AppColors.adaptiveSurfaceSecondary(context),
                 borderRadius: AppRadius.brMd,
-                border: AppBorders.allStandard,
+                border: Border.all(color: AppColors.adaptiveBorder(context), width: AppBorders.subtleWidth),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,

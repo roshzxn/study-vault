@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:study_vault/core/design/design_system.dart';
 import 'package:study_vault/features/onboarding/presentation/providers/onboarding_provider.dart';
 import 'package:study_vault/features/onboarding/presentation/widgets/onboarding_scaffold.dart';
+import 'package:study_vault/features/onboarding/presentation/widgets/study_preferences_card.dart';
 
 /// Final Completion Screen: Displays confirmation that the learning workspace
 /// has been provisioned, with zero AI or promotional distractions.
@@ -17,9 +18,12 @@ class OnboardingCompleteScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final onboarding = ref.watch(onboardingProvider);
+    final notifier = ref.read(onboardingProvider.notifier);
     final college = onboarding.collegeData;
+    final university = onboarding.universityData;
     final school = onboarding.schoolData;
     final personal = onboarding.personalLearningData;
+    final other = onboarding.otherData;
 
     return OnboardingScaffold(
       currentStep: OnboardingStep.complete,
@@ -34,9 +38,9 @@ class OnboardingCompleteScreen extends ConsumerWidget {
               width: 64,
               height: 64,
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: AppColors.adaptiveSurface(context),
                 borderRadius: AppRadius.brXl,
-                border: AppBorders.allStandard,
+                border: Border.all(color: AppColors.adaptiveBorder(context), width: AppBorders.subtleWidth),
               ),
               child: const Center(
                 child: Icon(
@@ -64,7 +68,7 @@ class OnboardingCompleteScreen extends ConsumerWidget {
             'Your learning workspace has been created.',
             textAlign: TextAlign.center,
             style: AppTypography.bodySmall.copyWith(
-              color: AppColors.textSecondary,
+              color: AppColors.adaptiveTextSecondary(context),
             ),
           ),
 
@@ -74,7 +78,7 @@ class OnboardingCompleteScreen extends ConsumerWidget {
           Text(
             'Created Workspaces',
             style: AppTypography.label.copyWith(
-              color: AppColors.textMuted,
+              color: AppColors.adaptiveTextMuted(context),
               letterSpacing: 0.5,
             ),
           ),
@@ -83,6 +87,7 @@ class OnboardingCompleteScreen extends ConsumerWidget {
           // College Summary
           if (onboarding.isCollegeSelected && college != null) ...[
             _buildSummaryCard(
+              context: context,
               title: 'College Workspace',
               icon: Icons.school_outlined,
               details: [
@@ -97,6 +102,7 @@ class OnboardingCompleteScreen extends ConsumerWidget {
           // School Summary
           if (onboarding.isSchoolSelected && school != null) ...[
             _buildSummaryCard(
+              context: context,
               title: 'School Workspace',
               icon: Icons.auto_stories_outlined,
               details: [
@@ -108,9 +114,25 @@ class OnboardingCompleteScreen extends ConsumerWidget {
             AppSpacing.v12,
           ],
 
+          // University Summary
+          if (onboarding.isUniversitySelected && university != null) ...[
+            _buildSummaryCard(
+              context: context,
+              title: 'University Workspace',
+              icon: Icons.account_balance_outlined,
+              details: [
+                '${university.degree} • ${university.branch}',
+                '${university.academicYear} • ${university.semester}',
+                '${university.subjects.length} ${university.subjects.length == 1 ? 'subject' : 'subjects'} configured',
+              ],
+            ),
+            AppSpacing.v12,
+          ],
+
           // Personal Learning Summary
           if (onboarding.isPersonalLearningSelected && personal != null) ...[
             _buildSummaryCard(
+              context: context,
               title: 'Personal Learning Workspace',
               icon: Icons.lightbulb_outline_rounded,
               details: [
@@ -121,7 +143,37 @@ class OnboardingCompleteScreen extends ConsumerWidget {
             AppSpacing.v12,
           ],
 
-          AppSpacing.v32,
+          // Other / Independent Summary
+          if (onboarding.isOtherSelected && other != null) ...[
+            _buildSummaryCard(
+              context: context,
+              title: 'Flexible Study Workspace',
+              icon: Icons.explore_outlined,
+              details: [
+                '${other.topics.length} study ${other.topics.length == 1 ? 'focus' : 'focuses'} created',
+                other.topics.take(4).join(', '),
+              ],
+            ),
+            AppSpacing.v12,
+          ],
+
+          AppSpacing.v16,
+          StudyPreferencesCard(
+            dailyStudyGoalMinutes: onboarding.dailyStudyGoalMinutes,
+            preferredStudyWindow: onboarding.preferredStudyWindow,
+            preferredFocusMinutes: onboarding.preferredFocusMinutes,
+            trackAttendance: onboarding.trackAttendance,
+            onDailyGoalChanged: (m) =>
+                notifier.updateStudyPreferences(dailyStudyGoalMinutes: m),
+            onStudyWindowChanged: (w) =>
+                notifier.updateStudyPreferences(preferredStudyWindow: w),
+            onFocusMinutesChanged: (f) =>
+                notifier.updateStudyPreferences(preferredFocusMinutes: f),
+            onTrackAttendanceChanged: (v) =>
+                notifier.updateStudyPreferences(trackAttendance: v),
+          ),
+
+          AppSpacing.v24,
 
           // Primary Action
           AppButton.primary(
@@ -139,6 +191,7 @@ class OnboardingCompleteScreen extends ConsumerWidget {
   }
 
   Widget _buildSummaryCard({
+    required BuildContext context,
     required String title,
     required IconData icon,
     required List<String> details,
@@ -152,9 +205,9 @@ class OnboardingCompleteScreen extends ConsumerWidget {
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              color: AppColors.surfaceSecondary,
+              color: AppColors.adaptiveSurfaceSecondary(context),
               borderRadius: AppRadius.brMd,
-              border: AppBorders.allStandard,
+              border: Border.all(color: AppColors.adaptiveBorder(context), width: AppBorders.subtleWidth),
             ),
             child: Icon(
               icon,
@@ -176,7 +229,7 @@ class OnboardingCompleteScreen extends ConsumerWidget {
                       (d) => Text(
                         d,
                         style: AppTypography.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
+                          color: AppColors.adaptiveTextSecondary(context),
                         ),
                       ),
                     ),

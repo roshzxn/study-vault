@@ -51,7 +51,7 @@ class _AuthTextFieldState extends State<AuthTextField> {
         Text(
           widget.label,
           style: AppTypography.label.copyWith(
-            color: AppColors.textSecondary,
+            color: AppColors.adaptiveTextSecondary(context),
           ),
         ),
         AppSpacing.v8,
@@ -64,25 +64,29 @@ class _AuthTextFieldState extends State<AuthTextField> {
           validator: widget.validator,
           onFieldSubmitted: widget.onFieldSubmitted,
           enabled: widget.enabled,
-          style: AppTypography.body,
+          style: AppTypography.body.copyWith(
+            color: widget.enabled
+                ? AppColors.adaptiveTextPrimary(context)
+                : AppColors.adaptiveTextMuted(context),
+          ),
           decoration: InputDecoration(
             hintText: widget.hintText,
             hintStyle: AppTypography.bodySmall.copyWith(
-              color: AppColors.textMuted,
+              color: AppColors.adaptiveTextMuted(context),
             ),
             filled: true,
-            fillColor: AppColors.surface,
+            fillColor: AppColors.adaptiveSurface(context),
             contentPadding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.md,
               vertical: 14,
             ),
             border: OutlineInputBorder(
               borderRadius: AppRadius.field,
-              borderSide: AppBorders.standard,
+              borderSide: BorderSide(color: AppColors.adaptiveBorder(context), width: AppBorders.subtleWidth),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: AppRadius.field,
-              borderSide: AppBorders.standard,
+              borderSide: BorderSide(color: AppColors.adaptiveBorder(context), width: AppBorders.subtleWidth),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: AppRadius.field,
@@ -105,7 +109,7 @@ class _AuthTextFieldState extends State<AuthTextField> {
                       icon: Icon(
                         _obscureText ? AppIcons.eye : AppIcons.eyeOff,
                         size: AppIcons.sm,
-                        color: AppColors.textMuted,
+                        color: AppColors.adaptiveTextMuted(context),
                       ),
                       tooltip: _obscureText ? 'Show password' : 'Hide password',
                       onPressed: () {

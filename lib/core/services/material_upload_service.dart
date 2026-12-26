@@ -7,8 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:syncfusion_flutter_pdf/pdf.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:study_vault/core/database/local_db_service.dart';
-import 'package:study_vault/core/theme/app_colors.dart';
-import 'package:study_vault/core/utils/permission_utils.dart';
+import 'package:study_vault/core/design/tokens/app_colors.dart';
 import 'package:study_vault/features/dashboard/presentation/providers/dashboard_provider.dart';
 import 'package:study_vault/features/folders/presentation/providers/folders_provider.dart';
 import 'package:study_vault/features/home/presentation/providers/home_provider.dart';
@@ -32,8 +31,13 @@ class MaterialUploadService {
 
   MaterialUploadService(this._ref);
 
-  String get _currentUserId =>
-      Supabase.instance.client.auth.currentUser?.id ?? 'guest';
+  String get _currentUserId {
+    try {
+      return Supabase.instance.client.auth.currentUser?.id ?? 'guest';
+    } catch (_) {
+      return 'guest';
+    }
+  }
 
   /// Picks one or more files from device storage, requests necessary permissions,
   /// saves them to persistent app storage, creates database records, and triggers cloud sync.
@@ -47,18 +51,9 @@ class MaterialUploadService {
     bool allowMultiple = true,
     List<String>? customAllowedExtensions,
   }) async {
-    // 1. Check and request storage permissions
-    final hasPermission = await PermissionUtils.requestFileStoragePermission(context: context);
-    if (!hasPermission && context != null && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Storage permission is required to access files.'),
-          backgroundColor: AppColors.rose,
-        ),
-      );
-    }
-
-    // 2. Launch system file picker
+    // Android SAF (FilePicker) grants per-file URI access directly without
+    // requesting unrelated READ_MEDIA_AUDIO / READ_MEDIA_VIDEO / PHOTOS grants.
+    // 1. Launch system file picker
     FilePickerResult? result;
     try {
       result = await FilePicker.platform.pickFiles(

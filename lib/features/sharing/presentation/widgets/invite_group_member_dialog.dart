@@ -71,16 +71,9 @@ class _InviteGroupMemberDialogState extends ConsumerState<InviteGroupMemberDialo
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-      title: Row(
-        children: [
-          const Icon(Icons.person_add_alt_1_outlined, color: AppColors.primaryLight, size: 22),
-          const SizedBox(width: AppSpacing.sm),
-          Text('Invite to Group', style: AppTypography.title.copyWith(fontSize: 18)),
-        ],
-      ),
+    return AppModal(
+      title: 'Invite to Group',
+      icon: Icons.person_add_alt_1_outlined,
       content: SizedBox(
         width: 400,
         child: Column(
@@ -95,16 +88,19 @@ class _InviteGroupMemberDialogState extends ConsumerState<InviteGroupMemberDialo
                 label: const Text('Search student by @username'),
                 onPressed: () async {
                   final student = await StudentSearchSheet.show(context);
-                  if (student != null) setState(() => _selectedStudent = student);
+                  if (student != null && mounted) setState(() => _selectedStudent = student);
                 },
               )
             else
               Container(
                 padding: const EdgeInsets.all(AppSpacing.sm),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceSecondary,
+                  color: AppColors.adaptiveSurfaceSecondary(context),
                   borderRadius: AppRadius.card,
-                  border: AppBorders.allStandard,
+                  border: Border.all(
+                    color: AppColors.adaptiveBorder(context),
+                    width: AppBorders.subtleWidth,
+                  ),
                 ),
                 child: Row(
                   children: [
@@ -118,7 +114,13 @@ class _InviteGroupMemberDialogState extends ConsumerState<InviteGroupMemberDialo
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(_selectedStudent!.fullName, style: AppTypography.body.copyWith(fontWeight: FontWeight.bold)),
+                          Text(
+                            _selectedStudent!.fullName,
+                            style: AppTypography.body.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.adaptiveTextPrimary(context),
+                            ),
+                          ),
                           Text(_selectedStudent!.displayUsername, style: const TextStyle(color: AppColors.primaryLight, fontSize: 12)),
                         ],
                       ),

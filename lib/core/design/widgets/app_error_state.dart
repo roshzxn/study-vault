@@ -53,7 +53,9 @@ class AppErrorState extends StatelessWidget {
             Text(
               title,
               textAlign: TextAlign.center,
-              style: AppTypography.title,
+              style: AppTypography.title.copyWith(
+                color: AppColors.adaptiveTextPrimary(context),
+              ),
             ),
             AppSpacing.v8,
             ConstrainedBox(
@@ -61,7 +63,9 @@ class AppErrorState extends StatelessWidget {
               child: Text(
                 message,
                 textAlign: TextAlign.center,
-                style: AppTypography.bodySmall,
+                style: AppTypography.bodySmall.copyWith(
+                  color: AppColors.adaptiveTextSecondary(context),
+                ),
               ),
             ),
             if (onRetry != null) ...[

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:study_vault/core/design/design_system.dart';
 
-/// Keyboard-safe, responsive container for authentication screens.
+/// Keyboard-safe, responsive Liquid Glass container for authentication screens.
 /// Enforces a maximum readable width (440px) on tablets and desktops.
 class AuthScreenContainer extends StatelessWidget {
   final Widget child;
@@ -20,20 +20,22 @@ class AuthScreenContainer extends StatelessWidget {
     final isCompact = MediaQuery.of(context).size.width < 360;
     final horizontalPadding = isCompact ? AppSpacing.md : AppSpacing.lg;
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: appBar,
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: maxWidth),
-            child: SingleChildScrollView(
-              physics: const ClampingScrollPhysics(),
-              padding: EdgeInsets.symmetric(
-                horizontal: horizontalPadding,
-                vertical: AppSpacing.lg,
+    return AppGlassBackdrop(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: appBar,
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: maxWidth),
+              child: SingleChildScrollView(
+                physics: const ClampingScrollPhysics(),
+                padding: EdgeInsets.symmetric(
+                  horizontal: horizontalPadding,
+                  vertical: AppSpacing.lg,
+                ),
+                child: child,
               ),
-              child: child,
             ),
           ),
         ),
@@ -41,4 +43,3 @@ class AuthScreenContainer extends StatelessWidget {
     );
   }
 }
-

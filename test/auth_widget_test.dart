@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:study_vault/core/theme/app_theme.dart';
+import 'package:study_vault/core/design/theme/app_theme.dart';
 import 'package:study_vault/features/auth/domain/entities/auth_user.dart';
 import 'package:study_vault/features/auth/domain/repositories/auth_repository.dart';
 import 'package:study_vault/features/auth/presentation/providers/auth_provider.dart';
@@ -27,6 +27,8 @@ class FakeAuthRepository implements AuthRepository {
   Future<void> resetPassword({required String email}) async {}
   @override
   Future<void> signInWithGoogle({String? redirectTo}) async {}
+  @override
+  Future<void> exchangeCodeOrUrl(String urlOrCode) async {}
 }
 
 Widget createTestApp(Widget child) {
@@ -53,7 +55,7 @@ void main() {
         ),
       );
 
-      expect(find.text('Study Vault'), findsOneWidget);
+      expect(find.byType(Image), findsOneWidget);
       expect(find.text('Welcome back'), findsOneWidget);
       expect(find.text('Continue to your study workspace.'), findsOneWidget);
     });

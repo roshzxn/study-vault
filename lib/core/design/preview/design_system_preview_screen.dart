@@ -49,7 +49,7 @@ class _DesignSystemPreviewScreenState extends State<DesignSystemPreviewScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.adaptiveBackground(context),
       appBar: AppTopBar(
         title: 'Design System Preview',
         bottom: TabBar(
@@ -57,19 +57,19 @@ class _DesignSystemPreviewScreenState extends State<DesignSystemPreviewScreen>
           isScrollable: true,
           tabAlignment: TabAlignment.start,
           indicatorColor: AppColors.primaryLight,
-          labelColor: AppColors.textPrimary,
-          unselectedLabelColor: AppColors.textMuted,
+          labelColor: AppColors.adaptiveTextPrimary(context),
+          unselectedLabelColor: AppColors.adaptiveTextMuted(context),
           tabs: _tabs.map((tab) => Tab(text: tab)).toList(),
         ),
       ),
       body: TabBarView(
         controller: _tabController,
         children: [
-          _buildColorsTab(),
-          _buildTypographyTab(),
-          _buildButtonsTab(),
+          _buildColorsTab(context),
+          _buildTypographyTab(context),
+          _buildButtonsTab(context),
           _buildFieldsTab(),
-          _buildCardsTab(),
+          _buildCardsTab(context),
           _buildChipsTab(),
           _buildStatesTab(),
           _buildOverlaysTab(),
@@ -79,7 +79,7 @@ class _DesignSystemPreviewScreenState extends State<DesignSystemPreviewScreen>
   }
 
   // 1. Colors Tab
-  Widget _buildColorsTab() {
+  Widget _buildColorsTab(BuildContext context) {
     return ListView(
       padding: AppSpacing.p24,
       children: [
@@ -87,23 +87,23 @@ class _DesignSystemPreviewScreenState extends State<DesignSystemPreviewScreen>
           title: 'Base Surfaces (Obsidian / Zinc)',
           subtitle: 'Clean background and elevated surfaces without neon glow',
         ),
-        _buildColorSwatch('Background', AppColors.background, '#09090B'),
-        _buildColorSwatch('Surface Primary', AppColors.surface, '#18181B'),
-        _buildColorSwatch('Surface Secondary', AppColors.surfaceSecondary, '#202023'),
-        _buildColorSwatch('Surface Elevated', AppColors.surfaceElevated, '#27272A'),
-        _buildColorSwatch('Border', AppColors.border, '#27272A'),
+        _buildColorSwatch(context, 'Background', AppColors.adaptiveBackground(context), '#09090B'),
+        _buildColorSwatch(context, 'Surface Primary', AppColors.adaptiveSurface(context), '#18181B'),
+        _buildColorSwatch(context, 'Surface Secondary', AppColors.adaptiveSurfaceSecondary(context), '#202023'),
+        _buildColorSwatch(context, 'Surface Elevated', AppColors.adaptiveSurfaceElevated(context), '#27272A'),
+        _buildColorSwatch(context, 'Border', AppColors.adaptiveBorder(context), '#27272A'),
         AppSpacing.v24,
 
         const AppSectionHeader(
           title: 'Restrained Accent & Semantics',
           subtitle: 'Single primary accent with semantic statuses',
         ),
-        _buildColorSwatch('Primary Accent', AppColors.primary, '#6366F1'),
-        _buildColorSwatch('Primary Light', AppColors.primaryLight, '#818CF8'),
-        _buildColorSwatch('Destructive', AppColors.destructive, '#EF4444'),
-        _buildColorSwatch('Success', AppColors.success, '#10B981'),
-        _buildColorSwatch('Warning', AppColors.warning, '#F59E0B'),
-        _buildColorSwatch('Info', AppColors.info, '#3B82F6'),
+        _buildColorSwatch(context, 'Primary Accent', AppColors.primary, '#6366F1'),
+        _buildColorSwatch(context, 'Primary Light', AppColors.primaryLight, '#818CF8'),
+        _buildColorSwatch(context, 'Destructive', AppColors.destructive, '#EF4444'),
+        _buildColorSwatch(context, 'Success', AppColors.success, '#10B981'),
+        _buildColorSwatch(context, 'Warning', AppColors.warning, '#F59E0B'),
+        _buildColorSwatch(context, 'Info', AppColors.info, '#3B82F6'),
         AppSpacing.v24,
 
         const AppSectionHeader(
@@ -113,26 +113,29 @@ class _DesignSystemPreviewScreenState extends State<DesignSystemPreviewScreen>
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
-            _buildFileIconShowcase('PDF', AppFileType.pdf),
-            _buildFileIconShowcase('Notes', AppFileType.note),
-            _buildFileIconShowcase('Word', AppFileType.document),
-            _buildFileIconShowcase('Image', AppFileType.image),
-            _buildFileIconShowcase('Audio', AppFileType.audio),
-            _buildFileIconShowcase('Folder', AppFileType.folder),
+            _buildFileIconShowcase(context, 'PDF', AppFileType.pdf),
+            _buildFileIconShowcase(context, 'Notes', AppFileType.note),
+            _buildFileIconShowcase(context, 'Word', AppFileType.document),
+            _buildFileIconShowcase(context, 'Image', AppFileType.image),
+            _buildFileIconShowcase(context, 'Audio', AppFileType.audio),
+            _buildFileIconShowcase(context, 'Folder', AppFileType.folder),
           ],
         ),
       ],
     );
   }
 
-  Widget _buildColorSwatch(String label, Color color, String hex) {
+  Widget _buildColorSwatch(BuildContext context, String label, Color color, String hex) {
     return Container(
       margin: const EdgeInsets.only(bottom: AppSpacing.xs),
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.adaptiveSurface(context),
         borderRadius: AppRadius.brMd,
-        border: AppBorders.allStandard,
+        border: Border.all(
+          color: AppColors.adaptiveBorder(context),
+          width: AppBorders.subtleWidth,
+        ),
       ),
       child: Row(
         children: [
@@ -142,30 +145,48 @@ class _DesignSystemPreviewScreenState extends State<DesignSystemPreviewScreen>
             decoration: BoxDecoration(
               color: color,
               borderRadius: AppRadius.brSm,
-              border: AppBorders.allStandard,
+              border: Border.all(
+                color: AppColors.adaptiveBorder(context),
+                width: AppBorders.subtleWidth,
+              ),
             ),
           ),
           AppSpacing.h16,
-          Text(label, style: AppTypography.body),
+          Text(
+            label,
+            style: AppTypography.body.copyWith(
+              color: AppColors.adaptiveTextPrimary(context),
+            ),
+          ),
           const Spacer(),
-          Text(hex, style: AppTypography.caption),
+          Text(
+            hex,
+            style: AppTypography.caption.copyWith(
+              color: AppColors.adaptiveTextMuted(context),
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildFileIconShowcase(String label, AppFileType type) {
+  Widget _buildFileIconShowcase(BuildContext context, String label, AppFileType type) {
     return Column(
       children: [
         AppFileTypeIcon(type: type, size: 42),
         AppSpacing.v8,
-        Text(label, style: AppTypography.caption),
+        Text(
+          label,
+          style: AppTypography.caption.copyWith(
+            color: AppColors.adaptiveTextMuted(context),
+          ),
+        ),
       ],
     );
   }
 
   // 2. Typography Tab
-  Widget _buildTypographyTab() {
+  Widget _buildTypographyTab(BuildContext context) {
     return ListView(
       padding: AppSpacing.p24,
       children: [
@@ -173,37 +194,74 @@ class _DesignSystemPreviewScreenState extends State<DesignSystemPreviewScreen>
           title: 'Inter Typography Hierarchy',
           subtitle: 'Centralized typography tokens',
         ),
-        _buildTypeRow('Display (32px Bold)', AppTypography.display),
-        _buildTypeRow('Headline (24px SemiBold)', AppTypography.headline),
-        _buildTypeRow('Title (18px SemiBold)', AppTypography.title),
-        _buildTypeRow('Subtitle (15px Medium)', AppTypography.subtitle),
-        _buildTypeRow('Body (14px Regular)', AppTypography.body),
-        _buildTypeRow('Body Small (13px Regular)', AppTypography.bodySmall),
-        _buildTypeRow('Caption (12px Muted)', AppTypography.caption),
-        _buildTypeRow('Label (13px Medium)', AppTypography.label),
-        _buildTypeRow('Button (14px SemiBold)', AppTypography.button.copyWith(color: AppColors.primaryLight)),
-        _buildTypeRow('Error (12px Destructive)', AppTypography.error),
+        _buildTypeRow(
+          context,
+          'Display (32px Bold)',
+          AppTypography.display.copyWith(color: AppColors.adaptiveTextPrimary(context)),
+        ),
+        _buildTypeRow(
+          context,
+          'Headline (24px SemiBold)',
+          AppTypography.headline.copyWith(color: AppColors.adaptiveTextPrimary(context)),
+        ),
+        _buildTypeRow(
+          context,
+          'Title (18px SemiBold)',
+          AppTypography.title.copyWith(color: AppColors.adaptiveTextPrimary(context)),
+        ),
+        _buildTypeRow(
+          context,
+          'Subtitle (15px Medium)',
+          AppTypography.subtitle.copyWith(color: AppColors.adaptiveTextSecondary(context)),
+        ),
+        _buildTypeRow(
+          context,
+          'Body (14px Regular)',
+          AppTypography.body.copyWith(color: AppColors.adaptiveTextPrimary(context)),
+        ),
+        _buildTypeRow(
+          context,
+          'Body Small (13px Regular)',
+          AppTypography.bodySmall.copyWith(color: AppColors.adaptiveTextSecondary(context)),
+        ),
+        _buildTypeRow(
+          context,
+          'Caption (12px Muted)',
+          AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(context)),
+        ),
+        _buildTypeRow(
+          context,
+          'Label (13px Medium)',
+          AppTypography.label.copyWith(color: AppColors.adaptiveTextSecondary(context)),
+        ),
+        _buildTypeRow(context, 'Button (14px SemiBold)', AppTypography.button.copyWith(color: AppColors.primaryLight)),
+        _buildTypeRow(context, 'Error (12px Destructive)', AppTypography.error),
       ],
     );
   }
 
-  Widget _buildTypeRow(String tokenName, TextStyle style) {
+  Widget _buildTypeRow(BuildContext context, String tokenName, TextStyle style) {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(tokenName, style: AppTypography.caption),
+          Text(
+            tokenName,
+            style: AppTypography.caption.copyWith(
+              color: AppColors.adaptiveTextMuted(context),
+            ),
+          ),
           AppSpacing.v4,
           Text('The quick brown fox jumps over the lazy dog', style: style),
-          const Divider(color: AppColors.border, height: 16),
+          Divider(color: AppColors.adaptiveBorder(context), height: 16),
         ],
       ),
     );
   }
 
   // 3. Buttons Tab
-  Widget _buildButtonsTab() {
+  Widget _buildButtonsTab(BuildContext context) {
     return ListView(
       padding: AppSpacing.p24,
       children: [
@@ -288,8 +346,11 @@ class _DesignSystemPreviewScreenState extends State<DesignSystemPreviewScreen>
             AppIconButton(
               icon: AppIcons.filter,
               tooltip: 'Filter',
-              backgroundColor: AppColors.surface,
-              border: AppBorders.standard,
+              backgroundColor: AppColors.adaptiveSurface(context),
+              border: BorderSide(
+                color: AppColors.adaptiveBorder(context),
+                width: AppBorders.subtleWidth,
+              ),
               onPressed: () {},
             ),
             AppSpacing.h12,
@@ -349,7 +410,7 @@ class _DesignSystemPreviewScreenState extends State<DesignSystemPreviewScreen>
   }
 
   // 5. Cards Tab
-  Widget _buildCardsTab() {
+  Widget _buildCardsTab(BuildContext context) {
     return ListView(
       padding: AppSpacing.p24,
       children: [
@@ -361,9 +422,19 @@ class _DesignSystemPreviewScreenState extends State<DesignSystemPreviewScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Standard Card', style: AppTypography.title),
+              Text(
+                'Standard Card',
+                style: AppTypography.title.copyWith(
+                  color: AppColors.adaptiveTextPrimary(context),
+                ),
+              ),
               AppSpacing.v4,
-              Text('Clean surface with subtle border, 0 elevation.', style: AppTypography.bodySmall),
+              Text(
+                'Clean surface with subtle border, 0 elevation.',
+                style: AppTypography.bodySmall.copyWith(
+                  color: AppColors.adaptiveTextSecondary(context),
+                ),
+              ),
             ],
           ),
         ),
@@ -378,12 +449,23 @@ class _DesignSystemPreviewScreenState extends State<DesignSystemPreviewScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Interactive Card (Tap Me)', style: AppTypography.body.copyWith(fontWeight: FontWeight.w600)),
-                    Text('Hover/pressed ink feedback with subtle shadow.', style: AppTypography.caption),
+                    Text(
+                      'Interactive Card (Tap Me)',
+                      style: AppTypography.body.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.adaptiveTextPrimary(context),
+                      ),
+                    ),
+                    Text(
+                      'Hover/pressed ink feedback with subtle shadow.',
+                      style: AppTypography.caption.copyWith(
+                        color: AppColors.adaptiveTextMuted(context),
+                      ),
+                    ),
                   ],
                 ),
               ),
-              const Icon(AppIcons.chevronRight, color: AppColors.textMuted),
+              Icon(AppIcons.chevronRight, color: AppColors.adaptiveTextMuted(context)),
             ],
           ),
         ),
@@ -394,13 +476,23 @@ class _DesignSystemPreviewScreenState extends State<DesignSystemPreviewScreen>
             children: [
               Row(
                 children: [
-                  Text('Selected Card', style: AppTypography.title),
+                  Text(
+                    'Selected Card',
+                    style: AppTypography.title.copyWith(
+                      color: AppColors.adaptiveTextPrimary(context),
+                    ),
+                  ),
                   const Spacer(),
                   const Icon(AppIcons.check, size: AppIcons.sm, color: AppColors.primaryLight),
                 ],
               ),
               AppSpacing.v4,
-              Text('Secondary surface with active primary border.', style: AppTypography.bodySmall),
+              Text(
+                'Secondary surface with active primary border.',
+                style: AppTypography.bodySmall.copyWith(
+                  color: AppColors.adaptiveTextSecondary(context),
+                ),
+              ),
             ],
           ),
         ),
@@ -409,9 +501,19 @@ class _DesignSystemPreviewScreenState extends State<DesignSystemPreviewScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Subtle Card', style: AppTypography.title),
+              Text(
+                'Subtle Card',
+                style: AppTypography.title.copyWith(
+                  color: AppColors.adaptiveTextPrimary(context),
+                ),
+              ),
               AppSpacing.v4,
-              Text('Muted container for secondary metadata.', style: AppTypography.bodySmall),
+              Text(
+                'Muted container for secondary metadata.',
+                style: AppTypography.bodySmall.copyWith(
+                  color: AppColors.adaptiveTextSecondary(context),
+                ),
+              ),
             ],
           ),
         ),

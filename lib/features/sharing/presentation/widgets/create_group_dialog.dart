@@ -73,23 +73,22 @@ class _CreateGroupDialogState extends ConsumerState<CreateGroupDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-      title: Row(
-        children: [
-          const Icon(Icons.group_add_outlined, color: AppColors.primaryLight, size: 22),
-          const SizedBox(width: AppSpacing.sm),
-          Text('Create Study Group', style: AppTypography.title.copyWith(fontSize: 18)),
-        ],
-      ),
+    return AppModal(
+      title: 'Create Study Group',
+      icon: Icons.group_add_outlined,
       content: SizedBox(
         width: 420,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Group Name', style: AppTypography.caption.copyWith(fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
+            Text(
+              'Group Name',
+              style: AppTypography.caption.copyWith(
+                fontWeight: FontWeight.bold,
+                color: AppColors.adaptiveTextSecondary(context),
+              ),
+            ),
             const SizedBox(height: AppSpacing.xs),
             AppTextField(
               controller: _nameController,
@@ -97,7 +96,13 @@ class _CreateGroupDialogState extends ConsumerState<CreateGroupDialog> {
               autofocus: true,
             ),
             const SizedBox(height: AppSpacing.md),
-            Text('Description (optional)', style: AppTypography.caption.copyWith(fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
+            Text(
+              'Description (optional)',
+              style: AppTypography.caption.copyWith(
+                fontWeight: FontWeight.bold,
+                color: AppColors.adaptiveTextSecondary(context),
+              ),
+            ),
             const SizedBox(height: AppSpacing.xs),
             AppTextField(
               controller: _descController,

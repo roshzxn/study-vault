@@ -36,9 +36,18 @@ class AcademicWorkspaceState {
   }
 
   bool get isCollege => activeWorkspace?.purpose == OnboardingPurpose.college;
+  bool get isUniversity => activeWorkspace?.purpose == OnboardingPurpose.university;
   bool get isSchool => activeWorkspace?.purpose == OnboardingPurpose.school;
+  bool get isOther => activeWorkspace?.purpose == OnboardingPurpose.other;
   bool get isPersonalLearning =>
-      activeWorkspace?.purpose == OnboardingPurpose.personalLearning;
+      activeWorkspace?.purpose == OnboardingPurpose.personalLearning ||
+      activeWorkspace?.purpose == OnboardingPurpose.other;
+  bool get isHigherEducation => isCollege || isUniversity;
+
+  int get dailyStudyGoalMinutes =>
+      (academicProfile?['daily_study_goal_minutes'] as num?)?.toInt() ?? 120;
+
+  String get educationLevelLabel => activeWorkspace?.purpose.title ?? 'Student';
 
   String get degreeOrClassTitle {
     if (isCollege) {

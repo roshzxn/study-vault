@@ -1,37 +1,37 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
 
-/// Premium academic AI assistant entry card on Home screen.
+/// Clean academic AI assistant entry card on Home screen adhering to Appllama single-accent lock.
 class AIAssistantCard extends StatelessWidget {
   const AIAssistantCard({super.key});
 
   @override
   Widget build(BuildContext context) {
     const examples = [
-      'Summarize my DBMS notes',
-      'Find Unit 3 questions',
-      'Explain this document',
+      'Summarize active document',
+      'Generate practice questions',
+      'Active recall flashcards',
     ];
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.adaptiveSurface(context),
         borderRadius: AppRadius.card,
         border: Border.all(
-          color: const Color(0xFF8B5CF6).withValues(alpha: 0.3),
-          width: 1.2,
+          color: AppColors.primaryLight.withValues(alpha: 0.25),
+          width: 1.0,
         ),
-        gradient: LinearGradient(
-          colors: [
-            const Color(0xFF1E1B4B).withValues(alpha: 0.4),
-            AppColors.surface,
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x26000000),
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -42,22 +42,24 @@ class AIAssistantCard extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF8B5CF6), Color(0xFF6366F1)],
-                  ),
+                  color: AppColors.primary,
                   borderRadius: AppRadius.button,
-                  boxShadow: [
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.25),
+                    width: 1.0,
+                  ),
+                  boxShadow: const [
                     BoxShadow(
-                      color: const Color(0xFF8B5CF6).withValues(alpha: 0.35),
-                      blurRadius: 10,
-                      offset: const Offset(0, 2),
+                      color: Color(0x40000000),
+                      blurRadius: 6,
+                      offset: Offset(0, 2),
                     ),
                   ],
                 ),
                 child: const Icon(
                   Icons.auto_awesome_rounded,
                   color: Colors.white,
-                  size: 20,
+                  size: 18,
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -69,14 +71,16 @@ class AIAssistantCard extends StatelessWidget {
                       'Ask your study assistant',
                       style: AppTypography.subtitle.copyWith(
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
+                        color: AppColors.adaptiveTextPrimary(context),
                         fontSize: 15,
                       ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                     Text(
                       'Context-aware answers, note summaries, and exam flashcards',
                       style: AppTypography.caption.copyWith(
-                        color: AppColors.textSecondary,
+                        color: AppColors.adaptiveTextSecondary(context),
                         fontSize: 12,
                       ),
                       maxLines: 1,
@@ -86,13 +90,16 @@ class AIAssistantCard extends StatelessWidget {
                 ),
               ),
               IconButton(
-                icon: const Icon(
-                  Icons.arrow_forward_rounded,
-                  color: AppColors.primaryLight,
+                icon: Icon(
+                  Icons.arrow_forward_ios_rounded,
+                  color: AppColors.isDark(context) ? AppColors.primaryLight : AppColors.primary,
                   size: 20,
                 ),
                 tooltip: 'Open AI Assistant',
-                onPressed: () => context.push('/ai'),
+                onPressed: () {
+                  HapticFeedback.lightImpact();
+                  context.push('/ai');
+                },
               ),
             ],
           ),
@@ -102,25 +109,25 @@ class AIAssistantCard extends StatelessWidget {
             runSpacing: 6,
             children: examples.map((prompt) {
               return ActionChip(
-                backgroundColor: AppColors.surfaceSecondary,
-                side: BorderSide(
-                  color: const Color(0xFF8B5CF6).withValues(alpha: 0.25),
-                ),
+                backgroundColor: AppColors.adaptiveSurfaceSecondary(context),
+                side: BorderSide(color: AppColors.adaptiveBorder(context)),
+                shape: const RoundedRectangleBorder(borderRadius: AppRadius.chip),
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                 label: Text(
                   prompt,
                   style: AppTypography.caption.copyWith(
-                    color: AppColors.textPrimary,
+                    color: AppColors.adaptiveTextPrimary(context),
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
-                avatar: const Icon(
+                avatar: Icon(
                   Icons.chat_bubble_outline_rounded,
                   size: 13,
-                  color: AppColors.primaryLight,
+                  color: AppColors.isDark(context) ? AppColors.primaryLight : AppColors.primary,
                 ),
                 onPressed: () {
+                  HapticFeedback.selectionClick();
                   context.push(
                     Uri(path: '/ai', queryParameters: {'query': prompt}).toString(),
                   );

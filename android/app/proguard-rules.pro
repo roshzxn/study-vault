@@ -16,3 +16,7 @@
 -dontwarn com.google.mlkit.vision.text.korean.**
 -dontwarn com.google.mlkit.vision.text.**
 -keep class com.google.mlkit.vision.text.** { *; }
+
+# flutter_secure_storage / Tink keep rules
+-keep class com.it_nomads.fluttersecurestorage.** { *; }
+-dontwarn com.google.crypto.tink.**

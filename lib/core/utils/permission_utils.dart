@@ -1,29 +1,34 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'package:study_vault/core/theme/app_colors.dart';
+import 'package:study_vault/core/design/design_system.dart';
 
 /// Centralized utility for managing storage, media, and camera permissions
 /// across all Android versions (Android 9 through Android 15+).
 class PermissionUtils {
-  /// Requests necessary file storage and media permissions.
-  /// Handles Scoped Storage and Manage External Storage on modern Android versions.
-  static Future<bool> requestFileStoragePermission({BuildContext? context}) async {
+  /// Requests necessary file storage permissions.
+  ///
+  /// When picking documents via Android SAF (`FilePicker`), broad media
+  /// permissions (`photos`, `videos`, `audio`) are not required; set
+  /// [includeMedia] to `true` only for callers that specifically browse media.
+  static Future<bool> requestFileStoragePermission({
+    BuildContext? context,
+    bool includeMedia = false,
+  }) async {
     if (!Platform.isAndroid) {
       return true;
     }
 
     try {
-      // On Android 13+ (API 33+), use granular media permissions.
-      // On Android 10-12, use scoped storage (READ_EXTERNAL_STORAGE with maxSdkVersion).
-      // The file_picker plugin uses SAF (Storage Access Framework) and does NOT
-      // require MANAGE_EXTERNAL_STORAGE for most operations.
-      final statuses = await [
+      final permissions = <Permission>[
         Permission.storage,
-        Permission.photos,
-        Permission.videos,
-        Permission.audio,
-      ].request();
+        if (includeMedia) ...[
+          Permission.photos,
+          Permission.videos,
+          Permission.audio,
+        ],
+      ];
+      final statuses = await permissions.request();
 
       final isAnyGranted = statuses.values.any(
         (status) => status.isGranted || status.isLimited,
@@ -33,10 +38,11 @@ class PermissionUtils {
         return true;
       }
 
-      // If permissions are permanently denied, guide the user via dialog if context is available
+      // If legacy storage permission is permanently denied, guide the user
+      // when media access was explicitly requested.
       final isPermanentlyDenied = statuses[Permission.storage]?.isPermanentlyDenied == true;
 
-      if (isPermanentlyDenied && context != null && context.mounted) {
+      if (includeMedia && isPermanentlyDenied && context != null && context.mounted) {
         await showPermissionRationaleDialog(
           context: context,
           title: 'Storage Permission Required',
@@ -46,8 +52,8 @@ class PermissionUtils {
         );
       }
 
-      // System SAF file picker might still work even if broad permission was denied
-      return isAnyGranted;
+      // System SAF file picker works on Android 10–15+ without broad storage grants.
+      return !includeMedia || isAnyGranted;
     } catch (e) {
       debugPrint('[PermissionUtils] Storage permission request error: $e');
       return true;
@@ -90,53 +96,17 @@ class PermissionUtils {
     required String message,
     required VoidCallback onOpenSettings,
   }) async {
-    await showDialog(
+    await AppModal.show<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: const Icon(Icons.folder_special_rounded, color: AppColors.primaryLight, size: 22),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                title,
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17, color: AppColors.textPrimary),
-              ),
-            ),
-          ],
-        ),
-        content: Text(
-          message,
-          style: const TextStyle(fontSize: 14, color: AppColors.textSecondary, height: 1.4),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text('Cancel', style: TextStyle(color: AppColors.textMuted)),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-            ),
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              onOpenSettings();
-            },
-            child: const Text('Open Settings'),
-          ),
-        ],
-      ),
+      title: title,
+      message: message,
+      icon: Icons.folder_special_rounded,
+      cancelText: 'Cancel',
+      confirmText: 'Open Settings',
+      onConfirm: () {
+        Navigator.of(context, rootNavigator: true).pop();
+        onOpenSettings();
+      },
     );
   }
 }

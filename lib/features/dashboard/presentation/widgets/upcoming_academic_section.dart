@@ -8,12 +8,20 @@ class UpcomingAcademicSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final surfaceColor = AppColors.adaptiveSurface(context);
+    final surfaceSecondary = AppColors.adaptiveSurfaceSecondary(context);
+    final borderColor = AppColors.adaptiveBorder(context);
+    final textPrimary = AppColors.adaptiveTextPrimary(context);
+    final textSecondary = AppColors.adaptiveTextSecondary(context);
+    final textMuted = AppColors.adaptiveTextMuted(context);
+    final accentColor = AppColors.isDark(context) ? AppColors.primaryLight : AppColors.primary;
+
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: surfaceColor,
         borderRadius: AppRadius.card,
-        border: AppBorders.allStandard,
+        border: Border.all(color: borderColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -21,33 +29,42 @@ class UpcomingAcademicSection extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  const Icon(
-                    Icons.event_note_rounded,
-                    size: 18,
-                    color: AppColors.primaryLight,
-                  ),
-                  const SizedBox(width: AppSpacing.xs),
-                  Text(
-                    'Upcoming',
-                    style: AppTypography.subtitle.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
+              Expanded(
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.event_note_rounded,
+                      size: 18,
+                      color: accentColor,
                     ),
-                  ),
-                ],
+                    const SizedBox(width: AppSpacing.xs),
+                    Flexible(
+                      child: Text(
+                        'Upcoming',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.subtitle.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: textPrimary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
+              const SizedBox(width: AppSpacing.xs),
               TextButton(
                 onPressed: () => context.push('/exam/setup'),
                 style: TextButton.styleFrom(
                   visualDensity: VisualDensity.compact,
-                  padding: EdgeInsets.zero,
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                 ),
                 child: Text(
                   '+ Add Target',
                   style: AppTypography.caption.copyWith(
-                    color: AppColors.primaryLight,
+                    color: accentColor,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -58,10 +75,10 @@ class UpcomingAcademicSection extends StatelessWidget {
           Container(
             decoration: BoxDecoration(
               borderRadius: AppRadius.button,
-              border: Border.all(color: AppColors.cardBorder),
+              border: Border.all(color: borderColor),
             ),
             child: Material(
-              color: AppColors.surfaceSecondary,
+              color: surfaceSecondary,
               borderRadius: AppRadius.button,
               clipBehavior: Clip.antiAlias,
               child: InkWell(
@@ -77,10 +94,10 @@ class UpcomingAcademicSection extends StatelessWidget {
                           color: AppColors.primary.withValues(alpha: 0.15),
                           borderRadius: AppRadius.button,
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.school_rounded,
                           size: 20,
-                          color: AppColors.primaryLight,
+                          color: accentColor,
                         ),
                       ),
                       const SizedBox(width: AppSpacing.sm),
@@ -92,23 +109,23 @@ class UpcomingAcademicSection extends StatelessWidget {
                               'Exam Study Plan & Review',
                               style: AppTypography.body.copyWith(
                                 fontWeight: FontWeight.w600,
-                                color: AppColors.textPrimary,
+                                color: textPrimary,
                                 fontSize: 13,
                               ),
                             ),
                             Text(
                               'Track unit milestones and flashcard decks',
                               style: AppTypography.caption.copyWith(
-                                color: AppColors.textSecondary,
+                                color: textSecondary,
                                 fontSize: 11,
                               ),
                             ),
                           ],
                         ),
                       ),
-                      const Icon(
+                      Icon(
                         Icons.chevron_right_rounded,
-                        color: AppColors.textMuted,
+                        color: textMuted,
                         size: 18,
                       ),
                     ],

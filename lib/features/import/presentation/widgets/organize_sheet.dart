@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
+import 'package:study_vault/core/design/widgets/app_bottom_sheet.dart';
 import 'package:study_vault/features/academic/domain/models/models.dart';
 import 'package:study_vault/features/academic/presentation/providers/academic_workspace_provider.dart';
 import 'package:study_vault/features/auth/presentation/providers/auth_provider.dart';
@@ -39,14 +40,11 @@ class OrganizeSheet extends ConsumerStatefulWidget {
     String? initialSubjectId,
     String? initialFolderId,
   }) {
-    return showModalBottomSheet<OrganizeResult>(
+    return AppBottomSheet.show<OrganizeResult>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (_) => OrganizeSheet(
+      isScrollable: true,
+      padding: EdgeInsets.zero,
+      child: OrganizeSheet(
         title: title,
         initialSubjectId: initialSubjectId,
         initialFolderId: initialFolderId,
@@ -239,7 +237,7 @@ class _OrganizeSheetState extends ConsumerState<OrganizeSheet> {
             }
           }
           final refreshed = await vaultRepo.getLabels(userId: userId);
-          setState(() => _availableLabels = refreshed);
+          if (mounted) setState(() => _availableLabels = refreshed);
         }
       }
     } catch (e) {
@@ -301,7 +299,7 @@ class _OrganizeSheetState extends ConsumerState<OrganizeSheet> {
                   width: 36,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: AppColors.divider,
+                    color: AppColors.adaptiveSeparator(ctx),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -314,11 +312,11 @@ class _OrganizeSheetState extends ConsumerState<OrganizeSheet> {
                     widget.title,
                     style: AppTypography.headline.copyWith(
                       fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
+                      color: AppColors.adaptiveTextPrimary(ctx),
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close_rounded, color: AppColors.textSecondary),
+                    icon: Icon(Icons.close_rounded, color: AppColors.adaptiveTextSecondary(ctx)),
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],
@@ -329,7 +327,7 @@ class _OrganizeSheetState extends ConsumerState<OrganizeSheet> {
                   Expanded(
                     child: Text(
                       'Assign academic location, semester, and tags for long-term organization.',
-                      style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+                      style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextSecondary(ctx)),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -357,23 +355,26 @@ class _OrganizeSheetState extends ConsumerState<OrganizeSheet> {
               const SizedBox(height: AppSpacing.lg),
 
               // 1. Workspace Selector
-              _buildSectionLabel('Workspace'),
+              _buildSectionLabel(ctx, 'Workspace'),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
                 decoration: BoxDecoration(
-                  color: AppColors.background,
+                  color: AppColors.adaptiveBackground(ctx),
                   borderRadius: AppRadius.card,
-                  border: Border.all(color: AppColors.border),
+                  border: Border.all(color: AppColors.adaptiveBorder(ctx)),
                 ),
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<AcademicWorkspace>(
                     value: _selectedWorkspace,
                     isExpanded: true,
-                    dropdownColor: AppColors.surface,
+                    dropdownColor: AppColors.adaptiveSurface(ctx),
                     items: academicState.workspaces.map((ws) {
                       return DropdownMenuItem(
                         value: ws,
-                        child: Text(ws.name, style: AppTypography.body),
+                        child: Text(
+                          ws.name,
+                          style: AppTypography.body.copyWith(color: AppColors.adaptiveTextPrimary(ctx)),
+                        ),
                       );
                     }).toList(),
                     onChanged: (ws) => setState(() => _selectedWorkspace = ws),
@@ -384,6 +385,7 @@ class _OrganizeSheetState extends ConsumerState<OrganizeSheet> {
 
               // 2. Academic Period Selector
               _buildSectionLabel(
+                ctx,
                 _selectedWorkspace?.purpose == OnboardingPurpose.college
                     ? 'Semester / Term'
                     : _selectedWorkspace?.purpose == OnboardingPurpose.school
@@ -393,19 +395,22 @@ class _OrganizeSheetState extends ConsumerState<OrganizeSheet> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
                 decoration: BoxDecoration(
-                  color: AppColors.background,
+                  color: AppColors.adaptiveBackground(ctx),
                   borderRadius: AppRadius.card,
-                  border: Border.all(color: AppColors.border),
+                  border: Border.all(color: AppColors.adaptiveBorder(ctx)),
                 ),
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<AcademicPeriodEntity>(
                     value: _selectedPeriod,
                     isExpanded: true,
-                    dropdownColor: AppColors.surface,
+                    dropdownColor: AppColors.adaptiveSurface(ctx),
                     items: _availablePeriods.map((p) {
                       return DropdownMenuItem(
                         value: p,
-                        child: Text(p.name, style: AppTypography.body),
+                        child: Text(
+                          p.name,
+                          style: AppTypography.body.copyWith(color: AppColors.adaptiveTextPrimary(ctx)),
+                        ),
                       );
                     }).toList(),
                     onChanged: (p) => setState(() => _selectedPeriod = p),
@@ -415,39 +420,39 @@ class _OrganizeSheetState extends ConsumerState<OrganizeSheet> {
               const SizedBox(height: AppSpacing.md),
 
               // 3. Subject Selector
-              _buildSectionLabel('Subject'),
+              _buildSectionLabel(ctx, 'Subject'),
               if (_availableSubjects.isEmpty)
                 Container(
                   padding: const EdgeInsets.all(AppSpacing.md),
                   decoration: BoxDecoration(
-                    color: AppColors.background,
+                    color: AppColors.adaptiveBackground(ctx),
                     borderRadius: AppRadius.card,
-                    border: Border.all(color: AppColors.border),
+                    border: Border.all(color: AppColors.adaptiveBorder(ctx)),
                   ),
                   child: Text(
                     'No subjects found in this period.',
-                    style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+                    style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextSecondary(ctx)),
                   ),
                 )
               else
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
                   decoration: BoxDecoration(
-                    color: AppColors.background,
+                    color: AppColors.adaptiveBackground(ctx),
                     borderRadius: AppRadius.card,
-                    border: Border.all(color: AppColors.border),
+                    border: Border.all(color: AppColors.adaptiveBorder(ctx)),
                   ),
                   child: DropdownButtonHideUnderline(
                     child: DropdownButton<AcademicSubjectEntity>(
                       value: _selectedSubject,
                       isExpanded: true,
-                      dropdownColor: AppColors.surface,
+                      dropdownColor: AppColors.adaptiveSurface(ctx),
                       items: _availableSubjects.map((sub) {
                         return DropdownMenuItem(
                           value: sub,
                           child: Text(
                             sub.code != null ? '${sub.name} (${sub.code})' : sub.name,
-                            style: AppTypography.body,
+                            style: AppTypography.body.copyWith(color: AppColors.adaptiveTextPrimary(ctx)),
                           ),
                         );
                       }).toList(),
@@ -458,28 +463,34 @@ class _OrganizeSheetState extends ConsumerState<OrganizeSheet> {
               const SizedBox(height: AppSpacing.md),
 
               // 4. Folder Selector (Optional)
-              _buildSectionLabel('Folder (Optional)'),
+              _buildSectionLabel(ctx, 'Folder (Optional)'),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
                 decoration: BoxDecoration(
-                  color: AppColors.background,
+                  color: AppColors.adaptiveBackground(ctx),
                   borderRadius: AppRadius.card,
-                  border: Border.all(color: AppColors.border),
+                  border: Border.all(color: AppColors.adaptiveBorder(ctx)),
                 ),
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<VaultFolder?>(
                     value: _selectedFolder,
                     isExpanded: true,
-                    dropdownColor: AppColors.surface,
+                    dropdownColor: AppColors.adaptiveSurface(ctx),
                     items: [
                       DropdownMenuItem<VaultFolder?>(
                         value: null,
-                        child: Text('Vault Root (No folder)', style: AppTypography.body),
+                        child: Text(
+                          'Vault Root (No folder)',
+                          style: AppTypography.body.copyWith(color: AppColors.adaptiveTextPrimary(ctx)),
+                        ),
                       ),
                       ..._availableFolders.map((f) {
                         return DropdownMenuItem<VaultFolder?>(
                           value: f,
-                          child: Text(f.name, style: AppTypography.body),
+                          child: Text(
+                            f.name,
+                            style: AppTypography.body.copyWith(color: AppColors.adaptiveTextPrimary(ctx)),
+                          ),
                         );
                       }),
                     ],
@@ -493,7 +504,7 @@ class _OrganizeSheetState extends ConsumerState<OrganizeSheet> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  _buildSectionLabel('Labels'),
+                  _buildSectionLabel(ctx, 'Labels'),
                   TextButton.icon(
                     onPressed: _onAddLabel,
                     icon: const Icon(Icons.add, size: 16),
@@ -510,15 +521,15 @@ class _OrganizeSheetState extends ConsumerState<OrganizeSheet> {
                     selected: isSelected,
                     label: Text(l.name),
                     labelStyle: AppTypography.caption.copyWith(
-                      color: isSelected ? Colors.white : AppColors.textPrimary,
+                      color: isSelected ? Colors.white : AppColors.adaptiveTextPrimary(ctx),
                       fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                     ),
                     selectedColor: l.color,
-                    backgroundColor: AppColors.background,
+                    backgroundColor: AppColors.adaptiveBackground(ctx),
                     shape: RoundedRectangleBorder(
                       borderRadius: AppRadius.chip,
                       side: BorderSide(
-                        color: isSelected ? l.color : AppColors.border,
+                        color: isSelected ? l.color : AppColors.adaptiveBorder(ctx),
                       ),
                     ),
                     onSelected: (val) {
@@ -551,14 +562,14 @@ class _OrganizeSheetState extends ConsumerState<OrganizeSheet> {
     );
   }
 
-  Widget _buildSectionLabel(String label) {
+  Widget _buildSectionLabel(BuildContext context, String label) {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.xs),
       child: Text(
         label,
         style: AppTypography.caption.copyWith(
           fontWeight: FontWeight.w600,
-          color: AppColors.textSecondary,
+          color: AppColors.adaptiveTextSecondary(context),
         ),
       ),
     );

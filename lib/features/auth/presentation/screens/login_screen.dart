@@ -9,6 +9,7 @@ import 'package:study_vault/features/auth/presentation/widgets/auth_text_field.d
 import 'package:study_vault/features/auth/presentation/widgets/auth_button.dart';
 import 'package:study_vault/features/auth/presentation/widgets/auth_divider.dart';
 import 'package:study_vault/features/auth/presentation/widgets/auth_error_banner.dart';
+import 'package:study_vault/features/auth/presentation/widgets/google_logo_icon.dart';
 import 'package:study_vault/features/onboarding/presentation/providers/onboarding_provider.dart';
 
 /// Clean, academic login screen with inline validation and responsive layout.
@@ -54,7 +55,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       if (onboardingState.isLoaded && !onboardingState.hasCompletedOnboarding) {
         context.go('/onboarding');
       } else {
-        context.go('/home');
+        context.go(ref.read(appPersonalizationProvider).startTab.route);
       }
     }
   }
@@ -64,13 +65,70 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final success =
         await ref.read(authControllerProvider.notifier).signInWithGoogle();
     if (success && mounted) {
-      final onboardingState = ref.read(onboardingProvider);
-      if (onboardingState.isLoaded && !onboardingState.hasCompletedOnboarding) {
-        context.go('/onboarding');
-      } else {
-        context.go('/home');
+      final user = ref.read(authControllerProvider);
+      if (user.isAuthenticated) {
+        final onboardingState = ref.read(onboardingProvider);
+        if (onboardingState.isLoaded && !onboardingState.hasCompletedOnboarding) {
+          context.go('/onboarding');
+        } else {
+          context.go(ref.read(appPersonalizationProvider).startTab.route);
+        }
       }
     }
+  }
+
+  void _showPasteLinkDialog(BuildContext context) {
+    final linkController = TextEditingController();
+    final router = GoRouter.maybeOf(context);
+    AppModal.show<void>(
+      context: context,
+      title: 'Complete Sign-In',
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'If your browser opened with a redirect URL or authorization code, paste it below to finish signing in:',
+            style: AppTypography.bodySmall.copyWith(
+              color: AppColors.adaptiveTextSecondary(context),
+            ),
+          ),
+          AppSpacing.v16,
+          TextField(
+            controller: linkController,
+            decoration: const InputDecoration(
+              hintText: 'http://localhost:... or code',
+            ),
+            maxLines: 2,
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          onPressed: () async {
+            final text = linkController.text.trim();
+            if (text.isEmpty) return;
+            Navigator.of(context).pop();
+            final success = await ref
+                .read(authControllerProvider.notifier)
+                .completeAuthFromUrlOrCode(text);
+            if (success && mounted) {
+              final onboardingState = ref.read(onboardingProvider);
+              if (onboardingState.isLoaded && !onboardingState.hasCompletedOnboarding) {
+                router?.go('/onboarding');
+              } else {
+                router?.go('/home');
+              }
+            }
+          },
+          child: const Text('Complete Sign-In'),
+        ),
+      ],
+    );
   }
 
   @override
@@ -159,12 +217,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                     minimumSize: Size.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    foregroundColor: AppColors.textSecondary,
+                    foregroundColor: AppColors.adaptiveTextSecondary(context),
                   ),
                   child: Text(
                     'Forgot password?',
                     style: AppTypography.caption.copyWith(
-                      color: AppColors.textSecondary,
+                      color: AppColors.adaptiveTextSecondary(context),
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -188,15 +246,63 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 isSecondary: true,
                 text: 'Continue with Google',
                 isLoading: authState.isLoading,
-                icon: const Icon(
-                  Icons.g_mobiledata_rounded,
-                  size: 24,
-                  color: AppColors.textPrimary,
-                ),
+                icon: const GoogleLogo(size: 20),
                 onPressed: authState.isLoading ? null : _handleGoogleSignIn,
               ),
 
-              AppSpacing.v24,
+              AppSpacing.v12,
+
+              // Continue as Guest (Offline Vault)
+              OutlinedButton.icon(
+                key: const ValueKey('continue_as_guest_button'),
+                icon: const Icon(Icons.bolt_rounded, size: 20, color: AppColors.accent),
+                label: Text(
+                  'Continue as Guest (Offline Vault)',
+                  style: AppTypography.button.copyWith(
+                    color: AppColors.adaptiveTextPrimary(context),
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                  backgroundColor: AppColors.adaptiveSurface(context),
+                  side: BorderSide(color: AppColors.adaptiveBorder(context), width: 1.0),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                onPressed: authState.isLoading
+                    ? null
+                    : () {
+                        ref.read(authControllerProvider.notifier).signInAsGuest();
+                        final router = GoRouter.maybeOf(context);
+                        if (router != null) {
+                          router.go(ref.read(appPersonalizationProvider).startTab.route);
+                        }
+                      },
+              ),
+
+              AppSpacing.v8,
+
+              // Fallback redirect helper
+              Center(
+                child: TextButton(
+                  onPressed: authState.isLoading ? null : () => _showPasteLinkDialog(context),
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  ),
+                  child: Text(
+                    'Redirect not working? Enter sign-in link',
+                    style: AppTypography.caption.copyWith(
+                      color: AppColors.adaptiveTextMuted(context),
+                      decoration: TextDecoration.underline,
+                    ),
+                  ),
+                ),
+              ),
+
+              AppSpacing.v16,
 
               // Switch to Sign Up
               Wrap(
@@ -206,7 +312,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   Text(
                     "Don't have an account? ",
                     style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.textSecondary,
+                      color: AppColors.adaptiveTextSecondary(context),
                     ),
                   ),
                   GestureDetector(

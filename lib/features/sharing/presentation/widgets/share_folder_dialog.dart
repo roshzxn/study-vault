@@ -130,18 +130,9 @@ class _ShareFolderDialogState extends ConsumerState<ShareFolderDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-      title: Row(
-        children: [
-          const Icon(Icons.folder_shared_outlined, color: AppColors.primaryLight, size: 22),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Text('Share Folder "${widget.folderName}"', style: AppTypography.title.copyWith(fontSize: 18)),
-          ),
-        ],
-      ),
+    return AppModal(
+      title: 'Share Folder "${widget.folderName}"',
+      icon: Icons.folder_shared_outlined,
       content: SizedBox(
         width: 440,
         child: SingleChildScrollView(
@@ -153,23 +144,35 @@ class _ShareFolderDialogState extends ConsumerState<ShareFolderDialog> {
               Container(
                 padding: const EdgeInsets.all(AppSpacing.md),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceSecondary,
+                  color: AppColors.adaptiveSurfaceSecondary(context),
                   borderRadius: AppRadius.card,
-                  border: AppBorders.allStandard,
+                  border: Border.all(
+                    color: AppColors.adaptiveBorder(context),
+                    width: AppBorders.subtleWidth,
+                  ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(widget.folderName, style: AppTypography.body.copyWith(fontWeight: FontWeight.bold)),
+                    Text(
+                      widget.folderName,
+                      style: AppTypography.body.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.adaptiveTextPrimary(context),
+                      ),
+                    ),
                     const SizedBox(height: 4),
                     Text(
                       '${widget.materialCount} materials${widget.subfolderCount > 0 ? ' • ${widget.subfolderCount} subfolders' : ''}',
-                      style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+                      style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextSecondary(context)),
                     ),
                     const SizedBox(height: 8),
                     Text(
                       'Sibling or parent folders will remain strictly private.',
-                      style: AppTypography.caption.copyWith(color: AppColors.textMuted, fontSize: 11),
+                      style: AppTypography.caption.copyWith(
+                        color: AppColors.adaptiveTextMuted(context),
+                        fontSize: 11,
+                      ),
                     ),
                   ],
                 ),
@@ -177,7 +180,13 @@ class _ShareFolderDialogState extends ConsumerState<ShareFolderDialog> {
               const SizedBox(height: AppSpacing.md),
 
               // Recipient
-              Text('Student Recipient', style: AppTypography.caption.copyWith(fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
+              Text(
+                'Student Recipient',
+                style: AppTypography.caption.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.adaptiveTextSecondary(context),
+                ),
+              ),
               const SizedBox(height: AppSpacing.xs),
               if (_selectedStudent == null)
                 OutlinedButton.icon(
@@ -185,7 +194,7 @@ class _ShareFolderDialogState extends ConsumerState<ShareFolderDialog> {
                   label: const Text('Search student by @username'),
                   onPressed: () async {
                     final student = await StudentSearchSheet.show(context);
-                    if (student != null) setState(() => _selectedStudent = student);
+                    if (student != null && mounted) setState(() => _selectedStudent = student);
                   },
                 )
               else

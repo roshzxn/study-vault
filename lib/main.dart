@@ -1,18 +1,25 @@
 import 'dart:async';
 import 'dart:io';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'core/theme/app_theme.dart';
+import 'core/design/theme/app_personalization_provider.dart';
+import 'core/design/theme/app_theme.dart';
+import 'core/design/theme/glass_quality_provider.dart';
+import 'core/design/theme/theme_provider.dart';
 import 'core/router/app_router.dart';
 import 'core/config/supabase_config.dart';
 import 'core/services/monitoring_service.dart';
+import 'core/services/memory_manager_service.dart';
+import 'core/tutorials/interactive_tour_overlay.dart';
 import 'features/import/presentation/providers/import_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  MemoryManagerService.instance.init();
   CrashMonitoringService.instance.init();
 
   if (!kIsWeb && (Platform.isLinux || Platform.isWindows || Platform.isMacOS)) {
@@ -27,16 +34,41 @@ void main() async {
       ? SupabaseConfig.anonKey
       : 'placeholder-anon-key';
 
-  await Supabase.initialize(
-    url: supabaseUrl,
-    anonKey: supabaseAnonKey, // ignore: deprecated_member_use
-  );
+  try {
+    await Supabase.initialize(
+      url: supabaseUrl,
+      anonKey: supabaseAnonKey, // ignore: deprecated_member_use
+    ).timeout(const Duration(seconds: 3));
+  } catch (e) {
+    debugPrint('[Main] Supabase init warning (offline/local fallback): $e');
+  }
 
   runApp(
     const ProviderScope(
       child: StudyVaultApp(),
     ),
   );
+}
+
+/// Global scroll behavior providing authentic iOS bouncy rubber-band physics across all platforms.
+class AppScrollBehavior extends CupertinoScrollBehavior {
+  const AppScrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
+  }
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) {
+    return const BouncingScrollPhysics(
+      parent: AlwaysScrollableScrollPhysics(),
+    );
+  }
 }
 
 class StudyVaultApp extends ConsumerStatefulWidget {
@@ -90,14 +122,36 @@ class _StudyVaultAppState extends ConsumerState<StudyVaultApp> {
   @override
   Widget build(BuildContext context) {
     final router = ref.watch(appRouterProvider);
+    final themeMode = ref.watch(themeModeProvider);
+    final glassQuality = ref.watch(glassQualityProvider);
+    final personalization = ref.watch(appPersonalizationProvider);
 
     return MaterialApp.router(
       title: 'Study Vault',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
-      themeMode: ThemeMode.dark,
+      themeMode: themeMode,
+      scrollBehavior: const AppScrollBehavior(),
       routerConfig: router,
+      builder: (context, child) {
+        final mq = MediaQuery.of(context);
+        return MediaQuery(
+          data: mq.copyWith(
+            textScaler: TextScaler.linear(personalization.textScale.factor),
+          ),
+          child: GlassQualityScope(
+            quality: glassQuality,
+            child: PersonalizationScope(
+              personalization: personalization,
+              child: InteractiveTourOverlay(
+                onNavigate: (route) => router.go(route),
+                child: child ?? const SizedBox.shrink(),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

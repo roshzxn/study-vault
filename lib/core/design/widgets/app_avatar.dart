@@ -31,8 +31,8 @@ class AppAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = backgroundColor ?? AppColors.surfaceSecondary;
-    final fg = foregroundColor ?? AppColors.textPrimary;
+    final bg = backgroundColor ?? AppColors.adaptiveSurfaceSecondary(context);
+    final fg = foregroundColor ?? AppColors.adaptiveTextPrimary(context);
     final radius = isCircular ? BorderRadius.circular(size / 2) : AppRadius.brMd;
 
     Widget content;
@@ -54,7 +54,10 @@ class AppAvatar extends StatelessWidget {
       decoration: BoxDecoration(
         color: bg,
         borderRadius: radius,
-        border: AppBorders.allStandard,
+        border: Border.all(
+          color: AppColors.adaptiveBorder(context),
+          width: AppBorders.subtleWidth,
+        ),
       ),
       clipBehavior: Clip.antiAlias,
       child: Center(child: content),

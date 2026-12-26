@@ -24,6 +24,11 @@ class CrashMonitoringService {
 
     final originalOnError = FlutterError.onError;
     FlutterError.onError = (FlutterErrorDetails details) {
+      final errStr = details.exception.toString();
+      // Ignore known upstream Syncfusion PDF viewer bug invoking AndroidDeviceInfo on Linux desktop
+      if (errStr.contains("has no instance method 'cast'") && (errStr.contains('LTS') || errStr.contains('Linux'))) {
+        return;
+      }
       recordError(
         details.exception,
         details.stack,
@@ -32,10 +37,17 @@ class CrashMonitoringService {
       );
       if (originalOnError != null) {
         originalOnError(details);
+      } else if (kDebugMode) {
+        FlutterError.presentError(details);
       }
     };
 
     PlatformDispatcher.instance.onError = (error, stack) {
+      final errStr = error.toString();
+      // Ignore known upstream Syncfusion PDF viewer bug invoking AndroidDeviceInfo on Linux desktop
+      if (errStr.contains("has no instance method 'cast'") && (errStr.contains('LTS') || errStr.contains('Linux'))) {
+        return true;
+      }
       recordError(error, stack, fatal: true);
       return true;
     };
@@ -65,12 +77,15 @@ class CrashMonitoringService {
     bool fatal = false,
     Map<String, dynamic>? metadata,
   }) {
+    final sanitizedException = _sanitizeString(exception.toString());
+    final sanitizedReason = reason != null ? _sanitizeString(reason) : null;
+    final sanitizedStack = stack != null ? _sanitizeString(stack.toString()) : null;
     final errorRecord = {
       'timestamp': DateTime.now().toUtc().toIso8601String(),
-      'exception': _sanitizeString(exception.toString()),
-      'reason': reason != null ? _sanitizeString(reason) : null,
+      'exception': sanitizedException,
+      'reason': sanitizedReason,
       'fatal': fatal,
-      'stack': stack?.toString(),
+      'stack': sanitizedStack,
       'metadata': metadata != null ? _sanitizeMap(metadata) : null,
     };
 
@@ -80,7 +95,10 @@ class CrashMonitoringService {
     }
 
     if (kDebugMode) {
-      debugPrint('🔴 [CrashMonitoring] ${fatal ? "FATAL " : ""}$exception ${reason != null ? "($reason)" : ""}');
+      debugPrint(
+        '🔴 [CrashMonitoring] ${fatal ? "FATAL " : ""}$sanitizedException '
+        '${sanitizedReason != null ? "($sanitizedReason)" : ""}',
+      );
     }
   }
 
@@ -89,17 +107,37 @@ class CrashMonitoringService {
 
   @visibleForTesting
   void clearForTesting() {
-    _breadcrumbs.clear;
+    _breadcrumbs.clear();
     _recordedErrors.clear();
   }
 
-  /// Scrub passwords, tokens, API keys, and sensitive fields.
+  /// Scrub passwords, tokens, API keys, JWTs, emails, and sensitive fields.
   static String _sanitizeString(String input) {
-    // Mask potential API keys (e.g. AIzaSy..., Bearer tokens)
+    // Mask potential API keys (Google AIza..., Anthropic sk-ant-..., generic sk-...),
+    // Bearer tokens, JWTs, and email addresses.
     return input
         .replaceAll(RegExp(r'AIza[0-9A-Za-z-_]{16,}'), '[MASKED_KEY]')
+        .replaceAll(RegExp(r'sk-ant-[A-Za-z0-9-_]+'), '[MASKED_KEY]')
+        .replaceAll(RegExp(r'sk-[A-Za-z0-9-_]{20,}'), '[MASKED_KEY]')
         .replaceAll(RegExp(r'Bearer\s+[A-Za-z0-9-_.]+'), 'Bearer [MASKED_TOKEN]')
+        .replaceAll(
+          RegExp(r'eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*'),
+          '[MASKED_JWT]',
+        )
         .replaceAll(RegExp(r'[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+'), '[MASKED_EMAIL]');
+  }
+
+  static dynamic _sanitizeValue(dynamic value) {
+    if (value is Map) {
+      return _sanitizeMap(
+        value.map((k, v) => MapEntry(k.toString(), v)),
+      );
+    } else if (value is List) {
+      return value.map(_sanitizeValue).toList();
+    } else if (value is String) {
+      return _sanitizeString(value);
+    }
+    return value;
   }
 
   static Map<String, dynamic> _sanitizeMap(Map<String, dynamic> map) {
@@ -109,12 +147,15 @@ class CrashMonitoringService {
       'secret',
       'key',
       'api_key',
-      'apiKey',
+      'apikey',
       'prompt',
       'content',
       'notes',
       'email',
       'auth',
+      'authorization',
+      'cookie',
+      'jwt',
       'credential',
     };
 
@@ -122,12 +163,8 @@ class CrashMonitoringService {
     for (final entry in map.entries) {
       if (sensitiveKeys.any((k) => entry.key.toLowerCase().contains(k))) {
         sanitized[entry.key] = '[REDACTED]';
-      } else if (entry.value is Map<String, dynamic>) {
-        sanitized[entry.key] = _sanitizeMap(entry.value as Map<String, dynamic>);
-      } else if (entry.value is String) {
-        sanitized[entry.key] = _sanitizeString(entry.value as String);
       } else {
-        sanitized[entry.key] = entry.value;
+        sanitized[entry.key] = _sanitizeValue(entry.value);
       }
     }
     return sanitized;

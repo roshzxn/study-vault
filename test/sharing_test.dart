@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:study_vault/core/database/local_db_service.dart';
 import 'package:study_vault/core/services/connectivity_service.dart';
+import 'package:study_vault/core/services/storage_manager_service.dart';
 import 'package:study_vault/features/sharing/data/repositories/sharing_repository.dart';
 import 'package:study_vault/features/sharing/data/sources/local_sharing_datasource.dart';
 import 'package:study_vault/features/sharing/domain/models/models.dart';
@@ -382,6 +383,7 @@ void main() {
 
     setUp(() async {
       tempDir = await Directory.systemTemp.createTemp('study_vault_repo_tests_');
+      StorageManagerService.instance.setCustomBaseDirForTesting(tempDir);
       localDb = LocalDbService.instance;
       localDb.setCustomPathForTesting('${tempDir.path}/test_repo_sharing.db');
 
@@ -522,6 +524,70 @@ void main() {
       // 5. Verify recipient's copy is still completely intact in their vault
       final recipientVaultMaterials = await vaultRepo.getMaterials(userId: recipientId);
       expect(recipientVaultMaterials.any((m) => m.id == savedCopy.id), true);
+    });
+
+    test('Save Copy to Vault performs physical file clone and enforces permissions', () async {
+      // 1. Create a physical file in owner's sandbox
+      final ownerFile = File('${tempDir.path}/lecture_notes_os.pdf');
+      await ownerFile.writeAsString('Binary content of OS lecture slides');
+
+      final original = await vaultRepo.createMaterial(
+        userId: ownerId,
+        title: 'OS Lecture Slides',
+        type: VaultMaterialType.pdf,
+        filePath: ownerFile.path,
+        originalFileName: 'lecture_notes_os.pdf',
+      );
+
+      // 2. Share with view-only permission (cannot save copy)
+      final viewOnlyShare = await sharingRepo.shareMaterial(
+        ownerId: ownerId,
+        recipientId: recipientId,
+        resourceId: original.id,
+        resourceTitle: original.title,
+        permissions: const {SharePermission.view},
+      );
+
+      // Attempting to save copy must throw permission exception
+      expect(
+        () async => await sharingRepo.saveCopyToVault(
+          share: viewOnlyShare,
+          currentUserId: recipientId,
+          workspaceId: 'ws_recip',
+        ),
+        throwsA(isA<Exception>()),
+      );
+
+      // 3. Update permissions to allow save copy
+      await sharingRepo.updateSharePermission(
+        shareId: viewOnlyShare.id,
+        permissions: const {SharePermission.view, SharePermission.saveCopy},
+      );
+      final updatedShare = (await sharingRepo.getShareById(viewOnlyShare.id))!;
+      expect(updatedShare.canSaveCopy, true);
+
+      // 4. Save copy to recipient vault
+      final savedCopy = await sharingRepo.saveCopyToVault(
+        share: updatedShare,
+        currentUserId: recipientId,
+        workspaceId: 'ws_recip',
+      );
+
+      expect(savedCopy.id, isNot(original.id));
+      expect(savedCopy.filePath, isNotNull);
+      expect(savedCopy.filePath, isNot(original.filePath));
+
+      final clonedFile = File(savedCopy.filePath!);
+      expect(await clonedFile.exists(), true);
+      expect(await clonedFile.readAsString(), 'Binary content of OS lecture slides');
+
+      // 5. Delete owner's file from disk (simulating sender clearing their cache/storage)
+      await ownerFile.delete();
+      expect(await ownerFile.exists(), false);
+
+      // Recipient's cloned file MUST remain intact
+      expect(await clonedFile.exists(), true);
+      expect(await clonedFile.readAsString(), 'Binary content of OS lecture slides');
     });
 
     test('Study Pack creation and batch save to vault copies all items', () async {

@@ -1,9 +1,6 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
-import 'package:study_vault/core/design/tokens/tokens.dart';
 import 'package:flutter/services.dart';
 import 'package:study_vault/features/academic/presentation/providers/academic_workspace_provider.dart';
 import '../../domain/models/models.dart';
@@ -16,7 +13,9 @@ import '../../../sharing/presentation/widgets/share_material_dialog.dart';
 import '../../../sharing/presentation/widgets/share_to_group_dialog.dart';
 import '../../../sharing/presentation/screens/create_study_pack_screen.dart';
 import '../widgets/ai_material_side_panel.dart';
+import '../widgets/material_preview_widget.dart';
 import 'package:study_vault/core/services/file_action_service.dart';
+import 'package:study_vault/core/design/design_system.dart';
 
 /// Screen presenting comprehensive metadata, content preview, and actions for an academic material.
 class MaterialDetailScreen extends ConsumerStatefulWidget {
@@ -58,34 +57,16 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
 
   void _showShareOptions(BuildContext context) {
     if (_material == null) return;
-    showModalBottomSheet(
+    AppBottomSheet.show<void>(
       context: context,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => Material(
-        color: AppColors.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-        clipBehavior: Clip.antiAlias,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: SafeArea(
-            top: false,
-            child: Column(
+      title: 'Share "${_material!.title}"',
+      isScrollable: false,
+      padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.md),
+      child: Builder(
+        builder: (ctx) => Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: AppSpacing.md),
-                  decoration: BoxDecoration(
-                    color: AppColors.textMuted.withValues(alpha: 0.3),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              Text('Share "${_material!.title}"', style: AppTypography.subtitle.copyWith(fontWeight: FontWeight.bold)),
-              const SizedBox(height: AppSpacing.sm),
               ListTile(
                 leading: const CircleAvatar(
                   backgroundColor: Color(0x1A3B82F6),
@@ -157,11 +138,9 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
               ),
             ],
           ),
-        ),
       ),
-    ),
-  );
-}
+    );
+  }
 
   void _handleRename() async {
     if (_material == null) return;
@@ -249,35 +228,15 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
 
   void _handleDelete() async {
     if (_material == null) return;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await AppModal.confirmCupertino(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-        title: Text('Delete "${_material!.title}"?', style: AppTypography.title),
-        content: Text(
-          'This action will permanently delete this material from your vault.',
-          style: AppTypography.body.copyWith(color: AppColors.textSecondary),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Cancel', style: AppTypography.button.copyWith(color: AppColors.textSecondary)),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.error,
-              foregroundColor: Colors.white,
-              shape: const RoundedRectangleBorder(borderRadius: AppRadius.button),
-            ),
-            child: Text('Delete', style: AppTypography.button),
-          ),
-        ],
-      ),
+      title: 'Delete "${_material!.title}"?',
+      message: 'This action will permanently delete this material from your vault.',
+      confirmText: 'Delete',
+      isDestructive: true,
     );
 
-    if (confirmed == true && mounted) {
+    if (confirmed && mounted) {
       final targetId = _material?.id ?? widget.materialId;
       setState(() => _isLoading = true);
       try {
@@ -377,78 +336,106 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Scaffold(
-        backgroundColor: AppColors.background,
-        body: Center(child: CircularProgressIndicator(color: AppColors.primaryLight)),
+      return const AppGlassBackdrop(
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          body: Center(child: CircularProgressIndicator(color: AppColors.primaryLight)),
+        ),
       );
     }
 
     final material = _material;
     if (material == null) {
-      return Scaffold(
-        backgroundColor: AppColors.background,
-        appBar: AppBar(
-          backgroundColor: AppColors.surface,
-          elevation: 0,
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
-            onPressed: () => context.pop(),
+      return AppGlassBackdrop(
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          appBar: AppTopBar(
+            leading: Center(
+              child: Padding(
+                padding: const EdgeInsets.only(left: 10),
+                child: AppGlassIconButton(
+                  icon: AppIcons.back,
+                  size: 36,
+                  iconSize: 18,
+                  tooltip: 'Back',
+                  onPressed: () {
+                    if (context.canPop()) {
+                      context.pop();
+                    } else {
+                      context.go('/library');
+                    }
+                  },
+                ),
+              ),
+            ),
           ),
-        ),
-        body: const Center(
-          child: Text('Material not found', style: TextStyle(color: AppColors.textSecondary)),
+          body: Center(
+            child: Text('Material not found', style: TextStyle(color: AppColors.adaptiveTextSecondary(context))),
+          ),
         ),
       );
     }
 
     final type = material.type;
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.surface,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
-          onPressed: () => context.pop(),
-        ),
-        title: Text(
+    return AppGlassBackdrop(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
+      floatingActionButton: ContextualAiFloatingButton(
+        heroTag: 'material_ai_fab_${material.id}',
+        materialId: material.id,
+        materialTitle: material.title,
+        initialQuery: 'Summarize the core concepts and exam insights in "${material.title}".',
+        bottomOffset: 16.0,
+      ),
+      appBar: AppTopBar(
+        titleWidget: Text(
           material.title,
-          style: AppTypography.subtitle.copyWith(
-            fontWeight: FontWeight.bold,
-            color: AppColors.textPrimary,
-          ),
+          maxLines: 2,
           overflow: TextOverflow.ellipsis,
+          style: AppTypography.title.copyWith(
+            fontSize: 16,
+            height: 1.2,
+            fontWeight: FontWeight.w600,
+            color: AppColors.adaptiveTextPrimary(context),
+          ),
+        ),
+        leading: Center(
+          child: Padding(
+            padding: const EdgeInsets.only(left: 10),
+            child: AppGlassIconButton(
+              icon: AppIcons.back,
+              size: 36,
+              iconSize: 18,
+              tooltip: 'Back',
+              onPressed: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/library');
+                }
+              },
+            ),
+          ),
         ),
         actions: [
           IconButton(
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            padding: EdgeInsets.zero,
             icon: Icon(
               material.isFavorite ? Icons.star_rounded : Icons.star_outline_rounded,
-              color: material.isFavorite ? const Color(0xFFF59E0B) : AppColors.textMuted,
+              size: 20,
+              color: material.isFavorite ? const Color(0xFFF59E0B) : AppColors.adaptiveTextMuted(context),
             ),
             onPressed: _handleToggleFavorite,
             tooltip: material.isFavorite ? 'Unfavorite' : 'Favorite',
           ),
-          IconButton(
-            icon: const Icon(Icons.psychology_outlined, color: AppColors.primaryLight),
-            onPressed: () => AiMaterialSidePanel.showModal(context, _material!),
-            tooltip: 'AI Study Assistant',
-          ),
-          IconButton(
-            icon: const Icon(Icons.share_outlined),
-            onPressed: () => _showShareOptions(context),
-            tooltip: 'Share material',
-          ),
-          IconButton(
-            icon: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
-            onPressed: _handleDelete,
-            tooltip: 'Delete material',
-          ),
+          const SizedBox(width: 4),
         ],
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 120),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, AppSpacing.xxl),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 800),
@@ -469,9 +456,9 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(AppSpacing.md),
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
+                      color: AppColors.adaptiveSurface(context),
                       borderRadius: AppRadius.card,
-                      border: AppBorders.allStandard,
+                      border: Border.all(color: AppColors.adaptiveBorder(context)),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -482,7 +469,7 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                               'File & Academic Details',
                               style: AppTypography.caption.copyWith(
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.textSecondary,
+                                color: AppColors.adaptiveTextSecondary(context),
                               ),
                             ),
                             const Spacer(),
@@ -539,9 +526,9 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(AppSpacing.md),
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
+                      color: AppColors.adaptiveSurface(context),
                       borderRadius: AppRadius.card,
-                      border: AppBorders.allStandard,
+                      border: Border.all(color: AppColors.adaptiveBorder(context)),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -553,7 +540,7 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                               'Labels',
                               style: AppTypography.caption.copyWith(
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.textSecondary,
+                                color: AppColors.adaptiveTextSecondary(context),
                               ),
                             ),
                             TextButton.icon(
@@ -561,7 +548,7 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                               label: Text(
                                 'Manage Labels',
                                 style: AppTypography.caption.copyWith(
-                                  color: AppColors.primaryLight,
+                                  color: AppColors.isDark(context) ? AppColors.primaryLight : AppColors.primary,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -573,7 +560,7 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                         if (material.labels.isEmpty)
                           Text(
                             'No labels attached yet.',
-                            style: AppTypography.caption.copyWith(color: AppColors.textMuted),
+                            style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(context)),
                           )
                         else
                           Wrap(
@@ -607,9 +594,9 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(AppSpacing.md),
                       decoration: BoxDecoration(
-                        color: AppColors.surface,
+                        color: AppColors.adaptiveSurface(context),
                         borderRadius: AppRadius.card,
-                        border: AppBorders.allStandard,
+                        border: Border.all(color: AppColors.adaptiveBorder(context)),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -618,13 +605,13 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                             'Description',
                             style: AppTypography.caption.copyWith(
                               fontWeight: FontWeight.w700,
-                              color: AppColors.textSecondary,
+                              color: AppColors.adaptiveTextSecondary(context),
                             ),
                           ),
                           const SizedBox(height: AppSpacing.xs),
                           Text(
                             material.description!,
-                            style: AppTypography.body.copyWith(color: AppColors.textPrimary),
+                            style: AppTypography.body.copyWith(color: AppColors.adaptiveTextPrimary(context)),
                           ),
                         ],
                       ),
@@ -638,9 +625,9 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(AppSpacing.md),
                       decoration: BoxDecoration(
-                        color: AppColors.surface,
+                        color: AppColors.adaptiveSurface(context),
                         borderRadius: AppRadius.card,
-                        border: AppBorders.allStandard,
+                        border: Border.all(color: AppColors.adaptiveBorder(context)),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -649,13 +636,13 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                             'Text Content',
                             style: AppTypography.caption.copyWith(
                               fontWeight: FontWeight.w700,
-                              color: AppColors.textSecondary,
+                              color: AppColors.adaptiveTextSecondary(context),
                             ),
                           ),
                           const SizedBox(height: AppSpacing.xs),
                           Text(
                             material.content!,
-                            style: AppTypography.body.copyWith(color: AppColors.textPrimary),
+                            style: AppTypography.body.copyWith(color: AppColors.adaptiveTextPrimary(context)),
                           ),
                         ],
                       ),
@@ -671,9 +658,9 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(AppSpacing.md),
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
+                      color: AppColors.adaptiveSurface(context),
                       borderRadius: AppRadius.card,
-                      border: AppBorders.allStandard,
+                      border: Border.all(color: AppColors.adaptiveBorder(context)),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -682,7 +669,7 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                           'Actions',
                           style: AppTypography.caption.copyWith(
                             fontWeight: FontWeight.w700,
-                            color: AppColors.textSecondary,
+                            color: AppColors.adaptiveTextSecondary(context),
                           ),
                         ),
                         const SizedBox(height: AppSpacing.md),
@@ -707,8 +694,8 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                               icon: const Icon(Icons.open_in_new_rounded, size: 18),
                               label: const Text('Open with...'),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.surfaceSecondary,
-                                foregroundColor: AppColors.textPrimary,
+                                backgroundColor: AppColors.adaptiveSurfaceSecondary(context),
+                                foregroundColor: AppColors.adaptiveTextPrimary(context),
                                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                                 shape: const RoundedRectangleBorder(borderRadius: AppRadius.button),
                               ),
@@ -719,20 +706,32 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                               icon: const Icon(Icons.share_rounded, size: 18),
                               label: const Text('Share File'),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.surfaceSecondary,
-                                foregroundColor: AppColors.textPrimary,
+                                backgroundColor: AppColors.adaptiveSurfaceSecondary(context),
+                                foregroundColor: AppColors.adaptiveTextPrimary(context),
                                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                                 shape: const RoundedRectangleBorder(borderRadius: AppRadius.button),
                               ),
                               onPressed: _handleSystemShare,
+                            ),
+                            // Share in Vault (peers / groups / study pack)
+                            ElevatedButton.icon(
+                              icon: const Icon(Icons.groups_outlined, size: 18),
+                              label: const Text('Share in Vault'),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.adaptiveSurfaceSecondary(context),
+                                foregroundColor: AppColors.adaptiveTextPrimary(context),
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                shape: const RoundedRectangleBorder(borderRadius: AppRadius.button),
+                              ),
+                              onPressed: () => _showShareOptions(context),
                             ),
                             // Download
                             ElevatedButton.icon(
                               icon: const Icon(Icons.download_rounded, size: 18),
                               label: const Text('Download'),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.surfaceSecondary,
-                                foregroundColor: AppColors.textPrimary,
+                                backgroundColor: AppColors.adaptiveSurfaceSecondary(context),
+                                foregroundColor: AppColors.adaptiveTextPrimary(context),
                                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                                 shape: const RoundedRectangleBorder(borderRadius: AppRadius.button),
                               ),
@@ -744,7 +743,7 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                               label: const Text('AI Assistant'),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: AppColors.primary.withValues(alpha: 0.12),
-                                foregroundColor: AppColors.primaryLight,
+                                foregroundColor: AppColors.isDark(context) ? AppColors.primaryLight : AppColors.primary,
                                 side: const BorderSide(color: AppColors.primaryLight),
                                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                                 shape: const RoundedRectangleBorder(borderRadius: AppRadius.button),
@@ -756,8 +755,8 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                               icon: const Icon(Icons.edit_outlined, size: 18),
                               label: const Text('Rename'),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.surfaceSecondary,
-                                foregroundColor: AppColors.textPrimary,
+                                backgroundColor: AppColors.adaptiveSurfaceSecondary(context),
+                                foregroundColor: AppColors.adaptiveTextPrimary(context),
                                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                                 shape: const RoundedRectangleBorder(borderRadius: AppRadius.button),
                               ),
@@ -768,8 +767,8 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                               icon: const Icon(Icons.drive_file_move_outlined, size: 18),
                               label: const Text('Move'),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.surfaceSecondary,
-                                foregroundColor: AppColors.textPrimary,
+                                backgroundColor: AppColors.adaptiveSurfaceSecondary(context),
+                                foregroundColor: AppColors.adaptiveTextPrimary(context),
                                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                                 shape: const RoundedRectangleBorder(borderRadius: AppRadius.button),
                               ),
@@ -783,8 +782,8 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                               ),
                               label: Text(material.isArchived ? 'Restore' : 'Archive'),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.surfaceSecondary,
-                                foregroundColor: AppColors.textPrimary,
+                                backgroundColor: AppColors.adaptiveSurfaceSecondary(context),
+                                foregroundColor: AppColors.adaptiveTextPrimary(context),
                                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                                 shape: const RoundedRectangleBorder(borderRadius: AppRadius.button),
                               ),
@@ -814,233 +813,19 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
           ),
         ),
       ),
+      ),
     );
   }
 
   /// Builds a prominent, interactive preview card for the document.
   Widget _buildDocumentPreview(MaterialItem material) {
     final previewHeight = (MediaQuery.of(context).size.width * 0.65).clamp(220.0, 360.0);
-    final filePath = material.filePath ?? material.storagePath ?? '';
-    final hasLocalFile = filePath.isNotEmpty && File(filePath).existsSync();
-    final remoteUrl = material.remoteUrl ?? '';
-    final hasRemoteUrl = remoteUrl.isNotEmpty;
 
-    Widget previewContent;
-
-    if (material.type == VaultMaterialType.pdf && (hasLocalFile || hasRemoteUrl)) {
-      previewContent = Stack(
-        children: [
-          Positioned.fill(
-            child: IgnorePointer(
-              child: hasLocalFile
-                  ? SfPdfViewer.file(
-                      File(filePath),
-                      canShowScrollHead: false,
-                      canShowScrollStatus: false,
-                      enableDoubleTapZooming: false,
-                    )
-                  : SfPdfViewer.network(
-                      remoteUrl,
-                      canShowScrollHead: false,
-                      canShowScrollStatus: false,
-                      enableDoubleTapZooming: false,
-                    ),
-            ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: 60,
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.transparent,
-                    Colors.black.withValues(alpha: 0.75),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-      );
-    } else if (material.type == VaultMaterialType.image && (hasLocalFile || hasRemoteUrl)) {
-      previewContent = hasLocalFile
-          ? Image.file(
-              File(filePath),
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => _buildFallbackPreview(material),
-            )
-          : Image.network(
-              remoteUrl,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => _buildFallbackPreview(material),
-            );
-    } else if (material.type == VaultMaterialType.note && material.content != null && material.content!.isNotEmpty) {
-      previewContent = Container(
-        width: double.infinity,
-        height: double.infinity,
-        padding: const EdgeInsets.all(AppSpacing.md),
-        color: AppColors.surfaceSecondary,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Icon(Icons.edit_note_rounded, size: 18, color: Color(0xFFF59E0B)),
-                const SizedBox(width: 6),
-                Text(
-                  'Note Preview',
-                  style: AppTypography.caption.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: const Color(0xFFF59E0B),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Expanded(
-              child: Text(
-                material.content!,
-                style: AppTypography.body.copyWith(
-                  fontSize: 13,
-                  height: 1.5,
-                  color: AppColors.textPrimary,
-                ),
-                maxLines: 8,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
-        ),
-      );
-    } else {
-      previewContent = _buildFallbackPreview(material);
-    }
-
-    return Container(
-      width: double.infinity,
+    return MaterialPreviewWidget(
+      material: material,
       height: previewHeight,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.2),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Material(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: _handleOpenViewer,
-          child: Stack(
-            children: [
-              Positioned.fill(child: previewContent),
-              // Type badge top-left
-              Positioned(
-                left: 12,
-                top: 12,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: material.type.color.withValues(alpha: 0.85),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(material.type.icon, size: 12, color: Colors.white),
-                      const SizedBox(width: 4),
-                      Text(
-                        material.type.label,
-                        style: AppTypography.caption.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 10,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              // Open reader pill bottom-right
-              Positioned(
-                right: 12,
-                bottom: 12,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.75),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.fullscreen_rounded, size: 16, color: Colors.white),
-                      const SizedBox(width: 4),
-                      Text(
-                        'Tap to open reader',
-                        style: AppTypography.caption.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 11,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildFallbackPreview(MaterialItem material) {
-    return Container(
-      color: AppColors.surfaceSecondary,
-      child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(
-                color: material.type.color.withValues(alpha: 0.15),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(material.type.icon, size: 30, color: material.type.color),
-            ),
-            const SizedBox(height: 10),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-              child: Text(
-                material.title,
-                style: AppTypography.body.copyWith(fontWeight: FontWeight.w600),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              '${material.type.label} Document',
-              style: AppTypography.caption.copyWith(color: AppColors.textMuted),
-            ),
-          ],
-        ),
-      ),
+      showInteractiveOverlay: true,
+      onTap: _handleOpenViewer,
     );
   }
 
@@ -1049,16 +834,16 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
-          Icon(icon, size: 16, color: AppColors.textMuted),
+          Icon(icon, size: 16, color: AppColors.adaptiveTextMuted(context)),
           const SizedBox(width: AppSpacing.sm),
           Text(
             '$label: ',
-            style: AppTypography.caption.copyWith(color: AppColors.textSecondary, fontWeight: FontWeight.w500),
+            style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextSecondary(context), fontWeight: FontWeight.w500),
           ),
           Expanded(
             child: Text(
               value,
-              style: AppTypography.caption.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w600),
+              style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextPrimary(context), fontWeight: FontWeight.w600),
               overflow: TextOverflow.ellipsis,
             ),
           ),

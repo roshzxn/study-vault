@@ -47,6 +47,8 @@ class FakeAuthRepository implements AuthRepository {
   Future<void> resetPassword({required String email}) async {}
   @override
   Future<void> signInWithGoogle({String? redirectTo}) async {}
+  @override
+  Future<void> exchangeCodeOrUrl(String urlOrCode) async {}
 }
 
 /// In-memory Fake implementation of AcademicWorkspaceRepository for deterministic unit testing.
@@ -60,6 +62,11 @@ class FakeAcademicWorkspaceRepository implements AcademicWorkspaceRepository {
 
   int _idCounter = 1;
   String _genId(String prefix) => '${prefix}_${_idCounter++}';
+
+  @override
+  Future<({int workspacesMerged, int yearsMerged, int periodsMerged})>
+      deduplicateHierarchy({required String userId}) async =>
+          (workspacesMerged: 0, yearsMerged: 0, periodsMerged: 0);
 
   @override
   Future<void> ensureInitialized({required String userId}) async {

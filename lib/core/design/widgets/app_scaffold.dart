@@ -1,12 +1,15 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../tokens/tokens.dart';
 import 'app_bottom_navigation.dart';
+import 'app_glass_backdrop.dart';
+import 'app_glass_surface.dart';
+import 'logout_dialog.dart';
 
-/// Responsive scaffold supporting adaptive navigation:
-/// - Bottom bar on mobile (< 600px)
-/// - Navigation rail on tablet (600px - 1024px)
-/// - Navigation sidebar on desktop (>= 1024px)
+/// Responsive Liquid Glass scaffold supporting adaptive navigation:
+/// - Floating glass capsule on primary mobile tabs (< 600px, when [showMobileBottomNav] is true)
+/// - Full-height clean body on secondary mobile routes (e.g. Vault, AI, Study Tools, Profile)
+/// - Floating inset glass navigation rail on tablet (600px - 1024px)
+/// - Floating inset glass sidebar on desktop (>= 1024px)
 class AppScaffold extends StatelessWidget {
   final Widget body;
   final PreferredSizeWidget? topBar;
@@ -14,10 +17,13 @@ class AppScaffold extends StatelessWidget {
   final int? navigationIndex;
   final ValueChanged<int>? onNavigationChanged;
   final VoidCallback? onAddTap;
+  final VoidCallback? onAddLongPress;
   final VoidCallback? onAiTap;
   final List<AppNavigationItem> navigationItems;
   final Widget? customBottomBar;
   final Color? backgroundColor;
+  final bool showMobileBottomNav;
+  final Color? ambientAccentHint;
 
   const AppScaffold({
     super.key,
@@ -27,431 +33,377 @@ class AppScaffold extends StatelessWidget {
     this.navigationIndex,
     this.onNavigationChanged,
     this.onAddTap,
+    this.onAddLongPress,
     this.onAiTap,
     this.navigationItems = AppNavigationItem.defaultItems,
     this.customBottomBar,
     this.backgroundColor,
+    this.showMobileBottomNav = true,
+    this.ambientAccentHint,
   });
 
   @override
   Widget build(BuildContext context) {
     final isMobile = AppBreakpoints.isMobile(context);
     final hasNav = navigationIndex != null && onNavigationChanged != null;
+    final scaffoldBg = backgroundColor ?? Colors.transparent;
 
-    if (!hasNav && isMobile) {
-      return Scaffold(
-        backgroundColor: backgroundColor ?? AppColors.background,
-        appBar: topBar,
-        body: body,
-        floatingActionButton: floatingActionButton,
-        bottomNavigationBar: customBottomBar,
-      );
-    }
+    if (isMobile) {
+      final isKeyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+      final shouldShowBar = hasNav && showMobileBottomNav && !isKeyboardOpen;
 
-    if (isMobile && hasNav) {
-      final bottomPadding = MediaQuery.of(context).padding.bottom;
-      final isKeyboardOpen = MediaQuery.of(context).viewInsets.bottom > 0;
-      final screenWidth = MediaQuery.of(context).size.width;
-      final isNarrow = screenWidth < 360;
-      final horizontalMargin = isNarrow ? 12.0 : 18.0;
-      final floatingBottomMargin = bottomPadding > 0 ? bottomPadding + 8.0 : 20.0;
-      const navBarHeight = 68.0;
-
-      return Scaffold(
-        backgroundColor: backgroundColor ?? AppColors.background,
-        appBar: topBar,
-        body: Stack(
-          fit: StackFit.expand,
-          children: [
-            // 1. Page Content fills the entire viewport
-            Positioned.fill(
-              child: body,
-            ),
-
-            // 2. Floating Action Button positioned safely above the floating navigation bar
-            if (floatingActionButton != null && !isKeyboardOpen)
-              Positioned(
-                right: 20.0,
-                bottom: navBarHeight + floatingBottomMargin + 14.0,
-                child: floatingActionButton!,
-              ),
-
-            // 3. True Floating Bottom Navigation Bar (floats above page content, centered with max width)
-            if (!isKeyboardOpen)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: floatingBottomMargin,
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 480),
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: horizontalMargin),
-                      child: customBottomBar ??
-                          AppBottomNavigation(
-                            currentIndex: navigationIndex!,
-                            onTap: onNavigationChanged!,
-                            onAddTap: onAddTap,
-                            items: navigationItems,
-                          ),
-                    ),
-                  ),
-                ),
-              ),
-          ],
+      return AppGlassBackdrop(
+        accentHint: ambientAccentHint,
+        child: Scaffold(
+          backgroundColor: scaffoldBg,
+          extendBody: shouldShowBar || customBottomBar != null,
+          appBar: topBar,
+          body: body,
+          floatingActionButton: floatingActionButton,
+          bottomNavigationBar: shouldShowBar
+              ? (customBottomBar ??
+                  AppBottomNavigation(
+                    currentIndex: navigationIndex,
+                    onTap: onNavigationChanged!,
+                    onAddTap: onAddTap,
+                    onAddLongPress: onAddLongPress,
+                    items: navigationItems,
+                  ))
+              : (!hasNav ? customBottomBar : null),
         ),
       );
     }
 
-    // Tablet & Desktop: Adaptive Rail / Sidebar
+    // Tablet & Desktop: Floating Inset Liquid Glass Rail / Sidebar
     final isDesktop = AppBreakpoints.isDesktop(context);
+    final isDark = AppColors.isDark(context);
 
-    return Scaffold(
-      backgroundColor: backgroundColor ?? AppColors.background,
-      appBar: topBar,
-      floatingActionButton: floatingActionButton,
-      body: Row(
-        children: [
-          // Sidebar / Rail with Translucent Frosted Glass Styling
-          Container(
-            width: isDesktop
-                ? AppDimensions.sidebarWidth
-                : AppDimensions.navRailWidth,
-            decoration: BoxDecoration(
-              color: const Color(0xFF0C0C14).withValues(alpha: 0.65),
-              border: Border(
-                right: BorderSide(
-                  color: Colors.white.withValues(alpha: 0.08),
-                  width: 1.0,
-                ),
-              ),
-            ),
-            child: SafeArea(
-              child: Column(
-                children: [
-                  // App Brand Mark
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.md,
-                      vertical: AppSpacing.lg,
-                    ),
-                    child: Row(
-                      mainAxisAlignment: isDesktop
-                          ? MainAxisAlignment.start
-                          : MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          width: 38,
-                          height: 38,
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [
-                                Color(0xFF8B5CF6),
-                                Color(0xFF6366F1),
-                              ],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
+    return AppGlassBackdrop(
+      accentHint: ambientAccentHint,
+      child: Scaffold(
+        backgroundColor: scaffoldBg,
+        appBar: topBar,
+        floatingActionButton: floatingActionButton,
+        body: Row(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 10, 0, 10),
+              child: AppGlassSurface(
+                width: isDesktop
+                    ? AppDimensions.sidebarWidth
+                    : AppDimensions.navRailWidth,
+                borderRadius: BorderRadius.circular(24),
+                variant: AppGlassVariant.chrome,
+                useBlur: true,
+                blurSigma: 26,
+                shadows: AppElevation.floatingCapsule(isDark),
+                child: SafeArea(
+                  child: Column(
+                    children: [
+                      // App Brand Mark
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                          vertical: AppSpacing.lg,
+                        ),
+                        child: Row(
+                          mainAxisAlignment: isDesktop
+                              ? MainAxisAlignment.start
+                              : MainAxisAlignment.center,
+                          children: [
+                            Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                  colors: [Color(0xFF6B6EFF), Color(0xFF8B5CF6)],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                ),
+                                borderRadius: BorderRadius.circular(11),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.35),
+                                  width: 0.75,
+                                ),
+                                boxShadow: AppElevation.glassOrb(
+                                  AppColors.primary,
+                                  isDark,
+                                ),
+                              ),
+                              child: const Icon(
+                                Icons.auto_stories_rounded,
+                                size: 19,
+                                color: Colors.white,
+                              ),
                             ),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.30),
-                              width: 1.2,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: const Color(0xFF8B5CF6).withValues(alpha: 0.35),
-                                blurRadius: 12,
-                                offset: const Offset(0, 2),
+                            if (isDesktop) ...[
+                              AppSpacing.h12,
+                              Text(
+                                'Study Vault',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: -0.4,
+                                  color: AppColors.adaptiveTextPrimary(context),
+                                ),
                               ),
                             ],
-                          ),
-                          child: const Icon(
-                            Icons.auto_stories_rounded,
-                            size: 20,
-                            color: Colors.white,
-                          ),
+                          ],
                         ),
-                        if (isDesktop) ...[
-                          AppSpacing.h12,
-                          const Text(
-                            'Study Vault',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -0.4,
-                              color: AppColors.textPrimary,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  Divider(
-                    color: Colors.white.withValues(alpha: 0.06),
-                    height: 1,
-                  ),
-                  AppSpacing.v8,
-
-                  // Navigation Links
-                  Expanded(
-                    child: ListView.builder(
-                      itemCount: navigationItems.length,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.xs,
                       ),
-                      itemBuilder: (context, index) {
-                        final item = navigationItems[index];
-                        final isSelected = navigationIndex == index;
+                      Divider(
+                        color: AppColors.adaptiveSeparator(context)
+                            .withValues(alpha: isDark ? 0.5 : 0.65),
+                        height: 1,
+                        indent: 14,
+                        endIndent: 14,
+                      ),
+                      AppSpacing.v8,
 
-                        if (isDesktop) {
-                          return Padding(
-                            padding: const EdgeInsets.only(bottom: 4),
-                            child: Material(
-                              color: isSelected
-                                  ? const Color(0xFF8B5CF6).withValues(alpha: 0.16)
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(12),
-                              child: InkWell(
-                                onTap: () => onNavigationChanged!(index),
-                                borderRadius: BorderRadius.circular(12),
-                                child: Container(
+                      // Navigation Links
+                      Expanded(
+                        child: ListView.builder(
+                          itemCount: navigationItems.length,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.xs,
+                          ),
+                          itemBuilder: (context, index) {
+                            final item = navigationItems[index];
+                            final isSelected = navigationIndex == index;
+
+                            if (isDesktop) {
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 4),
+                                child: AppGlassSurface(
+                                  borderRadius: BorderRadius.circular(14),
+                                  variant: isSelected
+                                      ? AppGlassVariant.elevated
+                                      : AppGlassVariant.subtle,
+                                  tintColor: isSelected
+                                      ? AppColors.primary.withValues(
+                                          alpha: isDark ? 0.24 : 0.14,
+                                        )
+                                      : Colors.transparent,
+                                  borderColorOverride: isSelected
+                                      ? AppColors.primaryLight.withValues(alpha: 0.45)
+                                      : Colors.transparent,
+                                  showInnerSheen: isSelected,
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: AppSpacing.md,
                                     vertical: 10,
                                   ),
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: isSelected
-                                        ? Border.all(
-                                            color: const Color(0xFFA78BFA).withValues(alpha: 0.35),
-                                            width: 1,
-                                          )
-                                        : null,
-                                    boxShadow: isSelected
-                                        ? [
-                                            BoxShadow(
-                                              color: const Color(0xFF8B5CF6).withValues(alpha: 0.15),
-                                              blurRadius: 10,
-                                              offset: const Offset(0, 2),
-                                            ),
-                                          ]
-                                        : null,
-                                  ),
+                                  onTap: () => onNavigationChanged?.call(index),
                                   child: Row(
                                     children: [
                                       Icon(
-                                        isSelected
-                                            ? item.activeIcon
-                                            : item.icon,
+                                        isSelected ? item.activeIcon : item.icon,
                                         size: AppIcons.md,
                                         color: isSelected
-                                            ? Colors.white
-                                            : AppColors.textSecondary,
+                                            ? AppColors.adaptivePrimary(context)
+                                            : AppColors.adaptiveTextSecondary(context),
                                       ),
                                       AppSpacing.h12,
-                                      Text(
-                                        item.label,
-                                        style: AppTypography.bodySmall.copyWith(
-                                          color: isSelected
-                                              ? Colors.white
-                                              : AppColors.textSecondary,
-                                          fontWeight: isSelected
-                                              ? FontWeight.w600
-                                              : FontWeight.w500,
+                                      Expanded(
+                                        child: Text(
+                                          item.label,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: AppTypography.bodySmall.copyWith(
+                                            color: isSelected
+                                                ? AppColors.adaptiveTextPrimary(context)
+                                                : AppColors.adaptiveTextSecondary(context),
+                                            fontWeight: isSelected
+                                                ? FontWeight.w600
+                                                : FontWeight.w500,
+                                          ),
                                         ),
                                       ),
                                     ],
                                   ),
                                 ),
+                              );
+                            } else {
+                              return Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 4),
+                                child: Center(
+                                  child: Container(
+                                    decoration: isSelected
+                                        ? BoxDecoration(
+                                            color: AppColors.primary.withValues(
+                                              alpha: isDark ? 0.24 : 0.14,
+                                            ),
+                                            borderRadius: BorderRadius.circular(14),
+                                            border: Border.all(
+                                              color: AppColors.primaryLight.withValues(alpha: 0.4),
+                                              width: 0.75,
+                                            ),
+                                          )
+                                        : null,
+                                    child: IconButton(
+                                      icon: Icon(
+                                        isSelected ? item.activeIcon : item.icon,
+                                        size: AppIcons.md,
+                                        color: isSelected
+                                            ? AppColors.adaptivePrimary(context)
+                                            : AppColors.adaptiveTextSecondary(context),
+                                      ),
+                                      tooltip: item.label,
+                                      onPressed: () => onNavigationChanged?.call(index),
+                                    ),
+                                  ),
+                                ),
+                              );
+                            }
+                          },
+                        ),
+                      ),
+
+                      // Bottom Log Out Action
+                      Padding(
+                        padding: const EdgeInsets.all(AppSpacing.sm),
+                        child: isDesktop
+                            ? SizedBox(
+                                width: double.infinity,
+                                child: OutlinedButton.icon(
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: AppColors.destructive,
+                                    backgroundColor: AppColors.destructive.withValues(alpha: 0.08),
+                                    side: BorderSide(
+                                      color: AppColors.destructive.withValues(alpha: 0.35),
+                                    ),
+                                    padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                  ),
+                                  onPressed: () => LogoutConfirmationDialog.show(context),
+                                  icon: const Icon(Icons.logout_rounded, size: 16),
+                                  label: const Text(
+                                    'Log Out',
+                                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                                  ),
+                                ),
+                              )
+                            : IconButton(
+                                icon: const Icon(Icons.logout_rounded, color: AppColors.destructive),
+                                tooltip: 'Log Out',
+                                onPressed: () => LogoutConfirmationDialog.show(context),
                               ),
-                            ),
-                          );
-                        } else {
-                          // Tablet Rail Icon
-                          return Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 6),
-                            child: IconButton(
-                              icon: Icon(
-                                isSelected ? item.activeIcon : item.icon,
-                                size: AppIcons.md,
-                                color: isSelected
-                                    ? AppColors.primaryLight
-                                    : AppColors.textSecondary,
-                              ),
-                              tooltip: item.label,
-                              onPressed: () => onNavigationChanged!(index),
-                            ),
-                          );
-                        }
-                      },
-                    ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
-          ),
 
-          // Main Screen Content
-          Expanded(
-            child: Column(
-              children: [
-                if (topBar == null)
-                  ClipRect(
-                    child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-                      child: Container(
-                        height: 58,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.lg,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF0F0F1A).withValues(alpha: 0.65),
-                          border: Border(
-                            bottom: BorderSide(
-                              color: Colors.white.withValues(alpha: 0.08),
-                              width: 1.0,
-                            ),
-                          ),
-                        ),
+            // Main Screen Content
+            Expanded(
+              child: Column(
+                children: [
+                  if (topBar == null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
+                      child: AppGlassSurface(
+                        height: 52,
+                        borderRadius: BorderRadius.circular(18),
+                        variant: AppGlassVariant.chrome,
+                        useBlur: true,
+                        blurSigma: 22,
+                        shadows: AppElevation.subtle,
+                        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
                         child: Row(
                           children: [
-                            // Workspace / Breadcrumb Indicator
                             Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Container(
                                   width: 7,
                                   height: 7,
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF10B981),
+                                  decoration: const BoxDecoration(
+                                    color: AppColors.studyModeAccent,
                                     shape: BoxShape.circle,
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: const Color(0xFF10B981).withValues(alpha: 0.6),
-                                        blurRadius: 6,
-                                        spreadRadius: 1,
-                                      ),
-                                    ],
                                   ),
                                 ),
                                 const SizedBox(width: 8),
                                 Text(
-                                  'Study Space',
+                                  'Study Vault',
                                   style: AppTypography.caption.copyWith(
-                                    color: AppColors.textSecondary,
+                                    color: AppColors.adaptiveTextSecondary(context),
                                     fontWeight: FontWeight.w600,
                                     fontSize: 12,
-                                    letterSpacing: 0.2,
                                   ),
                                 ),
-                                const Padding(
-                                  padding: EdgeInsets.symmetric(horizontal: 8),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8),
                                   child: Text(
                                     '/',
                                     style: TextStyle(
-                                      color: AppColors.textMuted,
+                                      color: AppColors.adaptiveTextMuted(context),
                                       fontSize: 13,
                                     ),
                                   ),
                                 ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 3,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: 0.05),
-                                    borderRadius: BorderRadius.circular(6),
-                                    border: Border.all(
-                                      color: Colors.white.withValues(alpha: 0.08),
-                                      width: 0.8,
-                                    ),
-                                  ),
-                                  child: Text(
-                                    _getSectionTitle(navigationIndex),
-                                    style: AppTypography.bodySmall.copyWith(
-                                      color: AppColors.textPrimary,
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 12,
-                                    ),
+                                Text(
+                                  _getSectionTitle(navigationIndex),
+                                  style: AppTypography.bodySmall.copyWith(
+                                    color: AppColors.adaptiveTextPrimary(context),
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 12.5,
                                   ),
                                 ),
                               ],
                             ),
                             const Spacer(),
-
-                            // Dedicated Elegant Top AI Navigation Button
-                            if (onAiTap != null) ...[
-                              Material(
-                                color: Colors.transparent,
-                                child: InkWell(
-                                  key: const ValueKey('desktop_top_ai_nav_button'),
-                                  onTap: onAiTap,
-                                  borderRadius: BorderRadius.circular(22),
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 14,
-                                      vertical: 7,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      gradient: LinearGradient(
-                                        colors: [
-                                          const Color(0xFF8B5CF6).withValues(alpha: 0.90),
-                                          const Color(0xFF6366F1).withValues(alpha: 0.85),
-                                        ],
-                                        begin: Alignment.topLeft,
-                                        end: Alignment.bottomRight,
-                                      ),
-                                      borderRadius: BorderRadius.circular(22),
-                                      border: Border.all(
-                                        color: Colors.white.withValues(alpha: 0.35),
-                                        width: 1.2,
-                                      ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: const Color(0xFF8B5CF6).withValues(alpha: 0.40),
-                                          blurRadius: 14,
-                                          spreadRadius: 0,
-                                          offset: const Offset(0, 2),
-                                        ),
-                                      ],
-                                    ),
-                                    child: const Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          Icons.auto_awesome_rounded,
-                                          size: 15,
-                                          color: Colors.white,
-                                        ),
-                                        SizedBox(width: 6),
-                                        Text(
-                                          'Ask AI Tutor',
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w700,
-                                            color: Colors.white,
-                                            letterSpacing: 0.3,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
+                            if (onAddTap != null) ...[
+                              OutlinedButton.icon(
+                                onPressed: onAddTap,
+                                icon: const Icon(Icons.upload_file_rounded, size: 15),
+                                label: const Text('Upload', style: TextStyle(fontSize: 12)),
+                                style: OutlinedButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                  minimumSize: Size.zero,
+                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(999),
                                   ),
                                 ),
                               ),
                               const SizedBox(width: AppSpacing.sm),
                             ],
+                            if (onAiTap != null) ...[
+                              FilledButton.icon(
+                                key: const ValueKey('desktop_top_ai_nav_button'),
+                                onPressed: onAiTap,
+                                icon: const Icon(Icons.auto_awesome_rounded, size: 15),
+                                label: const Text('Ask AI', style: TextStyle(fontSize: 12)),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: AppColors.primary,
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                  minimumSize: Size.zero,
+                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.xs),
+                            ],
+                            IconButton(
+                              icon: const Icon(Icons.logout_rounded, color: AppColors.destructive, size: 19),
+                              tooltip: 'Log Out of Study Vault',
+                              onPressed: () => LogoutConfirmationDialog.show(context),
+                            ),
                           ],
                         ),
                       ),
                     ),
-                  ),
-
-                Expanded(child: body),
-              ],
+                  Expanded(child: body),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

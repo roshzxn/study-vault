@@ -4,6 +4,8 @@ import 'package:study_vault/core/design/tokens/tokens.dart';
 import 'package:study_vault/core/design/widgets/widgets.dart';
 import 'package:study_vault/features/academic/presentation/providers/academic_workspace_provider.dart';
 import 'package:study_vault/features/auth/presentation/providers/auth_provider.dart';
+import 'package:study_vault/features/dashboard/presentation/providers/dashboard_provider.dart';
+import 'package:study_vault/features/vault/presentation/providers/subject_vault_provider.dart';
 import 'package:study_vault/features/vault/presentation/providers/vault_provider.dart';
 import '../providers/sharing_providers.dart';
 import '../../domain/models/models.dart';
@@ -77,8 +79,12 @@ class _SaveToVaultDialogState extends ConsumerState<SaveToVaultDialog> {
         labelIds: _selectedLabelIds,
       );
 
-      // Refresh personal vault
+      // Refresh personal vault and dashboard
       ref.read(vaultProvider.notifier).loadData();
+      ref.invalidate(dashboardProvider);
+      if (_selectedSubjectId != null) {
+        ref.invalidate(subjectVaultProvider(_selectedSubjectId!));
+      }
 
       if (mounted) {
         Navigator.pop(context, true);
@@ -111,21 +117,9 @@ class _SaveToVaultDialogState extends ConsumerState<SaveToVaultDialog> {
         ? '@${widget.share.ownerUsername!.replaceAll('@', '')}'
         : 'Scholar';
 
-    return AlertDialog(
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-      title: Row(
-        children: [
-          const Icon(Icons.save_alt_rounded, color: AppColors.primaryLight, size: 22),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Text(
-              'Save to My Vault',
-              style: AppTypography.title.copyWith(fontSize: 18),
-            ),
-          ),
-        ],
-      ),
+    return AppModal(
+      title: 'Save to My Vault',
+      icon: Icons.save_alt_rounded,
       content: SizedBox(
         width: 460,
         child: SingleChildScrollView(
@@ -137,16 +131,22 @@ class _SaveToVaultDialogState extends ConsumerState<SaveToVaultDialog> {
               Container(
                 padding: const EdgeInsets.all(AppSpacing.sm),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceSecondary,
+                  color: AppColors.adaptiveSurfaceSecondary(context),
                   borderRadius: AppRadius.card,
-                  border: AppBorders.allStandard,
+                  border: Border.all(
+                    color: AppColors.adaptiveBorder(context),
+                    width: AppBorders.subtleWidth,
+                  ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       widget.share.resourceTitle,
-                      style: AppTypography.body.copyWith(fontWeight: FontWeight.bold),
+                      style: AppTypography.body.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.adaptiveTextPrimary(context),
+                      ),
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -156,7 +156,7 @@ class _SaveToVaultDialogState extends ConsumerState<SaveToVaultDialog> {
                     const SizedBox(height: 4),
                     Text(
                       'Once saved, you own your copy independently in your personal Vault.',
-                      style: AppTypography.caption.copyWith(color: AppColors.textMuted, fontSize: 11),
+                      style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(context), fontSize: 11),
                     ),
                   ],
                 ),
@@ -164,7 +164,7 @@ class _SaveToVaultDialogState extends ConsumerState<SaveToVaultDialog> {
               const SizedBox(height: AppSpacing.md),
 
               // Destination: Workspace
-              Text('Workspace', style: AppTypography.caption.copyWith(fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
+              Text('Workspace', style: AppTypography.caption.copyWith(fontWeight: FontWeight.bold, color: AppColors.adaptiveTextSecondary(context))),
               const SizedBox(height: AppSpacing.xs),
               DropdownButtonFormField<String>(
                 initialValue: _selectedWorkspaceId,
@@ -181,7 +181,7 @@ class _SaveToVaultDialogState extends ConsumerState<SaveToVaultDialog> {
 
               // Destination: Academic Period
               if (periods.isNotEmpty) ...[
-                Text('Academic Period', style: AppTypography.caption.copyWith(fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
+                Text('Academic Period', style: AppTypography.caption.copyWith(fontWeight: FontWeight.bold, color: AppColors.adaptiveTextSecondary(context))),
                 const SizedBox(height: AppSpacing.xs),
                 DropdownButtonFormField<String>(
                   initialValue: _selectedPeriodId,
@@ -199,7 +199,7 @@ class _SaveToVaultDialogState extends ConsumerState<SaveToVaultDialog> {
 
               // Destination: Subject
               if (subjects.isNotEmpty) ...[
-                Text('Subject', style: AppTypography.caption.copyWith(fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
+                Text('Subject', style: AppTypography.caption.copyWith(fontWeight: FontWeight.bold, color: AppColors.adaptiveTextSecondary(context))),
                 const SizedBox(height: AppSpacing.xs),
                 DropdownButtonFormField<String>(
                   initialValue: _selectedSubjectId,
@@ -217,7 +217,7 @@ class _SaveToVaultDialogState extends ConsumerState<SaveToVaultDialog> {
 
               // Destination: Folder
               if (folders.isNotEmpty) ...[
-                Text('Folder (Optional)', style: AppTypography.caption.copyWith(fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
+                Text('Folder (Optional)', style: AppTypography.caption.copyWith(fontWeight: FontWeight.bold, color: AppColors.adaptiveTextSecondary(context))),
                 const SizedBox(height: AppSpacing.xs),
                 DropdownButtonFormField<String?>(
                   initialValue: _selectedFolderId,
@@ -236,7 +236,7 @@ class _SaveToVaultDialogState extends ConsumerState<SaveToVaultDialog> {
 
               // Destination: Labels
               if (availableLabels.isNotEmpty) ...[
-                Text('Labels', style: AppTypography.caption.copyWith(fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
+                Text('Labels', style: AppTypography.caption.copyWith(fontWeight: FontWeight.bold, color: AppColors.adaptiveTextSecondary(context))),
                 const SizedBox(height: AppSpacing.xs),
                 Wrap(
                   spacing: 6,
@@ -259,7 +259,7 @@ class _SaveToVaultDialogState extends ConsumerState<SaveToVaultDialog> {
                       checkmarkColor: AppColors.primaryLight,
                       labelStyle: TextStyle(
                         fontSize: 12,
-                        color: isSelected ? AppColors.primaryLight : AppColors.textSecondary,
+                        color: isSelected ? AppColors.primaryLight : AppColors.adaptiveTextSecondary(context),
                         fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                       ),
                     );

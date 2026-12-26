@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
+import 'package:study_vault/core/design/widgets/app_pressable.dart';
 import 'package:study_vault/features/dashboard/domain/models/dashboard_models.dart';
 
 /// Clean, minimal, academic subject card for the Study Vault Dashboard.
@@ -19,113 +20,120 @@ class SubjectCard extends StatelessWidget {
     final subject = subjectWithCount.subject;
     final hasCode = subject.code != null && subject.code!.trim().isNotEmpty;
     final countLabel = subjectWithCount.materialCountLabel;
+    final isDark = AppColors.isDark(context);
+    final borderColor = AppColors.adaptiveBorder(context);
+    final textSecondary = AppColors.adaptiveTextSecondary(context);
+    final textMuted = AppColors.adaptiveTextMuted(context);
+    final accentColor = isDark ? AppColors.primaryLight : AppColors.primary;
 
-    return Material(
-      color: Colors.transparent,
+    return AppPressable(
+      onTap: onTap,
       borderRadius: AppRadius.card,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: AppRadius.card,
-        splashColor: AppColors.primary.withValues(alpha: 0.1),
-        highlightColor: AppColors.primary.withValues(alpha: 0.05),
-        child: Container(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: AppRadius.card,
-            border: AppBorders.allStandard,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+      backgroundColor: AppColors.adaptiveSurface(context),
+      border: Border.all(color: borderColor),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: 12.0,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          // Top Row: Code Badge (if present) & Chevron
+          Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              // Top Row: Code Badge (if present) & Chevron
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  if (hasCode)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.sm,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceSecondary,
-                        borderRadius: AppRadius.chip,
-                        border: AppBorders.allStandard,
-                      ),
-                      child: Text(
-                        subject.code!.trim().toUpperCase(),
-                        style: AppTypography.caption.copyWith(
-                          color: AppColors.primaryLight,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 11,
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                    )
-                  else
-                    const SizedBox.shrink(),
-                  const Icon(
-                    Icons.chevron_right_rounded,
-                    size: 18,
-                    color: AppColors.textMuted,
+              if (hasCode)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.sm,
+                    vertical: 2,
                   ),
-                ],
+                  decoration: BoxDecoration(
+                    color: AppColors.adaptiveSurfaceSecondary(context),
+                    borderRadius: AppRadius.chip,
+                    border: Border.all(color: borderColor),
+                  ),
+                  child: Text(
+                    subject.code!.trim().toUpperCase(),
+                    style: AppTypography.caption.tabular.copyWith(
+                      color: accentColor,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 11,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                )
+              else
+                const SizedBox.shrink(),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 18,
+                color: textMuted,
               ),
+            ],
+          ),
 
-              const SizedBox(height: AppSpacing.sm),
+          const SizedBox(height: 4),
 
-              // Subject Name
-              Text(
+          // Subject Name
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
                 subject.name,
                 style: AppTypography.subtitle.copyWith(
                   fontWeight: FontWeight.w600,
-                  fontSize: 16,
-                  color: AppColors.textPrimary,
+                  fontSize: 15,
+                  color: AppColors.adaptiveTextPrimary(context),
                 ),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
+            ),
+          ),
 
-              const SizedBox(height: AppSpacing.xs),
+          const SizedBox(height: 4),
 
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text(
+                  countLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.caption.tabular.copyWith(
+                    color: textSecondary,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    countLabel,
-                    style: AppTypography.caption.copyWith(
-                      color: AppColors.textSecondary,
-                      fontSize: 12,
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: subjectWithCount.materialCount > 0 ? AppColors.emerald : textMuted,
                     ),
                   ),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 6,
-                        height: 6,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: subjectWithCount.materialCount > 0 ? AppColors.emerald : AppColors.textMuted,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        subjectWithCount.materialCount > 0 ? 'Active' : 'No activity',
-                        style: AppTypography.caption.copyWith(
-                          color: AppColors.textMuted,
-                          fontSize: 10,
-                        ),
-                      ),
-                    ],
+                  const SizedBox(width: 4),
+                  Text(
+                    subjectWithCount.materialCount > 0 ? 'Active' : 'No activity',
+                    style: AppTypography.caption.copyWith(
+                      color: textMuted,
+                      fontSize: 10,
+                    ),
                   ),
                 ],
               ),
             ],
           ),
-        ),
+        ],
       ),
     );
   }

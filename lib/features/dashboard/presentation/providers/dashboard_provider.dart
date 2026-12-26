@@ -51,6 +51,7 @@ class DashboardNotifier extends StateNotifier<DashboardState> {
     try {
       final academicNotifier = _ref.read(academicWorkspaceProvider.notifier);
       await academicNotifier.init();
+      if (!mounted) return;
 
       final academicState = _ref.read(academicWorkspaceProvider);
       await _syncWithAcademicState(academicState);
@@ -73,6 +74,7 @@ class DashboardNotifier extends StateNotifier<DashboardState> {
     // 1. Fetch material counts for subjects
     final subjectIds = academicState.subjects.map((s) => s.id).toList();
     final countsMap = await _repository.getSubjectMaterialCounts(subjectIds);
+    if (!mounted) return;
 
     final subjectsWithCount = academicState.subjects.map((s) {
       return SubjectWithCount(
@@ -86,6 +88,7 @@ class DashboardNotifier extends StateNotifier<DashboardState> {
       userId: userId,
       limit: 5,
     );
+    if (!mounted) return;
 
     // 3. Fetch inbox preview
     final inboxResult = await _repository.getInboxPreview(

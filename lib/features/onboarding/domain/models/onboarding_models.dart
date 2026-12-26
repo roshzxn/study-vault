@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 
 /// Supported learning purposes for Study Vault.
 enum OnboardingPurpose {
-  college,
   school,
+  college,
+  university,
+  other,
   personalLearning;
 
   String get id {
@@ -12,6 +14,10 @@ enum OnboardingPurpose {
         return 'college';
       case OnboardingPurpose.school:
         return 'school';
+      case OnboardingPurpose.university:
+        return 'university';
+      case OnboardingPurpose.other:
+        return 'other';
       case OnboardingPurpose.personalLearning:
         return 'personal_learning';
     }
@@ -20,9 +26,13 @@ enum OnboardingPurpose {
   String get title {
     switch (this) {
       case OnboardingPurpose.college:
-        return 'College';
+        return 'College Student';
       case OnboardingPurpose.school:
-        return 'School';
+        return 'School Student';
+      case OnboardingPurpose.university:
+        return 'University Student';
+      case OnboardingPurpose.other:
+        return 'Other';
       case OnboardingPurpose.personalLearning:
         return 'Personal Learning';
     }
@@ -31,9 +41,13 @@ enum OnboardingPurpose {
   String get description {
     switch (this) {
       case OnboardingPurpose.college:
-        return 'University subjects, notes, assignments, lab work and study materials.';
+        return 'Semesters, subjects, timetables, assignments, attendance & exam prep.';
       case OnboardingPurpose.school:
-        return 'Classes, subjects, homework, notes and study materials.';
+        return 'Grade-wise subjects, daily classes, homework, tests & schedules.';
+      case OnboardingPurpose.university:
+        return 'University degree terms, credits, labs, lectures, attendance & milestones.';
+      case OnboardingPurpose.other:
+        return 'Flexible study plans, courses, focus sessions & personal deadlines.';
       case OnboardingPurpose.personalLearning:
         return 'Courses, programming, skills, projects and independent learning.';
     }
@@ -45,6 +59,10 @@ enum OnboardingPurpose {
         return Icons.school_outlined;
       case OnboardingPurpose.school:
         return Icons.auto_stories_outlined;
+      case OnboardingPurpose.university:
+        return Icons.account_balance_outlined;
+      case OnboardingPurpose.other:
+        return Icons.explore_outlined;
       case OnboardingPurpose.personalLearning:
         return Icons.lightbulb_outline_rounded;
     }
@@ -56,6 +74,10 @@ enum OnboardingPurpose {
         return OnboardingPurpose.college;
       case 'school':
         return OnboardingPurpose.school;
+      case 'university':
+        return OnboardingPurpose.university;
+      case 'other':
+        return OnboardingPurpose.other;
       case 'personal_learning':
       case 'personal':
       default:

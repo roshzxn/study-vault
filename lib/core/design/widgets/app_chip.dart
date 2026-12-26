@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_personalization_provider.dart';
 import '../tokens/tokens.dart';
 
 /// Interactive filter chip component for categories and tags.
@@ -18,29 +19,36 @@ class AppChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final backgroundColor =
-        isSelected ? AppColors.primarySubtle : AppColors.surface;
-    final borderColor = isSelected ? AppColors.primary : AppColors.border;
-    final textColor =
-        isSelected ? AppColors.primaryLight : AppColors.textSecondary;
+    final isDark = AppColors.isDark(context);
+    final accent = PersonalizationScope.of(context).accent;
+    final adaptiveAccent = accent.adaptive(context);
+    final backgroundColor = isSelected
+        ? accent.primary.withValues(alpha: isDark ? 0.24 : 0.14)
+        : AppColors.adaptiveGlassRegular(context);
+    final borderColor = isSelected
+        ? adaptiveAccent.withValues(alpha: 0.72)
+        : AppColors.adaptiveGlassRimTop(context).withValues(alpha: 0.55);
+    final textColor = isSelected
+        ? adaptiveAccent
+        : AppColors.adaptiveTextSecondary(context);
 
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: AppRadius.chip,
+        borderRadius: BorderRadius.circular(999),
         child: Container(
           padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.sm,
-            vertical: 6,
+            horizontal: 12,
+            vertical: 7,
           ),
           decoration: BoxDecoration(
             color: backgroundColor,
             border: Border.all(
               color: borderColor,
-              width: isSelected ? AppBorders.activeWidth : AppBorders.subtleWidth,
+              width: isSelected ? 1.1 : 0.75,
             ),
-            borderRadius: AppRadius.chip,
+            borderRadius: BorderRadius.circular(999),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,

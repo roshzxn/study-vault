@@ -9,12 +9,14 @@ class SemesterTransitionDialog extends ConsumerStatefulWidget {
   final String currentPeriodName;
   final String suggestedNextPeriodName;
   final List<String> previousSubjectNames;
+  final String? currentYearName;
 
   const SemesterTransitionDialog({
     super.key,
     required this.currentPeriodName,
     required this.suggestedNextPeriodName,
     required this.previousSubjectNames,
+    this.currentYearName,
   });
 
   static Future<bool?> show({
@@ -22,6 +24,7 @@ class SemesterTransitionDialog extends ConsumerStatefulWidget {
     required String currentPeriodName,
     required String suggestedNextPeriodName,
     required List<String> previousSubjectNames,
+    String? currentYearName,
   }) {
     return showDialog<bool>(
       context: context,
@@ -30,6 +33,7 @@ class SemesterTransitionDialog extends ConsumerStatefulWidget {
         currentPeriodName: currentPeriodName,
         suggestedNextPeriodName: suggestedNextPeriodName,
         previousSubjectNames: previousSubjectNames,
+        currentYearName: currentYearName,
       ),
     );
   }
@@ -42,6 +46,7 @@ class SemesterTransitionDialog extends ConsumerStatefulWidget {
 class _SemesterTransitionDialogState
     extends ConsumerState<SemesterTransitionDialog> {
   late final TextEditingController _periodNameController;
+  late final TextEditingController _yearNameController;
   bool _copySubjects = false;
   late final Set<String> _selectedSubjectsToCopy;
   bool _isLoading = false;
@@ -52,12 +57,21 @@ class _SemesterTransitionDialogState
     super.initState();
     _periodNameController =
         TextEditingController(text: widget.suggestedNextPeriodName);
+    _yearNameController =
+        TextEditingController(text: widget.currentYearName ?? '');
     _selectedSubjectsToCopy = Set<String>.from(widget.previousSubjectNames);
+    _periodNameController.addListener(_onPeriodNameChanged);
+  }
+
+  void _onPeriodNameChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    _periodNameController.removeListener(_onPeriodNameChanged);
     _periodNameController.dispose();
+    _yearNameController.dispose();
     super.dispose();
   }
 
@@ -73,9 +87,11 @@ class _SemesterTransitionDialogState
       _errorMessage = null;
     });
 
+    final yearName = _yearNameController.text.trim();
     final notifier = ref.read(academicWorkspaceProvider.notifier);
     final success = await notifier.startNewSemester(
       newSemesterName: nextName,
+      academicYearName: yearName.isEmpty ? null : yearName,
       subjectsToCopy:
           _copySubjects ? _selectedSubjectsToCopy.toList() : null,
     );
@@ -96,10 +112,13 @@ class _SemesterTransitionDialogState
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      backgroundColor: AppColors.surface,
+      backgroundColor: AppColors.adaptiveSurface(context),
       shape: RoundedRectangleBorder(
         borderRadius: AppRadius.modal,
-        side: AppBorders.standard,
+        side: BorderSide(
+          color: AppColors.adaptiveBorder(context),
+          width: AppBorders.subtleWidth,
+        ),
       ),
       insetPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
       child: ConstrainedBox(
@@ -118,14 +137,17 @@ class _SemesterTransitionDialogState
                     width: 40,
                     height: 40,
                     decoration: BoxDecoration(
-                      color: AppColors.primarySubtle,
+                      color: PersonalizationScope.of(context).accent.primary.withValues(alpha: 0.16),
                       borderRadius: AppRadius.brMd,
-                      border: AppBorders.allStandard,
+                      border: Border.all(
+                        color: AppColors.adaptiveBorder(context),
+                        width: AppBorders.subtleWidth,
+                      ),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.school_outlined,
                       size: 20,
-                      color: AppColors.primaryLight,
+                      color: PersonalizationScope.of(context).accent.adaptive(context),
                     ),
                   ),
                   AppSpacing.h12,
@@ -134,13 +156,13 @@ class _SemesterTransitionDialogState
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Start ${widget.suggestedNextPeriodName}?',
+                          'Start ${_periodNameController.text.trim().isNotEmpty ? _periodNameController.text.trim() : widget.suggestedNextPeriodName}?',
                           style: AppTypography.title,
                         ),
                         Text(
                           'Current: ${widget.currentPeriodName}',
                           style: AppTypography.caption.copyWith(
-                            color: AppColors.textMuted,
+                            color: AppColors.adaptiveTextMuted(context),
                           ),
                         ),
                       ],
@@ -155,9 +177,12 @@ class _SemesterTransitionDialogState
               Container(
                 padding: const EdgeInsets.all(AppSpacing.md),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceSecondary,
+                  color: AppColors.adaptiveSurfaceSecondary(context),
                   borderRadius: AppRadius.brMd,
-                  border: AppBorders.allStandard,
+                  border: Border.all(
+                    color: AppColors.adaptiveBorder(context),
+                    width: AppBorders.subtleWidth,
+                  ),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -172,7 +197,7 @@ class _SemesterTransitionDialogState
                       child: Text(
                         'Your ${widget.currentPeriodName} workspace will remain fully available in your academic history. Nothing from ${widget.currentPeriodName} will be deleted.',
                         style: AppTypography.caption.copyWith(
-                          color: AppColors.textSecondary,
+                          color: AppColors.adaptiveTextSecondary(context),
                           height: 1.4,
                         ),
                       ),
@@ -190,6 +215,15 @@ class _SemesterTransitionDialogState
                 hint: 'e.g. ${widget.suggestedNextPeriodName}',
               ),
 
+              AppSpacing.v12,
+
+              // Academic Year input (reuses existing year when name matches)
+              AppTextField(
+                label: 'Academic Year (Optional)',
+                controller: _yearNameController,
+                hint: 'e.g. 2026–27 (reuses matching year)',
+              ),
+
               AppSpacing.v16,
 
               // Copy subjects option
@@ -205,7 +239,7 @@ class _SemesterTransitionDialogState
                     ),
                     Switch(
                       value: _copySubjects,
-                      activeThumbColor: AppColors.primaryLight,
+                      activeThumbColor: PersonalizationScope.of(context).accent.adaptive(context),
                       onChanged: (val) => setState(() => _copySubjects = val),
                     ),
                   ],
@@ -215,7 +249,7 @@ class _SemesterTransitionDialogState
                   Text(
                     'Select subjects to clone into your new semester. Creates separate new records; does not move previous subjects.',
                     style: AppTypography.caption.copyWith(
-                      color: AppColors.textMuted,
+                      color: AppColors.adaptiveTextMuted(context),
                     ),
                   ),
                   AppSpacing.v8,
@@ -223,10 +257,13 @@ class _SemesterTransitionDialogState
                     constraints: const BoxConstraints(maxHeight: 160),
                     decoration: BoxDecoration(
                       borderRadius: AppRadius.brMd,
-                      border: AppBorders.allStandard,
+                      border: Border.all(
+                        color: AppColors.adaptiveBorder(context),
+                        width: AppBorders.subtleWidth,
+                      ),
                     ),
                     child: Material(
-                      color: AppColors.surfaceSecondary,
+                      color: AppColors.adaptiveSurfaceSecondary(context),
                       borderRadius: AppRadius.brMd,
                       clipBehavior: Clip.antiAlias,
                       child: ListView(

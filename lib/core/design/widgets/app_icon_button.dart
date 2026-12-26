@@ -26,8 +26,8 @@ class AppIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final effectiveColor = onPressed == null
-        ? AppColors.textMuted
-        : (color ?? AppColors.textSecondary);
+        ? AppColors.adaptiveTextMuted(context)
+        : (color ?? AppColors.adaptiveTextSecondary(context));
 
     Widget button = Material(
       color: backgroundColor ?? Colors.transparent,

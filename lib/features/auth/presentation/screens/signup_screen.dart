@@ -9,6 +9,7 @@ import 'package:study_vault/features/auth/presentation/widgets/auth_text_field.d
 import 'package:study_vault/features/auth/presentation/widgets/auth_button.dart';
 import 'package:study_vault/features/auth/presentation/widgets/auth_error_banner.dart';
 import 'package:study_vault/features/auth/presentation/widgets/auth_divider.dart';
+import 'package:study_vault/features/auth/presentation/widgets/google_logo_icon.dart';
 
 /// Clean, academic sign-up screen with inline validation and responsive layout.
 class SignupScreen extends ConsumerStatefulWidget {
@@ -76,7 +77,10 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
     final success =
         await ref.read(authControllerProvider.notifier).signInWithGoogle();
     if (success && mounted) {
-      context.go('/onboarding');
+      final user = ref.read(authControllerProvider);
+      if (user.isAuthenticated) {
+        context.go('/onboarding');
+      }
     }
   }
 
@@ -95,9 +99,9 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                 width: 64,
                 height: 64,
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
+                  color: AppColors.adaptiveSurface(context),
                   borderRadius: AppRadius.brXl,
-                  border: AppBorders.allStandard,
+                  border: Border.all(color: AppColors.adaptiveBorder(context), width: AppBorders.subtleWidth),
                 ),
                 child: const Icon(
                   Icons.mark_email_read_outlined,
@@ -111,7 +115,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               'Check your email',
               textAlign: TextAlign.center,
               style: AppTypography.headline.copyWith(
-                color: AppColors.textPrimary,
+                color: AppColors.adaptiveTextPrimary(context),
               ),
             ),
             AppSpacing.v12,
@@ -119,7 +123,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               'We sent a verification link to:\n$_registeredEmail\n\nPlease confirm your email address to activate your account.',
               textAlign: TextAlign.center,
               style: AppTypography.body.copyWith(
-                color: AppColors.textSecondary,
+                color: AppColors.adaptiveTextSecondary(context),
                 height: 1.5,
               ),
             ),
@@ -263,11 +267,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                 isSecondary: true,
                 text: 'Continue with Google',
                 isLoading: authState.isLoading,
-                icon: const Icon(
-                  Icons.g_mobiledata_rounded,
-                  size: 24,
-                  color: AppColors.textPrimary,
-                ),
+                icon: const GoogleLogo(size: 20),
                 onPressed: authState.isLoading ? null : _handleGoogleSignIn,
               ),
 
@@ -281,7 +281,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                   Text(
                     'Already have an account? ',
                     style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.textSecondary,
+                      color: AppColors.adaptiveTextSecondary(context),
                     ),
                   ),
                   GestureDetector(

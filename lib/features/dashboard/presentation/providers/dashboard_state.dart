@@ -37,9 +37,13 @@ class DashboardState {
   });
 
   bool get isCollege => activeWorkspace?.purpose == OnboardingPurpose.college;
+  bool get isUniversity => activeWorkspace?.purpose == OnboardingPurpose.university;
   bool get isSchool => activeWorkspace?.purpose == OnboardingPurpose.school;
+  bool get isOther => activeWorkspace?.purpose == OnboardingPurpose.other;
   bool get isPersonalLearning =>
-      activeWorkspace?.purpose == OnboardingPurpose.personalLearning;
+      activeWorkspace?.purpose == OnboardingPurpose.personalLearning ||
+      activeWorkspace?.purpose == OnboardingPurpose.other;
+  bool get isHigherEducation => isCollege || isUniversity;
 
   /// True when the user is viewing the active/current period, false if browsing historical archive.
   bool get isViewingCurrentPeriod {

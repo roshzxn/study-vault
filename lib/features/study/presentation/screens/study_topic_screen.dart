@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:study_vault/core/theme/app_colors.dart';
 import 'package:study_vault/features/progress/presentation/providers/progress_provider.dart';
+import 'package:study_vault/core/design/design_system.dart';
 
 class StudyTopicScreen extends ConsumerWidget {
   final String topic;
@@ -21,10 +21,34 @@ class StudyTopicScreen extends ConsumerWidget {
     final int scorePercent = (progressValue * 100).toInt();
     final bool hasStarted = matchingStat != null && matchingStat.attempts > 0;
 
-    return Scaffold(
-      appBar: AppBar(title: Text(topic)),
+    return AppGlassBackdrop(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppTopBar(
+        title: topic,
+        leading: Center(
+          child: Padding(
+            padding: const EdgeInsets.only(left: 10),
+            child: AppGlassIconButton(
+              icon: AppIcons.back,
+              size: 36,
+              iconSize: 18,
+              tooltip: 'Back',
+              onPressed: () {
+                if (Navigator.of(context).canPop()) {
+                  Navigator.of(context).pop();
+                } else if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/home');
+                }
+              },
+            ),
+          ),
+        ),
+      ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 120),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.xxl),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -32,9 +56,9 @@ class StudyTopicScreen extends ConsumerWidget {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: AppColors.surfaceElevated,
+                color: AppColors.adaptiveSurfaceElevated(context),
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: AppColors.cardBorder),
+                border: Border.all(color: AppColors.adaptiveBorder(context)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -42,7 +66,7 @@ class StudyTopicScreen extends ConsumerWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text("Topic Mastery", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+                      Text("Topic Mastery", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.adaptiveTextPrimary(context))),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
@@ -52,7 +76,7 @@ class StudyTopicScreen extends ConsumerWidget {
                         child: Text(
                           hasStarted ? (scorePercent >= 70 ? 'Mastered' : 'In Progress') : 'Not Started',
                           style: TextStyle(
-                            color: hasStarted && scorePercent >= 70 ? AppColors.emerald : (hasStarted ? AppColors.primaryLight : AppColors.textSecondary),
+                            color: hasStarted && scorePercent >= 70 ? AppColors.emerald : (hasStarted ? AppColors.primaryLight : AppColors.adaptiveTextSecondary(context)),
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
                           ),
@@ -66,7 +90,7 @@ class StudyTopicScreen extends ConsumerWidget {
                     child: LinearProgressIndicator(
                       value: progressValue,
                       minHeight: 8,
-                      backgroundColor: AppColors.surfaceVariant,
+                      backgroundColor: AppColors.adaptiveSurfaceSecondary(context),
                       valueColor: AlwaysStoppedAnimation<Color>(
                         scorePercent >= 70 ? AppColors.emerald : AppColors.primaryLight,
                       ),
@@ -81,12 +105,12 @@ class StudyTopicScreen extends ConsumerWidget {
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
-                          color: hasStarted && scorePercent >= 70 ? AppColors.emerald : (hasStarted ? AppColors.primaryLight : AppColors.textSecondary),
+                          color: hasStarted && scorePercent >= 70 ? AppColors.emerald : (hasStarted ? AppColors.primaryLight : AppColors.adaptiveTextSecondary(context)),
                         ),
                       ),
                       Text(
                         hasStarted ? "${matchingStat.correct}/${matchingStat.attempts} cards mastered" : "Target: 100% for Exam",
-                        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                        style: TextStyle(fontSize: 12, color: AppColors.adaptiveTextSecondary(context)),
                       ),
                     ],
                   ),
@@ -95,7 +119,7 @@ class StudyTopicScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 24),
 
-            const Text("Interactive Study Tools", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+            Text("Interactive Study Tools", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.adaptiveTextPrimary(context))),
             const SizedBox(height: 12),
 
             _buildActionCard(
@@ -134,6 +158,7 @@ class StudyTopicScreen extends ConsumerWidget {
           ],
         ),
       ),
+      ),
     );
   }
 
@@ -148,9 +173,9 @@ class StudyTopicScreen extends ConsumerWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: AppColors.surfaceElevated,
+        color: AppColors.adaptiveSurfaceElevated(context),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: AppColors.adaptiveBorder(context)),
       ),
       child: Material(
         color: Colors.transparent,
@@ -160,9 +185,9 @@ class StudyTopicScreen extends ConsumerWidget {
             backgroundColor: color.withValues(alpha: 0.15),
             child: Icon(icon, color: color, size: 22),
           ),
-          title: Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
-          subtitle: Text(subtitle, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-          trailing: const Icon(Icons.chevron_right, size: 20, color: AppColors.textMuted),
+          title: Text(title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.adaptiveTextPrimary(context))),
+          subtitle: Text(subtitle, style: TextStyle(fontSize: 12, color: AppColors.adaptiveTextSecondary(context))),
+          trailing: Icon(Icons.chevron_right, size: 20, color: AppColors.adaptiveTextMuted(context)),
           onTap: onTap,
         ),
       ),

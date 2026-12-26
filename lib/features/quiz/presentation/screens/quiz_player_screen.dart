@@ -1,19 +1,30 @@
 import 'dart:convert';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:study_vault/core/theme/app_colors.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:study_vault/core/providers/ai_providers.dart';
 import 'package:study_vault/core/database/local_db_service.dart';
+import 'package:study_vault/features/ai/presentation/widgets/ai_quick_setup_sheet.dart';
+import 'package:study_vault/features/progress/presentation/providers/progress_provider.dart';
+import 'package:study_vault/core/design/design_system.dart';
 
 class QuizPlayerScreen extends ConsumerStatefulWidget {
   final String topic;
+  final String? materialId;
+  final List<String>? materialIds;
+  final String? subjectId;
   final List<Map<String, dynamic>>? initialQuestions;
   final bool persistProgress;
 
   const QuizPlayerScreen({
     super.key,
     required this.topic,
+    this.materialId,
+    this.materialIds,
+    this.subjectId,
     this.initialQuestions,
     this.persistProgress = true,
   });
@@ -29,6 +40,7 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
   final List<int> _userAnswers = [];
   bool _isFinished = false;
   bool _isLoading = true;
+  bool _needsAiSetup = false;
 
   List<Map<String, dynamic>> _questions = [];
 
@@ -44,7 +56,10 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
   }
 
   Future<void> _fetchDynamicQuestions() async {
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _needsAiSetup = false;
+    });
     try {
       final cachedQuizzes = await LocalDbService.instance.getAiQuizzes(topic: widget.topic);
       if (cachedQuizzes.isNotEmpty) {
@@ -64,14 +79,29 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
         }
       }
 
-      final llm = ref.read(llmServiceProvider);
-      final questions = await llm.generateQuizQuestions(topic: widget.topic);
+      final orchestrator = ref.read(aiOrchestratorProvider);
+      final quizSet = await orchestrator.generateQuiz(
+        widget.topic,
+        materialId: widget.materialId,
+        materialIds: widget.materialIds,
+        subjectId: widget.subjectId,
+        isStrictGrounded: true,
+      );
+      final questions = quizSet.questions
+          .map((q) => {
+                ...q.toMap(),
+                if (q.sources.isEmpty && quizSet.sources.isNotEmpty)
+                  'sources': quizSet.sources,
+              })
+          .toList();
       if (questions.isNotEmpty) {
         if (widget.persistProgress) {
           try {
+            final user = Supabase.instance.client.auth.currentUser;
+            final userId = user?.id ?? 'guest';
             await LocalDbService.instance.saveAiQuiz(
               id: 'quiz_${DateTime.now().millisecondsSinceEpoch}',
-              userId: 'guest',
+              userId: userId,
               title: widget.topic,
               questionsJson: jsonEncode(questions),
             );
@@ -90,7 +120,13 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _isLoading = false);
+        final msg = e.toString();
+        setState(() {
+          _needsAiSetup = msg.contains('NO_PROVIDER_CONFIGURED') ||
+              msg.contains('API key') ||
+              msg.contains('not configured');
+          _isLoading = false;
+        });
       }
     }
   }
@@ -98,6 +134,7 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
 
   void _submitAnswer(int optionIndex) {
     if (_isAnswerSubmitted) return;
+    HapticFeedback.lightImpact();
     setState(() {
       _selectedOption = optionIndex;
       _isAnswerSubmitted = true;
@@ -106,6 +143,7 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
   }
 
   void _nextQuestion() {
+    HapticFeedback.lightImpact();
     if (_currentQuestionIndex < _questions.length - 1) {
       setState(() {
         _currentQuestionIndex++;
@@ -114,9 +152,25 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
       });
     } else {
       setState(() => _isFinished = true);
-      if (widget.persistProgress) {
+      if (widget.persistProgress && _questions.isNotEmpty) {
         try {
-          LocalDbService.instance.recordStudyAction('quiz_complete');
+          int correctCount = 0;
+          for (int i = 0; i < _questions.length; i++) {
+            final q = _questions[i];
+            final correctIdx = q['correctIndex'] ?? q['correct_index'] ?? 0;
+            if (i < _userAnswers.length && _userAnswers[i] == correctIdx) {
+              correctCount++;
+            }
+          }
+          final user = Supabase.instance.client.auth.currentUser;
+          final userId = user?.id ?? 'guest';
+          LocalDbService.instance.recordQuizResult(
+            topic: widget.topic,
+            totalQuestions: _questions.length,
+            correctAnswers: correctCount,
+            userId: userId,
+          );
+          ref.invalidate(topicProgressProvider);
         } catch (_) {}
       }
     }
@@ -135,29 +189,43 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return Scaffold(
-        appBar: AppBar(title: Text("Quiz • ${widget.topic}")),
+      return AppGlassBackdrop(
+        child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppTopBar(title: 'Quiz • ${widget.topic}'),
         body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.15),
-                  shape: BoxShape.circle,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withValues(alpha: 0.15),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.auto_awesome, size: 36, color: AppColors.primary),
                 ),
-                child: const Icon(Icons.auto_awesome, size: 36, color: AppColors.primary),
-              ),
-              const SizedBox(height: 20),
-              const Text("Generating Adaptive Quiz...", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-              const SizedBox(height: 8),
-              Text("Google Gemini is crafting practice questions for ${widget.topic}", style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
-              const SizedBox(height: 24),
-              const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2)),
-            ],
+                const SizedBox(height: 20),
+                const Text(
+                  "Generating Adaptive Quiz...",
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  "Google Gemini is crafting practice questions for ${widget.topic}",
+                  style: TextStyle(fontSize: 13, color: AppColors.adaptiveTextSecondary(context)),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 24),
+                const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2)),
+              ],
+            ),
           ),
         ),
+      ),
       );
     }
 
@@ -166,20 +234,61 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
     }
 
     if (_questions.isEmpty) {
-      return Scaffold(
-        appBar: AppBar(title: Text("Quiz • ${widget.topic}")),
+      final hasMaterialScope = widget.materialId != null ||
+          (widget.materialIds?.isNotEmpty ?? false);
+      return AppGlassBackdrop(
+        child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppTopBar(title: 'Quiz • ${widget.topic}'),
         body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.quiz_outlined, size: 48, color: AppColors.textMuted),
-              const SizedBox(height: 16),
-              const Text("No questions generated", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-              const SizedBox(height: 16),
-              ElevatedButton(onPressed: _fetchDynamicQuestions, child: const Text("Retry")),
-            ],
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.quiz_outlined, size: 48, color: AppColors.adaptiveTextMuted(context)),
+                const SizedBox(height: 16),
+                Text(
+                  "No grounded questions available",
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                    color: AppColors.adaptiveTextPrimary(context),
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  _needsAiSetup
+                      ? "Configure Gemini, Claude, or Ollama on your LAN to generate a grounded quiz from your materials."
+                      : hasMaterialScope
+                          ? "I couldn't find enough indexed content in your selected study materials to build a grounded quiz. Ensure the document is indexed or upload relevant notes."
+                          : "Please select or upload study materials to generate a grounded quiz.",
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: AppColors.adaptiveTextSecondary(context),
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                if (_needsAiSetup)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: CupertinoButton.filled(
+                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                      onPressed: () async {
+                        final ok = await AiQuickSetupSheet.show(context);
+                        if (ok && mounted) _fetchDynamicQuestions();
+                      },
+                      child: const Text('Configure AI Provider'),
+                    ),
+                  ),
+                ElevatedButton(onPressed: _fetchDynamicQuestions, child: const Text("Retry")),
+              ],
+            ),
           ),
         ),
+      ),
       );
     }
 
@@ -188,11 +297,13 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
     final topicName = widget.topic.isEmpty ? 'General Knowledge' : widget.topic;
     final int correctIdx = (q['correct'] ?? q['correctIndex'] ?? 0) as int;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text("Quiz • $topicName"),
+    return AppGlassBackdrop(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppTopBar(
+        title: 'Quiz • $topicName',
       ),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -207,7 +318,7 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
                 ),
                 Text(
                   "${(progress * 100).toInt()}%",
-                  style: const TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.bold, fontSize: 13),
+                  style: TextStyle(color: AppColors.adaptiveTextSecondary(context), fontWeight: FontWeight.bold, fontSize: 13),
                 ),
               ],
             ),
@@ -217,7 +328,7 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
               child: LinearProgressIndicator(
                 value: progress,
                 minHeight: 6,
-                backgroundColor: AppColors.cardBorder,
+                backgroundColor: AppColors.adaptiveBorder(context),
                 valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primary),
               ),
             ),
@@ -228,107 +339,161 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
               width: double.infinity,
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: AppColors.surfaceElevated,
+                color: AppColors.adaptiveSurface(context),
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: AppColors.cardBorder),
+                border: Border.all(color: AppColors.adaptiveBorder(context), width: AppBorders.hairlineWidth),
               ),
               child: Text(
                 q['question'] as String,
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, height: 1.4, color: AppColors.textPrimary),
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, height: 1.4, color: AppColors.adaptiveTextPrimary(context)),
               ),
             ),
             const SizedBox(height: 20),
 
-            // Options List
-            Expanded(
-              child: ListView.separated(
-                itemCount: (q['options'] as List).length,
-                separatorBuilder: (ctx, i) => const SizedBox(height: 10),
-                itemBuilder: (context, index) {
-                  final optionText = q['options'][index] as String;
-                  final isSelected = _selectedOption == index;
-                  final isCorrect = index == correctIdx;
+            // Options List (rendered smoothly inline without nested scroll pinching)
+            ...List.generate((q['options'] as List).length, (index) {
+              final optionText = q['options'][index] as String;
+              final isSelected = _selectedOption == index;
+              final isCorrect = index == correctIdx;
 
+              Color borderColor = AppColors.adaptiveBorder(context);
+              Color bgColor = AppColors.adaptiveSurface(context);
 
-                  Color borderColor = AppColors.cardBorder;
-                  Color bgColor = AppColors.surfaceElevated;
+              if (_isAnswerSubmitted) {
+                if (isCorrect) {
+                  borderColor = AppColors.emerald;
+                  bgColor = AppColors.emerald.withValues(alpha: 0.15);
+                } else if (isSelected && !isCorrect) {
+                  borderColor = AppColors.rose;
+                  bgColor = AppColors.rose.withValues(alpha: 0.15);
+                }
+              } else if (isSelected) {
+                borderColor = AppColors.primary;
+                bgColor = AppColors.primary.withValues(alpha: 0.1);
+              }
 
-                  if (_isAnswerSubmitted) {
-                    if (isCorrect) {
-                      borderColor = AppColors.emerald;
-                      bgColor = AppColors.emerald.withValues(alpha: 0.15);
-                    } else if (isSelected && !isCorrect) {
-                      borderColor = AppColors.rose;
-                      bgColor = AppColors.rose.withValues(alpha: 0.15);
-                    }
-                  } else if (isSelected) {
-                    borderColor = AppColors.primary;
-                    bgColor = AppColors.primary.withValues(alpha: 0.1);
-                  }
-
-                  return InkWell(
-                    borderRadius: BorderRadius.circular(16),
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeInOutCubic,
+                  decoration: BoxDecoration(
+                    borderRadius: AppRadius.card,
+                    boxShadow: isSelected
+                        ? [
+                            BoxShadow(
+                              color: borderColor.withValues(alpha: 0.25),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: AppPressable(
+                    borderRadius: AppRadius.card,
+                    backgroundColor: bgColor,
+                    border: Border.all(color: borderColor, width: isSelected ? 2.0 : 1.5),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                     onTap: _isAnswerSubmitted ? null : () => _submitAnswer(index),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                      decoration: BoxDecoration(
-                        color: bgColor,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: borderColor, width: 1.5),
-                      ),
-                      child: Row(
-                        children: [
-                          CircleAvatar(
-                            radius: 14,
-                            backgroundColor: borderColor.withValues(alpha: 0.2),
-                            child: Text(
-                              String.fromCharCode(65 + index),
-                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: borderColor == AppColors.cardBorder ? AppColors.textPrimary : borderColor),
+                    child: Row(
+                      children: [
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 220),
+                          curve: Curves.easeInOutCubic,
+                          width: 28,
+                          height: 28,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: borderColor.withValues(alpha: 0.2),
+                            border: Border.all(
+                              color: borderColor.withValues(alpha: 0.4),
+                              width: 1,
                             ),
                           ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Text(
-                              optionText,
-                              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+                          alignment: Alignment.center,
+                          child: Text(
+                            String.fromCharCode(65 + index),
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: borderColor == AppColors.adaptiveBorder(context) ? AppColors.adaptiveTextPrimary(context) : borderColor,
                             ),
                           ),
-                          if (_isAnswerSubmitted && isCorrect)
-                            const Icon(Icons.check_circle, color: AppColors.emerald, size: 20),
-                          if (_isAnswerSubmitted && isSelected && !isCorrect)
-                            const Icon(Icons.cancel, color: AppColors.rose, size: 20),
-                        ],
-                      ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Text(
+                            optionText,
+                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.adaptiveTextPrimary(context)),
+                          ),
+                        ),
+                        if (_isAnswerSubmitted && isCorrect)
+                          const Icon(Icons.check_circle, color: AppColors.emerald, size: 20),
+                        if (_isAnswerSubmitted && isSelected && !isCorrect)
+                          const Icon(Icons.cancel, color: AppColors.rose, size: 20),
+                      ],
                     ),
-                  );
-                },
-              ),
-            ),
+                  ),
+                ),
+              );
+            }),
 
             // Explanation & Next Button
             if (_isAnswerSubmitted) ...[
+              const SizedBox(height: 8),
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceElevated,
+                  color: AppColors.adaptiveSurface(context),
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.cardBorder),
+                  border: Border.all(color: AppColors.adaptiveBorder(context), width: AppBorders.hairlineWidth),
                 ),
-                child: Row(
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.lightbulb_outline, size: 18, color: AppColors.amber),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        q['explanation'] ?? '',
-                        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.4),
-                      ),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(Icons.lightbulb_outline, size: 18, color: AppColors.amber),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            q['explanation'] ?? '',
+                            style: TextStyle(fontSize: 12, color: AppColors.adaptiveTextSecondary(context), height: 1.4),
+                          ),
+                        ),
+                      ],
                     ),
+                    if (q['sources'] is List && (q['sources'] as List).isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: (q['sources'] as List)
+                            .map(
+                              (s) => Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: AppColors.studyModeSubtle,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  s.toString(),
+                                  style: const TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.studyModeAccent,
+                                  ),
+                                ),
+                              ),
+                            )
+                            .toList(),
+                      ),
+                    ],
                   ],
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
@@ -341,8 +506,10 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
                 ),
               ),
             ],
+            const SizedBox(height: 32),
           ],
         ),
+      ),
       ),
     );
   }
@@ -358,8 +525,10 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
     final percentage = _questions.isNotEmpty ? ((score / _questions.length) * 100).toInt() : 0;
     final topicName = widget.topic.isEmpty ? 'Knowledge' : widget.topic;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text("Quiz Results")),
+    return AppGlassBackdrop(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: const AppTopBar(title: 'Quiz Results'),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(22),
         child: Column(
@@ -368,41 +537,102 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
               width: double.infinity,
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
-                color: AppColors.surfaceElevated,
+                color: AppColors.adaptiveSurface(context),
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: AppColors.cardBorder),
+                border: Border.all(color: AppColors.adaptiveBorder(context), width: AppBorders.hairlineWidth),
               ),
               child: Column(
                 children: [
-                  CircleAvatar(
-                    radius: 40,
-                    backgroundColor: percentage >= 70
-                        ? AppColors.emerald.withValues(alpha: 0.15)
-                        : AppColors.amber.withValues(alpha: 0.15),
-                    child: Icon(
-                      percentage >= 70 ? Icons.emoji_events_rounded : Icons.psychology_rounded,
-                      size: 44,
-                      color: percentage >= 70 ? AppColors.emerald : AppColors.amber,
+                  SizedBox(
+                    width: 100,
+                    height: 100,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        SizedBox(
+                          width: 100,
+                          height: 100,
+                          child: CircularProgressIndicator(
+                            value: _questions.isNotEmpty ? (score / _questions.length) : 0.0,
+                            strokeWidth: 7,
+                            strokeCap: StrokeCap.round,
+                            backgroundColor: AppColors.adaptiveBorder(context),
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              percentage >= 70 ? AppColors.emerald : AppColors.amber,
+                            ),
+                          ),
+                        ),
+                        CircleAvatar(
+                          radius: 36,
+                          backgroundColor: percentage >= 70
+                              ? AppColors.emerald.withValues(alpha: 0.15)
+                              : AppColors.amber.withValues(alpha: 0.15),
+                          child: Icon(
+                            percentage >= 70 ? Icons.emoji_events_rounded : Icons.psychology_rounded,
+                            size: 40,
+                            color: percentage >= 70 ? AppColors.emerald : AppColors.amber,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 16),
                   Text(
                     percentage >= 70 ? "Excellent Mastery!" : "Good Practice Attempt!",
-                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.adaptiveTextPrimary(context)),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     "You scored $score out of ${_questions.length} ($percentage%) on $topicName",
-                    style: const TextStyle(color: AppColors.textSecondary, fontSize: 14),
+                    style: TextStyle(color: AppColors.adaptiveTextSecondary(context), fontSize: 14),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: AppColors.emerald.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: AppColors.emerald.withValues(alpha: 0.3)),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.check_circle_rounded, size: 14, color: AppColors.emerald),
+                            const SizedBox(width: 4),
+                            Text("$score Correct", style: const TextStyle(color: AppColors.emerald, fontWeight: FontWeight.bold, fontSize: 12)),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: AppColors.rose.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: AppColors.rose.withValues(alpha: 0.3)),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.cancel_rounded, size: 14, color: AppColors.rose),
+                            const SizedBox(width: 4),
+                            Text("${_questions.length - score} Incorrect", style: const TextStyle(color: AppColors.rose, fontWeight: FontWeight.bold, fontSize: 12)),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
             ),
             const SizedBox(height: 24),
 
-            const Align(
+            Align(
               alignment: Alignment.centerLeft,
-              child: Text("Answer Review", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+              child: Text("Answer Review", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.adaptiveTextPrimary(context))),
             ),
             const SizedBox(height: 12),
 
@@ -413,42 +643,40 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
               final opts = q['options'] as List;
               final correctOptText = corr < opts.length ? opts[corr] : '';
 
-              return Card(
+              return AppCard.standard(
                 margin: const EdgeInsets.only(bottom: 12),
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Icon(
-                            isCorrect ? Icons.check_circle : Icons.cancel,
-                            color: isCorrect ? AppColors.emerald : AppColors.rose,
-                            size: 20,
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          isCorrect ? Icons.check_circle : Icons.cancel,
+                          color: isCorrect ? AppColors.emerald : AppColors.rose,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            q['question'],
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.adaptiveTextPrimary(context)),
                           ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              q['question'],
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.textPrimary),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        "Correct: $correctOptText",
-                        style: const TextStyle(color: AppColors.emerald, fontWeight: FontWeight.bold, fontSize: 13),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        q['explanation'] ?? '',
-                        style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
-                      ),
-                    ],
-                  ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      "Correct: $correctOptText",
+                      style: const TextStyle(color: AppColors.emerald, fontWeight: FontWeight.bold, fontSize: 13),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      q['explanation'] ?? '',
+                      style: TextStyle(color: AppColors.adaptiveTextSecondary(context), fontSize: 12),
+                    ),
+                  ],
                 ),
               );
             }),
@@ -480,6 +708,7 @@ class _QuizPlayerScreenState extends ConsumerState<QuizPlayerScreen> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

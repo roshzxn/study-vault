@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
+import 'package:study_vault/core/design/widgets/app_modal.dart';
 import '../../domain/models/models.dart';
 
 /// Dialog allowing multi-selection of labels for a material, with inline label creation.
@@ -62,7 +63,7 @@ class _LabelPickerDialogState extends State<LabelPickerDialog> {
       setState(() => _isCreating = true);
       try {
         final newLabel = await widget.onCreateLabel!(name);
-        if (newLabel != null) {
+        if (newLabel != null && mounted) {
           setState(() {
             _labels.add(newLabel);
             _selectedIds.add(newLabel.id);
@@ -77,16 +78,9 @@ class _LabelPickerDialogState extends State<LabelPickerDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-      title: Row(
-        children: [
-          const Icon(Icons.label_outline_rounded, color: AppColors.primaryLight, size: 20),
-          const SizedBox(width: AppSpacing.sm),
-          Text('Edit Labels', style: AppTypography.title),
-        ],
-      ),
+    return AppModal(
+      title: 'Edit Labels',
+      icon: Icons.label_outline_rounded,
       content: SizedBox(
         width: double.maxFinite,
         child: SingleChildScrollView(
@@ -100,10 +94,10 @@ class _LabelPickerDialogState extends State<LabelPickerDialog> {
                   Expanded(
                     child: TextField(
                       controller: _newLabelCtrl,
-                      style: AppTypography.body.copyWith(color: AppColors.textPrimary, fontSize: 13),
+                      style: AppTypography.body.copyWith(color: AppColors.adaptiveTextPrimary(context), fontSize: 13),
                       decoration: InputDecoration(
                         hintText: 'New label name...',
-                        hintStyle: AppTypography.caption.copyWith(color: AppColors.textMuted),
+                        hintStyle: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(context)),
                         contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                         border: OutlineInputBorder(borderRadius: AppRadius.button),
                       ),
@@ -133,7 +127,7 @@ class _LabelPickerDialogState extends State<LabelPickerDialog> {
                   child: Center(
                     child: Text(
                       'No labels available',
-                      style: AppTypography.caption.copyWith(color: AppColors.textMuted),
+                      style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextMuted(context)),
                     ),
                   ),
                 )
@@ -156,9 +150,9 @@ class _LabelPickerDialogState extends State<LabelPickerDialog> {
                         });
                       },
                       selectedColor: l.color.withValues(alpha: 0.2),
-                      backgroundColor: AppColors.surfaceSecondary,
+                      backgroundColor: AppColors.adaptiveSurfaceSecondary(context),
                       labelStyle: AppTypography.caption.copyWith(
-                        color: isSel ? l.color : AppColors.textSecondary,
+                        color: isSel ? l.color : AppColors.adaptiveTextSecondary(context),
                         fontWeight: isSel ? FontWeight.bold : FontWeight.normal,
                       ),
                     );
@@ -171,7 +165,7 @@ class _LabelPickerDialogState extends State<LabelPickerDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: Text('Cancel', style: AppTypography.button.copyWith(color: AppColors.textSecondary)),
+          child: Text('Cancel', style: AppTypography.button.copyWith(color: AppColors.adaptiveTextSecondary(context))),
         ),
         ElevatedButton(
           onPressed: () => Navigator.pop(context, _selectedIds.toList()),

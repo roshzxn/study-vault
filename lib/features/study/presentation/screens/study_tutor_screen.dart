@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_markdown/flutter_markdown.dart';
+import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_vault/core/ai/tutor_prompt_builder.dart';
 import 'package:study_vault/core/providers/ai_providers.dart';
 import 'package:study_vault/core/database/local_db_service.dart';
-import 'package:study_vault/core/theme/app_colors.dart';
 import 'package:study_vault/core/services/text_to_speech_service.dart';
+import 'package:study_vault/core/design/design_system.dart';
 
 class StudyTutorScreen extends ConsumerStatefulWidget {
   final String topic;
@@ -178,9 +178,31 @@ class _StudyTutorScreenState extends ConsumerState<StudyTutorScreen> {
   Widget build(BuildContext context) {
     final progress = (_currentStepIndex + 1) / _steps.length;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text("AI Tutor • ${widget.topic}"),
+    return AppGlassBackdrop(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppTopBar(
+        title: 'AI Tutor • ${widget.topic}',
+        leading: Center(
+          child: Padding(
+            padding: const EdgeInsets.only(left: 10),
+            child: AppGlassIconButton(
+              icon: AppIcons.back,
+              size: 36,
+              iconSize: 18,
+              tooltip: 'Back',
+              onPressed: () {
+                if (Navigator.of(context).canPop()) {
+                  Navigator.of(context).pop();
+                } else if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/home');
+                }
+              },
+            ),
+          ),
+        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.bookmark_add_outlined),
@@ -204,7 +226,7 @@ class _StudyTutorScreenState extends ConsumerState<StudyTutorScreen> {
           // Step Progress Bar
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-            color: AppColors.surfaceElevated,
+            color: AppColors.adaptiveSurfaceElevated(context),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -217,7 +239,7 @@ class _StudyTutorScreenState extends ConsumerState<StudyTutorScreen> {
                     ),
                     Text(
                       "${(progress * 100).toInt()}% Done",
-                      style: const TextStyle(fontSize: 12, color: AppColors.textSecondary, fontWeight: FontWeight.bold),
+                      style: TextStyle(fontSize: 12, color: AppColors.adaptiveTextSecondary(context), fontWeight: FontWeight.bold),
                     ),
                   ],
                 ),
@@ -227,7 +249,7 @@ class _StudyTutorScreenState extends ConsumerState<StudyTutorScreen> {
                   child: LinearProgressIndicator(
                     value: progress,
                     minHeight: 6,
-                    backgroundColor: AppColors.cardBorder,
+                    backgroundColor: AppColors.adaptiveBorder(context),
                     valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primary),
                   ),
                 ),
@@ -262,9 +284,9 @@ class _StudyTutorScreenState extends ConsumerState<StudyTutorScreen> {
                           child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primaryLight),
                         ),
                         const SizedBox(width: 10),
-                        const Text(
+                        Text(
                           "AI Tutor is thinking and formatting lesson...",
-                          style: TextStyle(color: AppColors.textSecondary, fontStyle: FontStyle.italic, fontSize: 13),
+                          style: TextStyle(color: AppColors.adaptiveTextSecondary(context), fontStyle: FontStyle.italic, fontSize: 13),
                         ),
                       ],
                     ),
@@ -285,13 +307,13 @@ class _StudyTutorScreenState extends ConsumerState<StudyTutorScreen> {
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
-                  _suggestionChip("Explain with an analogy 💡", () => _sendReply("Can you give me a simple real-world analogy for this?")),
+                  _suggestionChip(context, "Explain with an analogy 💡", () => _sendReply("Can you give me a simple real-world analogy for this?")),
                   const SizedBox(width: 8),
-                  _suggestionChip("Show code/formula 💻", () => _sendReply("Show me a concrete code example or mathematical formula.")),
+                  _suggestionChip(context, "Show code/formula 💻", () => _sendReply("Show me a concrete code example or mathematical formula.")),
                   const SizedBox(width: 8),
-                  _suggestionChip("Common pitfalls ⚠️", () => _sendReply("What are the most common exam traps or mistakes with this?")),
+                  _suggestionChip(context, "Common pitfalls ⚠️", () => _sendReply("What are the most common exam traps or mistakes with this?")),
                   const SizedBox(width: 8),
-                  _suggestionChip("Next step ➡️", () => _sendReply("I understood! Let's proceed to the next concept.")),
+                  _suggestionChip(context, "Next step ➡️", () => _sendReply("I understood! Let's proceed to the next concept.")),
                 ],
               ),
             ),
@@ -300,9 +322,9 @@ class _StudyTutorScreenState extends ConsumerState<StudyTutorScreen> {
           // Input Bar
           Container(
             padding: const EdgeInsets.all(12),
-            decoration: const BoxDecoration(
-              color: AppColors.surfaceElevated,
-              border: Border(top: BorderSide(color: AppColors.cardBorder)),
+            decoration: BoxDecoration(
+              color: AppColors.adaptiveSurfaceElevated(context),
+              border: Border(top: BorderSide(color: AppColors.adaptiveBorder(context))),
             ),
             child: SafeArea(
               top: false,
@@ -317,7 +339,7 @@ class _StudyTutorScreenState extends ConsumerState<StudyTutorScreen> {
                         hintStyle: const TextStyle(fontSize: 13),
                         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                         filled: true,
-                        fillColor: AppColors.surfaceVariant,
+                        fillColor: AppColors.adaptiveSurfaceSecondary(context),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(24)),
                       ),
                       onSubmitted: (val) => _sendReply(val.trim()),
@@ -334,14 +356,15 @@ class _StudyTutorScreenState extends ConsumerState<StudyTutorScreen> {
           ),
         ],
       ),
+      ),
     );
   }
 
-  Widget _suggestionChip(String label, VoidCallback onTap) {
+  Widget _suggestionChip(BuildContext context, String label, VoidCallback onTap) {
     return ActionChip(
-      label: Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
-      backgroundColor: AppColors.surfaceElevated,
-      side: const BorderSide(color: AppColors.cardBorder),
+      label: Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.adaptiveTextPrimary(context))),
+      backgroundColor: AppColors.adaptiveSurfaceElevated(context),
+      side: BorderSide(color: AppColors.adaptiveBorder(context)),
       onPressed: _isThinking ? null : onTap,
     );
   }
@@ -370,14 +393,14 @@ class _ChatBubble extends StatelessWidget {
         margin: const EdgeInsets.symmetric(vertical: 6),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
-          color: isUser ? AppColors.primary : AppColors.surfaceElevated,
+          color: isUser ? AppColors.primary : AppColors.adaptiveSurfaceElevated(context),
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(16),
             topRight: const Radius.circular(16),
             bottomLeft: Radius.circular(isUser ? 16 : 4),
             bottomRight: Radius.circular(isUser ? 4 : 16),
           ),
-          border: isUser ? null : Border.all(color: AppColors.cardBorder),
+          border: isUser ? null : Border.all(color: AppColors.adaptiveBorder(context)),
           boxShadow: isUser
               ? [
                   BoxShadow(
@@ -405,7 +428,7 @@ class _ChatBubble extends StatelessWidget {
                   Row(
                     children: [
                       IconButton(
-                        icon: const Icon(Icons.copy_outlined, size: 15, color: AppColors.textSecondary),
+                        icon: Icon(Icons.copy_outlined, size: 15, color: AppColors.adaptiveTextSecondary(context)),
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(),
                         onPressed: () {
@@ -417,7 +440,7 @@ class _ChatBubble extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       IconButton(
-                        icon: const Icon(Icons.volume_up_outlined, size: 16, color: AppColors.textSecondary),
+                        icon: Icon(Icons.volume_up_outlined, size: 16, color: AppColors.adaptiveTextSecondary(context)),
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(),
                         onPressed: () => onSpeak(message.content),
@@ -433,18 +456,18 @@ class _ChatBubble extends StatelessWidget {
                 : MarkdownBody(
                     data: message.content,
                     styleSheet: MarkdownStyleSheet(
-                      p: const TextStyle(color: AppColors.textPrimary, fontSize: 14.5, height: 1.55),
-                      h1: const TextStyle(color: AppColors.textPrimary, fontSize: 17, fontWeight: FontWeight.bold),
+                      p: TextStyle(color: AppColors.adaptiveTextPrimary(context), fontSize: 14.5, height: 1.55),
+                      h1: TextStyle(color: AppColors.adaptiveTextPrimary(context), fontSize: 17, fontWeight: FontWeight.bold),
                       h2: const TextStyle(color: AppColors.primaryLight, fontSize: 15, fontWeight: FontWeight.bold),
                       h3: const TextStyle(color: AppColors.cyan, fontSize: 14, fontWeight: FontWeight.bold),
-                      strong: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-                      code: const TextStyle(backgroundColor: AppColors.surfaceVariant, color: AppColors.cyan, fontFamily: 'monospace'),
+                      strong: TextStyle(color: AppColors.adaptiveTextPrimary(context), fontWeight: FontWeight.bold),
+                      code: TextStyle(backgroundColor: AppColors.adaptiveSurfaceSecondary(context), color: AppColors.cyan, fontFamily: 'monospace'),
                       codeblockDecoration: BoxDecoration(
-                        color: AppColors.surfaceVariant,
+                        color: AppColors.adaptiveSurfaceSecondary(context),
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: AppColors.cardBorder),
+                        border: Border.all(color: AppColors.adaptiveBorder(context)),
                       ),
-                      blockquote: const TextStyle(color: AppColors.textSecondary, fontStyle: FontStyle.italic),
+                      blockquote: TextStyle(color: AppColors.adaptiveTextSecondary(context), fontStyle: FontStyle.italic),
                       blockquoteDecoration: const BoxDecoration(
                         border: Border(left: BorderSide(color: AppColors.primary, width: 3)),
                       ),

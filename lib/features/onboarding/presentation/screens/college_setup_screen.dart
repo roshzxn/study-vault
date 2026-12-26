@@ -8,11 +8,13 @@ import 'package:study_vault/features/onboarding/presentation/widgets/onboarding_
 class CollegeSetupScreen extends ConsumerStatefulWidget {
   final VoidCallback onContinue;
   final VoidCallback onBack;
+  final OnboardingPurpose purpose;
 
   const CollegeSetupScreen({
     super.key,
     required this.onContinue,
     required this.onBack,
+    this.purpose = OnboardingPurpose.college,
   });
 
   @override
@@ -51,7 +53,10 @@ class _CollegeSetupScreenState extends ConsumerState<CollegeSetupScreen> {
   @override
   void initState() {
     super.initState();
-    final existing = ref.read(onboardingProvider).collegeData;
+    final state = ref.read(onboardingProvider);
+    final existing = widget.purpose == OnboardingPurpose.university
+        ? state.universityData
+        : state.collegeData;
     _institutionController = TextEditingController(text: existing?.institutionName ?? '');
     _degreeController = TextEditingController(text: existing?.degree ?? '');
     _branchController = TextEditingController(text: existing?.branch ?? '');
@@ -79,6 +84,7 @@ class _CollegeSetupScreenState extends ConsumerState<CollegeSetupScreen> {
           academicYear: _yearController.text,
           semester: _semesterController.text,
           institutionName: _institutionController.text,
+          purpose: widget.purpose,
         );
 
     if (success) {
@@ -117,7 +123,7 @@ class _CollegeSetupScreenState extends ConsumerState<CollegeSetupScreen> {
               'Enter your degree and semester so Study Vault can organize your academic subjects.',
               textAlign: TextAlign.center,
               style: AppTypography.bodySmall.copyWith(
-                color: AppColors.textSecondary,
+                color: AppColors.adaptiveTextSecondary(context),
                 height: 1.4,
               ),
             ),

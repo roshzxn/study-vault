@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
+import 'package:study_vault/core/design/widgets/app_modal.dart';
 
 /// General rename dialog for folders and materials.
 class RenameDialog extends StatefulWidget {
@@ -61,14 +62,12 @@ class _RenameDialogState extends State<RenameDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-      title: Text(widget.title, style: AppTypography.title),
+    return AppModal(
+      title: widget.title,
       content: TextField(
         controller: _controller,
         autofocus: true,
-        style: AppTypography.body.copyWith(color: AppColors.textPrimary),
+        style: AppTypography.body.copyWith(color: AppColors.adaptiveTextPrimary(context)),
         decoration: InputDecoration(
           labelText: widget.labelText,
           errorText: _errorText,
@@ -79,7 +78,7 @@ class _RenameDialogState extends State<RenameDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: Text('Cancel', style: AppTypography.button.copyWith(color: AppColors.textSecondary)),
+          child: Text('Cancel', style: AppTypography.button.copyWith(color: AppColors.adaptiveTextSecondary(context))),
         ),
         ElevatedButton(
           onPressed: _submit,

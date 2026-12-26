@@ -17,6 +17,11 @@ class FolderBreadcrumbs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
+    final accent = isDark ? AppColors.primaryLight : AppColors.primary;
+    final textPrimary = AppColors.adaptiveTextPrimary(context);
+    final textMuted = AppColors.adaptiveTextMuted(context);
+
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
@@ -29,12 +34,12 @@ class FolderBreadcrumbs extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
               child: Row(
                 children: [
-                  const Icon(Icons.home_outlined, size: 16, color: AppColors.primaryLight),
+                  Icon(Icons.home_outlined, size: 16, color: accent),
                   const SizedBox(width: 4),
                   Text(
                     rootLabel,
                     style: AppTypography.caption.copyWith(
-                      color: breadcrumbs.isEmpty ? AppColors.textPrimary : AppColors.primaryLight,
+                      color: breadcrumbs.isEmpty ? textPrimary : accent,
                       fontWeight: breadcrumbs.isEmpty ? FontWeight.w700 : FontWeight.w500,
                     ),
                   ),
@@ -45,9 +50,9 @@ class FolderBreadcrumbs extends StatelessWidget {
 
           // Breadcrumb Trail
           for (int i = 0; i < breadcrumbs.length; i++) ...[
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 2),
-              child: Icon(Icons.chevron_right_rounded, size: 16, color: AppColors.textMuted),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: Icon(Icons.chevron_right_rounded, size: 16, color: textMuted),
             ),
             InkWell(
               onTap: i == breadcrumbs.length - 1
@@ -59,9 +64,7 @@ class FolderBreadcrumbs extends StatelessWidget {
                 child: Text(
                   breadcrumbs[i].name,
                   style: AppTypography.caption.copyWith(
-                    color: i == breadcrumbs.length - 1
-                        ? AppColors.textPrimary
-                        : AppColors.primaryLight,
+                    color: i == breadcrumbs.length - 1 ? textPrimary : accent,
                     fontWeight: i == breadcrumbs.length - 1 ? FontWeight.w700 : FontWeight.w500,
                   ),
                 ),

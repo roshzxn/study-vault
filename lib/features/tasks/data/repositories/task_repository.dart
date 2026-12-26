@@ -1,0 +1,192 @@
+import 'dart:convert';
+import 'package:sqflite/sqflite.dart';
+import 'package:uuid/uuid.dart';
+import 'package:study_vault/core/database/local_db_service.dart';
+import '../../domain/models/academic_task.dart';
+
+/// Offline-first repository for tasks, assignments, projects, and milestones.
+class TaskRepository {
+  final LocalDbService _localDb;
+  final Uuid _uuid = const Uuid();
+
+  TaskRepository({LocalDbService? localDb})
+      : _localDb = localDb ?? LocalDbService.instance;
+
+  Future<List<AcademicTask>> fetchTasks({
+    required String userId,
+    String? workspaceId,
+    String? subjectId,
+  }) async {
+    final db = await _localDb.database;
+    final whereParts = <String>['user_id = ?', 'deleted_at IS NULL'];
+    final args = <dynamic>[userId];
+
+    if (workspaceId != null && workspaceId.isNotEmpty) {
+      whereParts.add('(workspace_id = ? OR workspace_id IS NULL)');
+      args.add(workspaceId);
+    }
+    if (subjectId != null && subjectId.isNotEmpty) {
+      whereParts.add('subject_id = ?');
+      args.add(subjectId);
+    }
+
+    final rows = await db.query(
+      'academic_tasks',
+      where: whereParts.join(' AND '),
+      whereArgs: args,
+      orderBy: 'is_completed ASC, COALESCE(due_date, created_at) ASC, priority DESC',
+    );
+    return rows.map(AcademicTask.fromMap).toList();
+  }
+
+  Future<AcademicTask> saveTask(AcademicTask task) async {
+    final db = await _localDb.database;
+    final now = DateTime.now();
+    final record = task.copyWith(
+      id: task.id.isEmpty ? _uuid.v4() : task.id,
+      updatedAt: now,
+    );
+    await db.insert(
+      'academic_tasks',
+      record.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+    return record;
+  }
+
+  Future<AcademicTask> toggleCompletion(AcademicTask task) async {
+    final now = DateTime.now();
+    final nextDone = !task.isCompleted;
+    final updated = task.copyWith(
+      isCompleted: nextDone,
+      completedAt: nextDone ? now : null,
+      clearCompletedAt: !nextDone,
+      updatedAt: now,
+    );
+    await saveTask(updated);
+    if (nextDone) {
+      await _localDb.recordStudyAction('task_completed');
+    }
+    return updated;
+  }
+
+  Future<AcademicTask> toggleChecklistItem(
+    AcademicTask task,
+    String itemId,
+  ) async {
+    final updatedChecklist = task.checklist
+        .map((c) => c.id == itemId ? c.copyWith(isDone: !c.isDone) : c)
+        .toList();
+    final db = await _localDb.database;
+    final now = DateTime.now();
+    await db.update(
+      'academic_tasks',
+      {
+        'checklist_json': jsonEncode(updatedChecklist.map((e) => e.toMap()).toList()),
+        'updated_at': now.toIso8601String(),
+      },
+      where: 'id = ?',
+      whereArgs: [task.id],
+    );
+    return task.copyWith(checklist: updatedChecklist, updatedAt: now);
+  }
+
+  Future<void> deleteTask(String taskId) async {
+    final db = await _localDb.database;
+    final now = DateTime.now().toIso8601String();
+    await db.update(
+      'academic_tasks',
+      {'deleted_at': now, 'updated_at': now},
+      where: 'id = ?',
+      whereArgs: [taskId],
+    );
+  }
+
+  /// Imports pending Classroom assignments into `academic_tasks` without duplicating links.
+  Future<int> syncClassroomAssignments({
+    required String userId,
+    String? workspaceId,
+    String? academicPeriodId,
+  }) async {
+    final db = await _localDb.database;
+    final assignmentRows = await db.query(
+      'classroom_items',
+      where: "type = 'assignment'",
+    );
+    if (assignmentRows.isEmpty) return 0;
+
+    final existingRows = await db.query(
+      'academic_tasks',
+      columns: ['id', 'classroom_item_id', 'is_completed'],
+      where: 'user_id = ? AND classroom_item_id IS NOT NULL AND deleted_at IS NULL',
+      whereArgs: [userId],
+    );
+    final existingByItemId = {
+      for (final r in existingRows) r['classroom_item_id'] as String: r,
+    };
+
+    int inserted = 0;
+    final now = DateTime.now();
+
+    for (final item in assignmentRows) {
+      final itemId = item['id'] as String?;
+      if (itemId == null) continue;
+
+      final submissionRows = await db.query(
+        'classroom_submissions',
+        where: 'item_id = ? AND student_id = ?',
+        whereArgs: [itemId, userId],
+        limit: 1,
+      );
+      final status = submissionRows.isNotEmpty
+          ? (submissionRows.first['status'] as String? ?? 'assigned')
+          : 'assigned';
+      final isDone = status == 'turned_in' || status == 'graded';
+
+      final existing = existingByItemId[itemId];
+      if (existing != null) {
+        final currentlyDone = (existing['is_completed'] as num?) == 1;
+        if (currentlyDone != isDone) {
+          await db.update(
+            'academic_tasks',
+            {
+              'is_completed': isDone ? 1 : 0,
+              'completed_at': isDone ? now.toIso8601String() : null,
+              'updated_at': now.toIso8601String(),
+            },
+            where: 'id = ?',
+            whereArgs: [existing['id']],
+          );
+        }
+        continue;
+      }
+
+      final dueRaw = item['due_date'] as String?;
+      final task = AcademicTask(
+        id: 'cls_$itemId',
+        userId: userId,
+        workspaceId: workspaceId,
+        academicPeriodId: academicPeriodId,
+        classroomItemId: itemId,
+        title: item['title'] as String? ?? 'Classroom Assignment',
+        description: item['description'] as String?,
+        taskType: AcademicTaskType.assignment,
+        priority: AcademicTaskPriority.high,
+        dueDate: dueRaw != null ? DateTime.tryParse(dueRaw) : null,
+        isCompleted: isDone,
+        completedAt: isDone ? now : null,
+        estimatedMinutes: 45,
+        createdAt: now,
+        updatedAt: now,
+      );
+      await db.insert(
+        'academic_tasks',
+        task.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.ignore,
+      );
+      inserted++;
+    }
+
+    return inserted;
+  }
+}

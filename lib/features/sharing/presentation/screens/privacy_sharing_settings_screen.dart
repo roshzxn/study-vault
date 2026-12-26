@@ -60,7 +60,7 @@ class _PrivacySharingSettingsScreenState extends ConsumerState<PrivacySharingSet
       // Check if taken
       final existing = await repo.getStudentByUsername(raw);
       if (existing != null && existing.id != userId) {
-        setState(() => _usernameError = '@$raw is already taken by another student.');
+        if (mounted) setState(() => _usernameError = '@$raw is already taken by another student.');
         return;
       }
 
@@ -84,17 +84,30 @@ class _PrivacySharingSettingsScreenState extends ConsumerState<PrivacySharingSet
     final settings = ref.watch(sharingPrivacySettingsProvider);
     final settingsNotifier = ref.read(sharingPrivacySettingsProvider.notifier);
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.surface,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
-          onPressed: () => context.pop(),
+    return AppGlassBackdrop(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppTopBar(
+          title: 'Privacy & Sharing',
+          leading: Center(
+            child: Padding(
+              padding: const EdgeInsets.only(left: 10),
+              child: AppGlassIconButton(
+                icon: AppIcons.back,
+                size: 36,
+                iconSize: 18,
+                tooltip: 'Back',
+                onPressed: () {
+                  if (context.canPop()) {
+                    context.pop();
+                  } else {
+                    context.go('/profile');
+                  }
+                },
+              ),
+            ),
+          ),
         ),
-        title: Text('Privacy & Sharing', style: AppTypography.subtitle.copyWith(fontWeight: FontWeight.bold)),
-      ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(AppSpacing.md),
@@ -108,9 +121,12 @@ class _PrivacySharingSettingsScreenState extends ConsumerState<PrivacySharingSet
                   Container(
                     padding: const EdgeInsets.all(AppSpacing.md),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceSecondary,
+                      color: AppColors.adaptiveSurfaceSecondary(context),
                       borderRadius: AppRadius.card,
-                      border: AppBorders.allStandard,
+                      border: Border.all(
+                        color: AppColors.adaptiveBorder(context),
+                        width: AppBorders.subtleWidth,
+                      ),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -123,12 +139,15 @@ class _PrivacySharingSettingsScreenState extends ConsumerState<PrivacySharingSet
                             children: [
                               Text(
                                 'Private By Default',
-                                style: AppTypography.body.copyWith(fontWeight: FontWeight.bold),
+                                style: AppTypography.body.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.adaptiveTextPrimary(context),
+                                ),
                               ),
                               const SizedBox(height: 2),
                               Text(
                                 'Your Vault, subjects, notes, and academic history are strictly private. Connecting with another student never exposes private materials unless explicitly shared.',
-                                style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+                                style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextSecondary(context)),
                               ),
                             ],
                           ),
@@ -138,58 +157,67 @@ class _PrivacySharingSettingsScreenState extends ConsumerState<PrivacySharingSet
                   ),
 
                   const SizedBox(height: AppSpacing.lg),
-                  Text('Public Identity', style: AppTypography.subtitle.copyWith(fontSize: 16, fontWeight: FontWeight.bold)),
+                  Text(
+                    'Public Identity',
+                    style: AppTypography.subtitle.copyWith(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.adaptiveTextPrimary(context),
+                    ),
+                  ),
                   const SizedBox(height: AppSpacing.xs),
                   Text(
                     'Your public Study Vault username is used for peer discovery and collaboration. Your email and passwords are never exposed.',
-                    style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+                    style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextSecondary(context)),
                   ),
                   const SizedBox(height: AppSpacing.sm),
 
-                  Card(
-                    color: AppColors.surface,
-                    shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-                    child: Padding(
-                      padding: const EdgeInsets.all(AppSpacing.md),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: TextField(
-                                  controller: _usernameController,
-                                  decoration: const InputDecoration(
-                                    prefixText: '@ ',
-                                    labelText: 'Public Username',
-                                    border: OutlineInputBorder(borderRadius: AppRadius.button),
-                                  ),
+                  AppCard.standard(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: _usernameController,
+                                decoration: const InputDecoration(
+                                  prefixText: '@ ',
+                                  labelText: 'Public Username',
+                                  border: OutlineInputBorder(borderRadius: AppRadius.button),
                                 ),
                               ),
-                              const SizedBox(width: 8),
-                              AppButton(
-                                text: 'Save',
-                                isLoading: _isSavingUsername,
-                                onPressed: _isSavingUsername ? null : _handleSaveUsername,
-                              ),
-                            ],
-                          ),
-                          if (_usernameError != null) ...[
-                            const SizedBox(height: 6),
-                            Text(_usernameError!, style: const TextStyle(color: AppColors.error, fontSize: 12)),
+                            ),
+                            const SizedBox(width: 8),
+                            AppButton(
+                              text: 'Save',
+                              isLoading: _isSavingUsername,
+                              onPressed: _isSavingUsername ? null : _handleSaveUsername,
+                            ),
                           ],
+                        ),
+                        if (_usernameError != null) ...[
+                          const SizedBox(height: 6),
+                          Text(_usernameError!, style: const TextStyle(color: AppColors.error, fontSize: 12)),
                         ],
-                      ),
+                      ],
                     ),
                   ),
 
                   const SizedBox(height: AppSpacing.lg),
-                  Text('Discovery & Invitations', style: AppTypography.subtitle.copyWith(fontSize: 16, fontWeight: FontWeight.bold)),
+                  Text(
+                    'Discovery & Invitations',
+                    style: AppTypography.subtitle.copyWith(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.adaptiveTextPrimary(context),
+                    ),
+                  ),
                   const SizedBox(height: AppSpacing.sm),
 
-                  Card(
-                    color: AppColors.surface,
-                    shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
+                  AppCard.standard(
+                    padding: EdgeInsets.zero,
                     child: Column(
                       children: [
                         SwitchListTile(
@@ -219,6 +247,7 @@ class _PrivacySharingSettingsScreenState extends ConsumerState<PrivacySharingSet
             ),
           ),
         ),
+      ),
       ),
     );
   }

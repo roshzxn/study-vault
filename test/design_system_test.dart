@@ -20,14 +20,14 @@ Widget _wrapWithTheme(Widget child, {Size? surfaceSize}) {
 
 void main() {
   group('Design Tokens Unit & Value Tests', () {
-    test('Obsidian & Zinc color palette conforms to dark aesthetic', () {
-      expect(AppColors.background, const Color(0xFF09090B));
-      expect(AppColors.surface, const Color(0xFF18181B));
-      expect(AppColors.surfaceElevated, const Color(0xFF27272A));
-      expect(AppColors.border, const Color(0xFF27272A));
-      expect(AppColors.textPrimary, const Color(0xFFFAFAFA));
-      expect(AppColors.textSecondary, const Color(0xFFA1A1AA));
-      expect(AppColors.primary, const Color(0xFF6366F1));
+    test('Layered charcoal & Indigo color palette conforms to dark aesthetic', () {
+      expect(AppColors.background, const Color(0xFF0E1015));
+      expect(AppColors.surface, const Color(0xFF161922));
+      expect(AppColors.surfaceElevated, const Color(0xFF212633));
+      expect(AppColors.border, const Color(0xFF2A303F));
+      expect(AppColors.textPrimary, const Color(0xFFF4F6FB));
+      expect(AppColors.textSecondary, const Color(0xFFB0B7C8));
+      expect(AppColors.primary, const Color(0xFF5B5BD6));
     });
 
     test('Typography tokens define consistent hierarchy', () {

@@ -106,7 +106,7 @@ class _SchoolSetupScreenState extends ConsumerState<SchoolSetupScreen> {
               'Enter your grade and academic year to organize classes, notes, and homework.',
               textAlign: TextAlign.center,
               style: AppTypography.bodySmall.copyWith(
-                color: AppColors.textSecondary,
+                color: AppColors.adaptiveTextSecondary(context),
                 height: 1.4,
               ),
             ),

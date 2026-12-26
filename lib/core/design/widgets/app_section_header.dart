@@ -33,13 +33,17 @@ class AppSectionHeader extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: AppTypography.title,
+                  style: AppTypography.title.copyWith(
+                    color: AppColors.adaptiveTextPrimary(context),
+                  ),
                 ),
                 if (subtitle != null) ...[
                   AppSpacing.v4,
                   Text(
                     subtitle!,
-                    style: AppTypography.caption,
+                    style: AppTypography.caption.copyWith(
+                      color: AppColors.adaptiveTextMuted(context),
+                    ),
                   ),
                 ],
               ],

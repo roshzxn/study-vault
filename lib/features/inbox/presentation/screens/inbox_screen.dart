@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:study_vault/core/design/tokens/tokens.dart';
-import 'package:study_vault/core/design/widgets/app_empty_state.dart';
 import 'package:study_vault/features/import/presentation/widgets/import_source_dialog.dart';
 import 'package:study_vault/features/import/presentation/widgets/organize_sheet.dart';
 import 'package:study_vault/features/vault/domain/models/models.dart';
 import 'package:study_vault/features/vault/presentation/widgets/rename_dialog.dart';
 import '../providers/inbox_provider.dart';
+import 'package:study_vault/core/design/design_system.dart';
 
 /// Screen presenting pending unorganized study materials awaiting academic sorting.
 /// Implements Section 17-20: Needs Organization, Single & Bulk Organize, Open, Rename, Delete.
@@ -44,8 +43,11 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('"${item.title}" moved to library.'),
-            backgroundColor: AppColors.surface,
+            content: Text(
+              '"${item.title}" moved to library.',
+              style: TextStyle(color: AppColors.adaptiveTextPrimary(context)),
+            ),
+            backgroundColor: AppColors.adaptiveSurface(context),
           ),
         );
       }
@@ -74,8 +76,11 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('$count materials organized and moved to library.'),
-            backgroundColor: AppColors.surface,
+            content: Text(
+              '$count materials organized and moved to library.',
+              style: TextStyle(color: AppColors.adaptiveTextPrimary(context)),
+            ),
+            backgroundColor: AppColors.adaptiveSurface(context),
           ),
         );
       }
@@ -95,31 +100,15 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
   }
 
   void _handleDelete(MaterialItem item) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await AppModal.confirmCupertino(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-        title: Text('Delete Material?', style: AppTypography.title),
-        content: Text(
-          'Are you sure you want to permanently delete "${item.title}"?',
-          style: AppTypography.body.copyWith(color: AppColors.textSecondary),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Cancel', style: AppTypography.button),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+      title: 'Delete Material?',
+      message: 'Are you sure you want to permanently delete "${item.title}"?',
+      confirmText: 'Delete',
+      isDestructive: true,
     );
 
-    if (confirmed == true && mounted) {
+    if (confirmed && mounted) {
       ref.read(inboxProvider.notifier).deleteItem(item.id);
     }
   }
@@ -129,31 +118,15 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
     final count = state.selectedCount;
     if (count == 0) return;
 
-    final confirmed = await showDialog<bool>(
+    final confirmed = await AppModal.confirmCupertino(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-        title: Text('Delete $count Materials?', style: AppTypography.title),
-        content: Text(
-          'Are you sure you want to delete $count selected items from your inbox?',
-          style: AppTypography.body.copyWith(color: AppColors.textSecondary),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Cancel', style: AppTypography.button),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete All'),
-          ),
-        ],
-      ),
+      title: 'Delete $count Materials?',
+      message: 'Are you sure you want to delete $count selected items from your inbox?',
+      confirmText: 'Delete All',
+      isDestructive: true,
     );
 
-    if (confirmed == true && mounted) {
+    if (confirmed && mounted) {
       ref.read(inboxProvider.notifier).bulkDelete();
     }
   }
@@ -164,41 +137,33 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
     final notifier = ref.read(inboxProvider.notifier);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.surface,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
-          onPressed: () {
-            if (state.isBulkMode) {
-              notifier.clearSelection();
-            } else if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/home');
-            }
-          },
+      backgroundColor: Colors.transparent,
+      appBar: AppTopBar(
+        title: state.isBulkMode ? '${state.selectedCount} selected' : 'Inbox',
+        leading: Center(
+          child: Padding(
+            padding: const EdgeInsets.only(left: 10),
+            child: AppGlassIconButton(
+              icon: AppIcons.back,
+              size: 36,
+              iconSize: 18,
+              tooltip: 'Back',
+              onPressed: () {
+                if (state.isBulkMode) {
+                  notifier.clearSelection();
+                } else if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/home');
+                }
+              },
+            ),
+          ),
         ),
-        title: state.isBulkMode
-            ? Text(
-                '${state.selectedCount} selected',
-                style: AppTypography.subtitle.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
-                ),
-              )
-            : Text(
-                'Inbox',
-                style: AppTypography.subtitle.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
-                ),
-              ),
         actions: [
           if (state.hasItems && !state.isBulkMode)
             IconButton(
-              icon: const Icon(Icons.checklist_rounded, color: AppColors.textSecondary),
+              icon: Icon(Icons.checklist_rounded, color: AppColors.adaptiveTextSecondary(context)),
               tooltip: 'Select Multiple',
               onPressed: () => notifier.toggleBulkMode(),
             ),
@@ -242,11 +207,11 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                       RefreshIndicator(
                         onRefresh: () => notifier.loadInbox(),
                         child: ListView(
-                          padding: const EdgeInsets.only(
+                          padding: EdgeInsets.only(
                             left: AppSpacing.md,
                             right: AppSpacing.md,
                             top: AppSpacing.sm,
-                            bottom: 100,
+                            bottom: AppDimensions.bottomNavClearance(context) + (state.isBulkMode ? 72 : 0),
                           ),
                           children: [
                             // Section header
@@ -262,7 +227,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                                     'Needs organization',
                                     style: AppTypography.caption.copyWith(
                                       fontWeight: FontWeight.w600,
-                                      color: AppColors.textSecondary,
+                                      color: AppColors.adaptiveTextSecondary(context),
                                     ),
                                   ),
                                   Container(
@@ -305,13 +270,13 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                         ),
                       ),
 
-                      // Floating Bulk Action Bar
+                      // Floating Bulk Action Bar (elevated safely above floating bottom nav)
                       if (state.isBulkMode)
                         Positioned(
                           left: AppSpacing.md,
                           right: AppSpacing.md,
-                          bottom: AppSpacing.md,
-                          child: _buildBulkActionBar(state),
+                          bottom: MediaQuery.of(context).padding.bottom + 84.0,
+                          child: _buildBulkActionBar(context, state),
                         ),
                     ],
                   ),
@@ -342,20 +307,20 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
         child: Container(
           padding: const EdgeInsets.all(AppSpacing.md),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: AppColors.adaptiveSurface(context),
             borderRadius: AppRadius.card,
             border: Border.all(
-              color: isSelected ? AppColors.primaryLight : AppColors.border,
+              color: isSelected ? AppColors.primaryLight : AppColors.adaptiveBorder(context),
               width: isSelected ? 1.5 : 1.0,
             ),
           ),
           child: Row(
             children: [
               if (isBulkMode) ...[
-                Checkbox(
+                AppGlassCheckCircle(
                   value: isSelected,
                   activeColor: AppColors.primaryLight,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                  semanticLabel: item.title,
                   onChanged: (_) => onSelect(),
                 ),
                 const SizedBox(width: AppSpacing.xs),
@@ -377,13 +342,16 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                       item.title,
                       style: AppTypography.body.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
+                        color: AppColors.adaptiveTextPrimary(context),
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 3),
-                    Row(
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(
                           item.type.label,
@@ -392,37 +360,36 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        const Text(' • ', style: TextStyle(color: AppColors.textTertiary)),
+                        Text('•', style: TextStyle(color: AppColors.adaptiveTextMuted(context))),
                         Text(
                           item.relativeUpdatedTime == 'Just now'
                               ? 'Received today'
                               : 'Received ${item.relativeUpdatedTime}',
-                          style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+                          style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextSecondary(context)),
                         ),
-                        if (item.source != null) ...[
-                          const Text(' • ', style: TextStyle(color: AppColors.textTertiary)),
+                        if (item.source != null)
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                             decoration: BoxDecoration(
-                              color: AppColors.background,
+                              color: AppColors.adaptiveBackground(context),
                               borderRadius: BorderRadius.circular(4),
-                              border: Border.all(color: AppColors.border),
+                              border: Border.all(color: AppColors.adaptiveBorder(context)),
                             ),
                             child: Text(
                               item.source!,
                               style: AppTypography.caption.copyWith(
                                 fontSize: 10,
-                                color: AppColors.textSecondary,
+                                color: AppColors.adaptiveTextSecondary(context),
                               ),
                             ),
                           ),
-                        ],
                       ],
                     ),
                   ],
                 ),
               ),
               if (!isBulkMode) ...[
+                const SizedBox(width: AppSpacing.sm),
                 ElevatedButton(
                   onPressed: () => _handleOrganizeSingle(item),
                   style: ElevatedButton.styleFrom(
@@ -434,8 +401,8 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                   child: const Text('Organize', style: TextStyle(fontSize: 12)),
                 ),
                 PopupMenuButton<String>(
-                  icon: const Icon(Icons.more_vert_rounded, size: 20, color: AppColors.textSecondary),
-                  color: AppColors.surface,
+                  icon: Icon(Icons.more_vert_rounded, size: 20, color: AppColors.adaptiveTextSecondary(context)),
+                  color: AppColors.adaptiveSurface(context),
                   shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
                   onSelected: (action) {
                     switch (action) {
@@ -521,11 +488,11 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
     );
   }
 
-  Widget _buildBulkActionBar(InboxState state) {
+  Widget _buildBulkActionBar(BuildContext context, InboxState state) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.adaptiveSurface(context),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -534,7 +501,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
             offset: const Offset(0, 4),
           ),
         ],
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.adaptiveBorder(context)),
       ),
       child: Row(
         children: [

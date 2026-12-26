@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
+import 'package:study_vault/core/design/widgets/app_card.dart';
+import 'package:study_vault/core/design/widgets/app_pressable.dart';
 import 'package:study_vault/features/dashboard/domain/models/dashboard_models.dart';
 
 /// Small dashboard preview of unorganized pending items in the Inbox.
@@ -20,14 +22,14 @@ class InboxPreviewSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasItems = items.isNotEmpty;
+    final borderColor = AppColors.adaptiveBorder(context);
+    final textPrimary = AppColors.adaptiveTextPrimary(context);
+    final textSecondary = AppColors.adaptiveTextSecondary(context);
+    final textMuted = AppColors.adaptiveTextMuted(context);
+    final accentColor = AppColors.isDark(context) ? AppColors.primaryLight : AppColors.primary;
 
-    return Container(
+    return AppCard.standard(
       padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: AppRadius.card,
-        border: AppBorders.allStandard,
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -35,22 +37,28 @@ class InboxPreviewSection extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  const Icon(
-                    Icons.inbox_outlined,
-                    size: 18,
-                    color: AppColors.primaryLight,
-                  ),
-                  const SizedBox(width: AppSpacing.xs),
-                  Text(
-                    'Inbox',
-                    style: AppTypography.subtitle.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
+              Expanded(
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.inbox_outlined,
+                      size: 18,
+                      color: accentColor,
                     ),
-                  ),
-                ],
+                    const SizedBox(width: AppSpacing.xs),
+                    Flexible(
+                      child: Text(
+                        'Inbox',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.subtitle.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: textPrimary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
               if (hasItems)
                 Container(
@@ -61,8 +69,8 @@ class InboxPreviewSection extends StatelessWidget {
                   ),
                   child: Text(
                     '$totalCount',
-                    style: AppTypography.caption.copyWith(
-                      color: AppColors.primaryLight,
+                    style: AppTypography.caption.tabular.copyWith(
+                      color: accentColor,
                       fontWeight: FontWeight.bold,
                       fontSize: 11,
                     ),
@@ -78,7 +86,7 @@ class InboxPreviewSection extends StatelessWidget {
             Text(
               'Nothing waiting here.',
               style: AppTypography.caption.copyWith(
-                color: AppColors.textSecondary,
+                color: textSecondary,
                 fontSize: 13,
               ),
             ),
@@ -86,15 +94,15 @@ class InboxPreviewSection extends StatelessWidget {
             OutlinedButton.icon(
               onPressed: onAddMaterial,
               style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: AppColors.cardBorder),
+                side: BorderSide(color: borderColor),
                 shape: const RoundedRectangleBorder(borderRadius: AppRadius.button),
                 visualDensity: VisualDensity.compact,
               ),
-              icon: const Icon(Icons.add, size: 14, color: AppColors.textSecondary),
+              icon: Icon(Icons.add, size: 14, color: textSecondary),
               label: Text(
                 'Add Material',
                 style: AppTypography.caption.copyWith(
-                  color: AppColors.textPrimary,
+                  color: textPrimary,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -104,42 +112,47 @@ class InboxPreviewSection extends StatelessWidget {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: items.length,
-              separatorBuilder: (_, _) => const Divider(
+              separatorBuilder: (_, _) => Divider(
                 height: 12,
-                color: AppColors.cardBorder,
+                color: borderColor,
               ),
               itemBuilder: (context, index) {
                 final item = items[index];
-                return Row(
-                  children: [
-                    Icon(
-                      item.type.toUpperCase() == 'NOTE'
-                          ? Icons.description_outlined
-                          : Icons.picture_as_pdf_outlined,
-                      size: 16,
-                      color: AppColors.textMuted,
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: Text(
-                        item.title,
-                        style: AppTypography.body.copyWith(
-                          fontSize: 13,
-                          color: AppColors.textPrimary,
+                return AppPressable(
+                  onTap: () => context.push('/inbox'),
+                  borderRadius: AppRadius.brSm,
+                  padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+                  child: Row(
+                    children: [
+                      Icon(
+                        item.type.toUpperCase() == 'NOTE'
+                            ? Icons.description_outlined
+                            : Icons.picture_as_pdf_outlined,
+                        size: 16,
+                        color: textMuted,
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: Text(
+                          item.title,
+                          style: AppTypography.body.copyWith(
+                            fontSize: 13,
+                            color: textPrimary,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                       ),
-                    ),
-                    const SizedBox(width: AppSpacing.xs),
-                    Text(
-                      item.relativeTime,
-                      style: AppTypography.caption.copyWith(
-                        color: AppColors.textMuted,
-                        fontSize: 11,
+                      const SizedBox(width: AppSpacing.xs),
+                      Text(
+                        item.relativeTime,
+                        style: AppTypography.caption.tabular.copyWith(
+                          color: textMuted,
+                          fontSize: 11,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 );
               },
             ),
@@ -155,7 +168,7 @@ class InboxPreviewSection extends StatelessWidget {
                 child: Text(
                   'View Inbox',
                   style: AppTypography.caption.copyWith(
-                    color: AppColors.primaryLight,
+                    color: accentColor,
                     fontWeight: FontWeight.bold,
                   ),
                 ),

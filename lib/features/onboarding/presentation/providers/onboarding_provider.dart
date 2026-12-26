@@ -46,12 +46,31 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
   }
 
   /// Sets college workspace attributes.
+  void updateStudyPreferences({
+    int? dailyStudyGoalMinutes,
+    int? preferredFocusMinutes,
+    String? preferredStudyWindow,
+    bool? trackAttendance,
+  }) {
+    state = state.copyWith(
+      dailyStudyGoalMinutes: dailyStudyGoalMinutes,
+      preferredFocusMinutes: preferredFocusMinutes,
+      preferredStudyWindow: preferredStudyWindow,
+      trackAttendance: trackAttendance,
+      status: OnboardingStatus.inProgress,
+      clearError: true,
+    );
+    _persistDraft();
+  }
+
+  /// Sets college or university workspace attributes.
   bool setCollegeDetails({
     required String degree,
     required String branch,
     required String academicYear,
     required String semester,
     String? institutionName,
+    OnboardingPurpose purpose = OnboardingPurpose.college,
   }) {
     if (degree.trim().isEmpty ||
         branch.trim().isEmpty ||
@@ -61,7 +80,8 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
       return false;
     }
 
-    final currentData = state.collegeData;
+    final currentData =
+        purpose == OnboardingPurpose.university ? state.universityData : state.collegeData;
     final updated = CollegeSetupData(
       degree: degree.trim(),
       branch: branch.trim(),
@@ -71,8 +91,10 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
       subjects: currentData?.subjects ?? const [],
     );
 
-    state = state.copyWith(
-      collegeData: updated,
+    state = (purpose == OnboardingPurpose.university
+            ? state.copyWith(universityData: updated)
+            : state.copyWith(collegeData: updated))
+        .copyWith(
       status: OnboardingStatus.inProgress,
       clearError: true,
     );
@@ -121,8 +143,11 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
       return false;
     }
 
-    if (purpose == OnboardingPurpose.college) {
-      final currentSubjects = List<String>.from(state.collegeData?.subjects ?? []);
+    if (purpose == OnboardingPurpose.college || purpose == OnboardingPurpose.university) {
+      final existing = purpose == OnboardingPurpose.university
+          ? state.universityData
+          : state.collegeData;
+      final currentSubjects = List<String>.from(existing?.subjects ?? []);
       final duplicate = currentSubjects.any((s) => s.toLowerCase() == trimmed.toLowerCase());
       if (duplicate) {
         state = state.copyWith(errorMessage: 'Subject "$trimmed" already added.');
@@ -130,7 +155,7 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
       }
 
       currentSubjects.add(trimmed);
-      final updatedCollege = (state.collegeData ??
+      final updatedCollege = (existing ??
               const CollegeSetupData(
                 degree: '',
                 branch: '',
@@ -139,8 +164,10 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
               ))
           .copyWith(subjects: currentSubjects);
 
-      state = state.copyWith(
-        collegeData: updatedCollege,
+      state = (purpose == OnboardingPurpose.university
+              ? state.copyWith(universityData: updatedCollege)
+              : state.copyWith(collegeData: updatedCollege))
+          .copyWith(
         status: OnboardingStatus.inProgress,
         clearError: true,
       );
@@ -183,8 +210,11 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
     final trimmed = newName.trim();
     if (trimmed.isEmpty) return false;
 
-    if (purpose == OnboardingPurpose.college && state.collegeData != null) {
-      final list = List<String>.from(state.collegeData!.subjects);
+    if ((purpose == OnboardingPurpose.college && state.collegeData != null) ||
+        (purpose == OnboardingPurpose.university && state.universityData != null)) {
+      final targetData =
+          purpose == OnboardingPurpose.university ? state.universityData! : state.collegeData!;
+      final list = List<String>.from(targetData.subjects);
       if (index < 0 || index >= list.length) return false;
 
       // Duplicate check excluding self
@@ -196,10 +226,11 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
       }
 
       list[index] = trimmed;
-      state = state.copyWith(
-        collegeData: state.collegeData!.copyWith(subjects: list),
-        clearError: true,
-      );
+      final updated = targetData.copyWith(subjects: list);
+      state = (purpose == OnboardingPurpose.university
+              ? state.copyWith(universityData: updated)
+              : state.copyWith(collegeData: updated))
+          .copyWith(clearError: true);
       _persistDraft();
       return true;
     } else if (purpose == OnboardingPurpose.school && state.schoolData != null) {
@@ -230,14 +261,18 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
     required OnboardingPurpose purpose,
     required int index,
   }) {
-    if (purpose == OnboardingPurpose.college && state.collegeData != null) {
-      final list = List<String>.from(state.collegeData!.subjects);
+    if ((purpose == OnboardingPurpose.college && state.collegeData != null) ||
+        (purpose == OnboardingPurpose.university && state.universityData != null)) {
+      final targetData =
+          purpose == OnboardingPurpose.university ? state.universityData! : state.collegeData!;
+      final list = List<String>.from(targetData.subjects);
       if (index >= 0 && index < list.length) {
         list.removeAt(index);
-        state = state.copyWith(
-          collegeData: state.collegeData!.copyWith(subjects: list),
-          clearError: true,
-        );
+        final updated = targetData.copyWith(subjects: list);
+        state = (purpose == OnboardingPurpose.university
+                ? state.copyWith(universityData: updated)
+                : state.copyWith(collegeData: updated))
+            .copyWith(clearError: true);
         _persistDraft();
       }
     } else if (purpose == OnboardingPurpose.school && state.schoolData != null) {
@@ -259,12 +294,18 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
     required int oldIndex,
     required int newIndex,
   }) {
-    if (purpose == OnboardingPurpose.college && state.collegeData != null) {
-      final list = List<String>.from(state.collegeData!.subjects);
+    if ((purpose == OnboardingPurpose.college && state.collegeData != null) ||
+        (purpose == OnboardingPurpose.university && state.universityData != null)) {
+      final targetData =
+          purpose == OnboardingPurpose.university ? state.universityData! : state.collegeData!;
+      final list = List<String>.from(targetData.subjects);
       if (oldIndex < 0 || oldIndex >= list.length || newIndex < 0 || newIndex >= list.length) return;
       final item = list.removeAt(oldIndex);
       list.insert(newIndex, item);
-      state = state.copyWith(collegeData: state.collegeData!.copyWith(subjects: list));
+      final updated = targetData.copyWith(subjects: list);
+      state = purpose == OnboardingPurpose.university
+          ? state.copyWith(universityData: updated)
+          : state.copyWith(collegeData: updated);
       _persistDraft();
     } else if (purpose == OnboardingPurpose.school && state.schoolData != null) {
       final list = List<String>.from(state.schoolData!.subjects);
@@ -276,15 +317,21 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
     }
   }
 
-  /// Adds a personal learning topic with duplicate check.
-  bool addTopic(String topicName) {
+  /// Adds a personal learning or other topic with duplicate check.
+  bool addTopic(
+    String topicName, {
+    OnboardingPurpose purpose = OnboardingPurpose.personalLearning,
+  }) {
     final trimmed = topicName.trim();
     if (trimmed.isEmpty) {
       state = state.copyWith(errorMessage: 'Topic name cannot be empty.');
       return false;
     }
 
-    final currentTopics = List<String>.from(state.personalLearningData?.topics ?? []);
+    final existing = purpose == OnboardingPurpose.other
+        ? state.otherData
+        : state.personalLearningData;
+    final currentTopics = List<String>.from(existing?.topics ?? []);
     final duplicate = currentTopics.any((t) => t.toLowerCase() == trimmed.toLowerCase());
     if (duplicate) {
       state = state.copyWith(errorMessage: 'Topic "$trimmed" already added.');
@@ -292,11 +339,13 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
     }
 
     currentTopics.add(trimmed);
-    final updatedPl = (state.personalLearningData ?? const PersonalLearningData())
+    final updatedPl = (existing ?? const PersonalLearningData())
         .copyWith(topics: currentTopics);
 
-    state = state.copyWith(
-      personalLearningData: updatedPl,
+    state = (purpose == OnboardingPurpose.other
+            ? state.copyWith(otherData: updatedPl)
+            : state.copyWith(personalLearningData: updatedPl))
+        .copyWith(
       status: OnboardingStatus.inProgress,
       clearError: true,
     );
@@ -304,31 +353,46 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
     return true;
   }
 
-  /// Removes a personal learning topic.
-  void removeTopic(int index) {
-    if (state.personalLearningData != null) {
-      final list = List<String>.from(state.personalLearningData!.topics);
+  /// Removes a personal learning or other topic.
+  void removeTopic(
+    int index, {
+    OnboardingPurpose purpose = OnboardingPurpose.personalLearning,
+  }) {
+    final existing = purpose == OnboardingPurpose.other
+        ? state.otherData
+        : state.personalLearningData;
+    if (existing != null) {
+      final list = List<String>.from(existing.topics);
       if (index >= 0 && index < list.length) {
         list.removeAt(index);
-        state = state.copyWith(
-          personalLearningData: state.personalLearningData!.copyWith(topics: list),
-          clearError: true,
-        );
+        final updated = existing.copyWith(topics: list);
+        state = (purpose == OnboardingPurpose.other
+                ? state.copyWith(otherData: updated)
+                : state.copyWith(personalLearningData: updated))
+            .copyWith(clearError: true);
         _persistDraft();
       }
     }
   }
 
-  /// Reorders personal learning topics.
-  void reorderTopics(int oldIndex, int newIndex) {
-    if (state.personalLearningData != null) {
-      final list = List<String>.from(state.personalLearningData!.topics);
+  /// Reorders personal learning or other topics.
+  void reorderTopics(
+    int oldIndex,
+    int newIndex, {
+    OnboardingPurpose purpose = OnboardingPurpose.personalLearning,
+  }) {
+    final existing = purpose == OnboardingPurpose.other
+        ? state.otherData
+        : state.personalLearningData;
+    if (existing != null) {
+      final list = List<String>.from(existing.topics);
       if (oldIndex < 0 || oldIndex >= list.length || newIndex < 0 || newIndex >= list.length) return;
       final item = list.removeAt(oldIndex);
       list.insert(newIndex, item);
-      state = state.copyWith(
-        personalLearningData: state.personalLearningData!.copyWith(topics: list),
-      );
+      final updated = existing.copyWith(topics: list);
+      state = purpose == OnboardingPurpose.other
+          ? state.copyWith(otherData: updated)
+          : state.copyWith(personalLearningData: updated);
       _persistDraft();
     }
   }
