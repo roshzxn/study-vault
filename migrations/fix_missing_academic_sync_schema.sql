@@ -106,11 +106,13 @@ ALTER TABLE IF EXISTS public.academic_subjects
 CREATE INDEX IF NOT EXISTS idx_academic_subjects_user_updated
     ON public.academic_subjects(user_id, updated_at);
 
--- 5. Folders
+-- 5. Folders (plus legacy all_migrations.sql reconciliation)
+ALTER TABLE IF EXISTS public.folders DROP CONSTRAINT IF EXISTS folders_subject_id_fkey;
+
 ALTER TABLE IF EXISTS public.folders
     ADD COLUMN IF NOT EXISTS workspace_id UUID REFERENCES public.workspaces(id) ON DELETE CASCADE,
     ADD COLUMN IF NOT EXISTS academic_period_id UUID REFERENCES public.academic_periods(id) ON DELETE SET NULL,
-    ADD COLUMN IF NOT EXISTS subject_id UUID REFERENCES public.academic_subjects(id) ON DELETE CASCADE,
+    ADD COLUMN IF NOT EXISTS subject_id UUID,
     ADD COLUMN IF NOT EXISTS parent_id UUID,
     ADD COLUMN IF NOT EXISTS name TEXT,
     ADD COLUMN IF NOT EXISTS order_index INTEGER DEFAULT 0,
@@ -118,7 +120,32 @@ ALTER TABLE IF EXISTS public.folders
     ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
 
--- 6. Materials
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'folders' AND column_name = 'folder_name'
+    ) THEN
+        EXECUTE 'UPDATE public.folders SET name = COALESCE(name, folder_name, ''Untitled'') WHERE name IS NULL';
+        EXECUTE 'ALTER TABLE public.folders ALTER COLUMN folder_name DROP NOT NULL';
+    END IF;
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'folders' AND column_name = 'parent_folder_id'
+    ) THEN
+        EXECUTE 'UPDATE public.folders SET parent_id = COALESCE(parent_id, parent_folder_id) WHERE parent_id IS NULL';
+    END IF;
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'folders' AND column_name = 'category'
+    ) THEN
+        EXECUTE 'ALTER TABLE public.folders ALTER COLUMN category DROP NOT NULL';
+    END IF;
+END $$;
+
+-- 6. Materials (plus legacy all_migrations.sql reconciliation)
+ALTER TABLE IF EXISTS public.materials DROP CONSTRAINT IF EXISTS materials_subject_id_fkey;
+
 ALTER TABLE IF EXISTS public.materials
     ADD COLUMN IF NOT EXISTS workspace_id UUID REFERENCES public.workspaces(id) ON DELETE SET NULL,
     ADD COLUMN IF NOT EXISTS academic_period_id UUID REFERENCES public.academic_periods(id) ON DELETE SET NULL,
@@ -146,6 +173,42 @@ ALTER TABLE IF EXISTS public.materials
     ADD COLUMN IF NOT EXISTS last_opened_at TIMESTAMPTZ,
     ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
+
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'materials' AND column_name = 'file_type'
+    ) THEN
+        EXECUTE 'UPDATE public.materials SET type = COALESCE(type, file_type, ''PDF'') WHERE type IS NULL';
+        EXECUTE 'ALTER TABLE public.materials ALTER COLUMN file_type DROP NOT NULL';
+    END IF;
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'materials' AND column_name = 'file_size_bytes'
+    ) THEN
+        EXECUTE 'UPDATE public.materials SET file_size = COALESCE(NULLIF(file_size, 0), file_size_bytes, 0) WHERE COALESCE(file_size, 0) = 0';
+        EXECUTE 'ALTER TABLE public.materials ALTER COLUMN file_size_bytes DROP NOT NULL';
+    END IF;
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'materials' AND column_name = 'importance_level'
+    ) THEN
+        EXECUTE 'ALTER TABLE public.materials ALTER COLUMN importance_level DROP NOT NULL';
+    END IF;
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'materials' AND column_name = 'local_path'
+    ) THEN
+        EXECUTE 'UPDATE public.materials SET file_path = COALESCE(file_path, local_path) WHERE file_path IS NULL';
+    END IF;
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'materials' AND column_name = 'cloud_url'
+    ) THEN
+        EXECUTE 'UPDATE public.materials SET remote_url = COALESCE(remote_url, cloud_url) WHERE remote_url IS NULL';
+    END IF;
+END $$;
 
 -- 7. Labels, Material Labels, Personal Topics (create if missing + soft-delete safety)
 CREATE TABLE IF NOT EXISTS public.labels (

@@ -301,7 +301,7 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
                           child: TextButton.icon(
                             onPressed: syncState.isSyncing
                                 ? null
-                                : () => ref.read(syncProvider.notifier).syncNow(),
+                                : () => ref.read(syncProvider.notifier).retryFailed(),
                             icon: const Icon(Icons.refresh_rounded, size: 16),
                             label: const Text('Retry Sync'),
                           ),
