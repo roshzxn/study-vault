@@ -60,6 +60,8 @@ class IncomingShareService {
   Future<List<ImportItem>> parseSharedData(Map<String, dynamic> data) async {
     final type = data['type'] as String?;
     final subject = data['subject'] as String?;
+    final caption = data['caption'] as String?;
+    final sourceOverride = (data['source'] as String?)?.trim();
 
     if (type == 'files') {
       final rawFiles = data['files'] as List<dynamic>? ?? [];
@@ -89,7 +91,8 @@ class IncomingShareService {
             fileSize: fileSize,
             mimeType: mimeType,
             type: materialType,
-            source: 'Shared File',
+            content: (caption != null && caption.isNotEmpty) ? caption : null,
+            source: sourceOverride?.isNotEmpty == true ? sourceOverride! : 'Shared File',
           ));
         }
       }
@@ -115,7 +118,7 @@ class IncomingShareService {
             title: displayTitle,
             type: VaultMaterialType.link,
             content: url.trim(),
-            source: 'Chrome',
+            source: sourceOverride?.isNotEmpty == true ? sourceOverride! : 'Shared Link',
           ),
         ];
       }
@@ -137,7 +140,7 @@ class IncomingShareService {
             title: displayTitle,
             type: VaultMaterialType.note,
             content: text.trim(),
-            source: 'Shared Text',
+            source: sourceOverride?.isNotEmpty == true ? sourceOverride! : 'Shared Text',
           ),
         ];
       }

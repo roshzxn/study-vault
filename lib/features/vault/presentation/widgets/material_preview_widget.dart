@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
+import 'package:study_vault/core/design/widgets/full_content_viewer_sheet.dart';
 import '../../domain/models/models.dart';
 
 /// Universal High-Fidelity Material Preview Widget.
@@ -266,6 +267,8 @@ class MaterialPreviewWidget extends StatelessWidget {
     final text = material.content?.trim() ?? '';
     final hasContent = text.isNotEmpty;
     final isDark = AppColors.isDark(context);
+    final accent = Theme.of(context).colorScheme.secondary;
+    final words = FullContentViewerSheet.countWords(text);
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
@@ -278,9 +281,8 @@ class MaterialPreviewWidget extends StatelessWidget {
             child: Text(
               hasContent ? text : 'Empty note. Tap to write academic summary...',
               style: TextStyle(
-                fontFamily: 'monospace',
-                fontSize: 12,
-                height: 1.45,
+                fontSize: 13.5,
+                height: 1.5,
                 color: hasContent
                     ? AppColors.adaptiveTextPrimary(context)
                     : AppColors.adaptiveTextMuted(context),
@@ -289,15 +291,36 @@ class MaterialPreviewWidget extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
           Row(
             children: [
-              Icon(Icons.text_snippet_outlined, size: 12, color: AppColors.adaptiveTextMuted(context)),
+              Icon(Icons.text_snippet_outlined, size: 13, color: AppColors.adaptiveTextMuted(context)),
               const SizedBox(width: 4),
               Text(
-                '${text.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).length} words',
-                style: TextStyle(fontSize: 10, color: AppColors.adaptiveTextMuted(context)),
+                '$words words • ${FullContentViewerSheet.readingTimeLabel(words)}',
+                style: TextStyle(fontSize: 11, color: AppColors.adaptiveTextMuted(context)),
               ),
+              const Spacer(),
+              if (hasContent)
+                TextButton.icon(
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    foregroundColor: accent,
+                  ),
+                  onPressed: () => FullContentViewerSheet.show(
+                    context,
+                    title: material.title,
+                    content: text,
+                    typeLabel: 'Note',
+                  ),
+                  icon: const Icon(Icons.open_in_full_rounded, size: 13),
+                  label: const Text(
+                    'View Full',
+                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+                  ),
+                ),
             ],
           ),
         ],
@@ -371,7 +394,7 @@ class MaterialPreviewWidget extends StatelessWidget {
             url,
             style: TextStyle(
               fontSize: 11,
-              color: isDark ? AppColors.primaryLight : AppColors.primary,
+              color: Theme.of(context).colorScheme.secondary,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
