@@ -366,7 +366,12 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
                 title: const Text('Explain this passage simply'),
                 onTap: () {
                   Navigator.pop(ctx);
-                  context.push('/ai?materialId=${widget.id}&materialTitle=${Uri.encodeComponent(materialTitle)}&query=${Uri.encodeComponent("Explain this passage: \"$selectedText\"")}');
+                  ContextualAiFloatingButton.openContextAi(
+                    context,
+                    materialId: widget.id,
+                    materialTitle: materialTitle,
+                    initialQuery: 'Explain this passage: "$selectedText"',
+                  );
                 },
               ),
               ListTile(
@@ -374,7 +379,13 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
                 title: const Text('Generate flashcards from this'),
                 onTap: () {
                   Navigator.pop(ctx);
-                  context.push('/ai?mode=flashcards&materialId=${widget.id}&materialTitle=${Uri.encodeComponent(materialTitle)}&query=${Uri.encodeComponent("Generate high-yield flashcards from this passage: \"$selectedText\"")}');
+                  ContextualAiFloatingButton.openContextAi(
+                    context,
+                    mode: 'flashcards',
+                    materialId: widget.id,
+                    materialTitle: materialTitle,
+                    initialQuery: 'Generate high-yield flashcards from this passage: "$selectedText"',
+                  );
                 },
               ),
               ListTile(
@@ -382,7 +393,13 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
                 title: const Text('Quiz me on this concept'),
                 onTap: () {
                   Navigator.pop(ctx);
-                  context.push('/ai?mode=quiz&materialId=${widget.id}&materialTitle=${Uri.encodeComponent(materialTitle)}&query=${Uri.encodeComponent("Create 3 quiz questions based on: \"$selectedText\"")}');
+                  ContextualAiFloatingButton.openContextAi(
+                    context,
+                    mode: 'quiz',
+                    materialId: widget.id,
+                    materialTitle: materialTitle,
+                    initialQuery: 'Create 3 quiz questions based on: "$selectedText"',
+                  );
                 },
               ),
             ],

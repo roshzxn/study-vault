@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
 import 'package:study_vault/core/design/widgets/widgets.dart';
 import 'package:study_vault/core/providers/ai_providers.dart';
-import 'package:study_vault/features/ai/ai_screen.dart';
 import 'package:study_vault/features/quiz/presentation/screens/quiz_player_screen.dart';
 import 'package:study_vault/features/flashcards/presentation/screens/flashcard_screen.dart';
 import 'package:study_vault/features/vault/domain/models/models.dart';
@@ -72,16 +72,22 @@ class _AiMaterialSidePanelState extends ConsumerState<AiMaterialSidePanel> {
   }
 
   void _openChatWithMaterial(String mode) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => AIScreen(
-          initialMaterialId: widget.material.id,
-          initialMaterialTitle: widget.material.title,
-          initialSubject: widget.material.subjectName,
-          initialMode: mode,
-        ),
-      ),
-    );
+    final router = GoRouter.maybeOf(context);
+    final nav = Navigator.of(context);
+    final extra = <String, dynamic>{
+      'materialId': widget.material.id,
+      'materialTitle': widget.material.title,
+      if (widget.material.subjectName != null)
+        'subject': widget.material.subjectName!,
+      'mode': mode,
+      'startFreshSession': true,
+    };
+    if (nav.canPop()) {
+      nav.pop();
+    }
+    if (router != null) {
+      router.push('/ai/context', extra: extra);
+    }
   }
 
   Future<void> _generateQuiz() async {
@@ -169,27 +175,15 @@ class _AiMaterialSidePanelState extends ConsumerState<AiMaterialSidePanel> {
     final status = widget.material.indexingStatus?.toUpperCase() ?? 'NOT_INDEXED';
     final textPrimary = AppColors.adaptiveTextPrimary(context);
     final textSecondary = AppColors.adaptiveTextSecondary(context);
-    final textMuted = AppColors.adaptiveTextMuted(context);
     final border = AppColors.adaptiveBorder(context);
+    final accent = Theme.of(context).colorScheme.secondary;
+    final accentPrimary = Theme.of(context).colorScheme.primary;
 
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.sm, AppSpacing.lg, AppSpacing.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header Drag Handle (on mobile sheet)
-          Center(
-            child: Container(
-              width: 36,
-              height: 4,
-              margin: const EdgeInsets.only(bottom: AppSpacing.md),
-              decoration: BoxDecoration(
-                color: textMuted.withValues(alpha: 0.3),
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ),
-
           // Title & Indexing Status Badge
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -197,7 +191,7 @@ class _AiMaterialSidePanelState extends ConsumerState<AiMaterialSidePanel> {
               Expanded(
                 child: Row(
                   children: [
-                    const Icon(Icons.psychology_outlined, color: AppColors.primaryLight, size: 22),
+                    Icon(Icons.psychology_outlined, color: accent, size: 22),
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(
@@ -233,22 +227,22 @@ class _AiMaterialSidePanelState extends ConsumerState<AiMaterialSidePanel> {
               padding: const EdgeInsets.all(12),
               margin: const EdgeInsets.only(bottom: 12),
               decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.08),
+                color: accentPrimary.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
+                border: Border.all(color: accentPrimary.withValues(alpha: 0.2)),
               ),
               child: Row(
                 children: [
-                  const SizedBox(
+                  SizedBox(
                     width: 16,
                     height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primaryLight),
+                    child: CircularProgressIndicator(strokeWidth: 2, color: accent),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       _statusText ?? 'Processing with AI...',
-                      style: const TextStyle(fontSize: 13, color: AppColors.primaryLight),
+                      style: TextStyle(fontSize: 13, color: accent),
                     ),
                   ),
                 ],

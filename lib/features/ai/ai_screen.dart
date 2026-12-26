@@ -24,6 +24,7 @@ class AIScreen extends ConsumerStatefulWidget {
   final String? initialMaterialTitle;
   final String? initialMode;
   final String? initialQuery;
+  final bool startFreshSession;
 
   const AIScreen({
     super.key,
@@ -32,6 +33,7 @@ class AIScreen extends ConsumerStatefulWidget {
     this.initialMaterialTitle,
     this.initialMode,
     this.initialQuery,
+    this.startFreshSession = false,
   });
 
   @override
@@ -46,6 +48,34 @@ class _AIScreenState extends ConsumerState<AIScreen> {
   bool _isListening = false;
   String? _attachedImagePath;
 
+  void _applyInitialContext() {
+    if (!mounted) return;
+    final hasContext = widget.initialSubject != null ||
+        widget.initialMaterialId != null ||
+        (widget.initialQuery != null && widget.initialQuery!.trim().isNotEmpty);
+    final notifier = ref.read(chatProvider.notifier);
+
+    if (widget.startFreshSession && hasContext) {
+      notifier.startNewChat(
+        subject: widget.initialSubject,
+        materialId: widget.initialMaterialId,
+        materialTitle: widget.initialMaterialTitle,
+      );
+    } else if (widget.initialSubject != null || widget.initialMaterialId != null) {
+      notifier.setContext(
+        subject: widget.initialSubject,
+        materialId: widget.initialMaterialId,
+        materialTitle: widget.initialMaterialTitle,
+      );
+    }
+    if (widget.initialMode != null) {
+      notifier.setMode(widget.initialMode!);
+    }
+    if (widget.initialQuery != null && widget.initialQuery!.trim().isNotEmpty) {
+      _sendQuery(widget.initialQuery!.trim());
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -53,21 +83,19 @@ class _AIScreenState extends ConsumerState<AIScreen> {
       if (mounted) setState(() {});
     });
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (widget.initialSubject != null || widget.initialMaterialId != null) {
-        ref.read(chatProvider.notifier).setContext(
-              subject: widget.initialSubject,
-              materialId: widget.initialMaterialId,
-              materialTitle: widget.initialMaterialTitle,
-            );
-      }
-      if (widget.initialMode != null) {
-        ref.read(chatProvider.notifier).setMode(widget.initialMode!);
-      }
-      if (widget.initialQuery != null && widget.initialQuery!.trim().isNotEmpty) {
-        _sendQuery(widget.initialQuery!.trim());
-      }
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _applyInitialContext());
+  }
+
+  @override
+  void didUpdateWidget(covariant AIScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final changed = oldWidget.initialMaterialId != widget.initialMaterialId ||
+        oldWidget.initialQuery != widget.initialQuery ||
+        oldWidget.initialSubject != widget.initialSubject ||
+        oldWidget.initialMode != widget.initialMode;
+    if (changed) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _applyInitialContext());
+    }
   }
 
   void _sendQuery(String text) {
