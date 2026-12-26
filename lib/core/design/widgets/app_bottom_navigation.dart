@@ -176,10 +176,24 @@ class AppBottomNavigation extends StatelessWidget {
         ? AppDimensions.bottomNavLabeledHeight
         : AppDimensions.bottomNavCompactHeight;
 
-    return Padding(
+    final bgColor = AppColors.adaptiveBackground(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            bgColor.withValues(alpha: 0.0),
+            bgColor.withValues(alpha: isDark ? 0.72 : 0.65),
+            bgColor.withValues(alpha: isDark ? 0.94 : 0.92),
+          ],
+          stops: const [0.0, 0.45, 1.0],
+        ),
+      ),
+      child: Padding(
       padding: EdgeInsets.fromLTRB(
         horizontalMargin,
-        0,
+        10,
         horizontalMargin,
         AppDimensions.bottomNavFloatingMarginBottom + bottomPadding,
       ),
@@ -389,6 +403,7 @@ class AppBottomNavigation extends StatelessWidget {
             ),
           ),
         ),
+      ),
       ),
     );
   }

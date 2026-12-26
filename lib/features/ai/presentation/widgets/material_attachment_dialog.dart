@@ -67,28 +67,12 @@ class _MaterialAttachmentDialogState
 
     final isAllSelected = _pendingSelection.isEmpty;
 
-    return Container(
-      height: MediaQuery.of(context).size.height * 0.76,
-      decoration: BoxDecoration(
-        color: AppColors.adaptiveSurface(context),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-        border: Border.all(color: AppColors.adaptiveBorder(context)),
-      ),
+    return SizedBox(
+      height: MediaQuery.of(context).size.height * 0.72,
       child: SafeArea(
         top: false,
         child: Column(
           children: [
-            Center(
-              child: Container(
-                margin: const EdgeInsets.only(top: 12, bottom: 8),
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.adaptiveBorder(context),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
               child: Row(

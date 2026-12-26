@@ -152,7 +152,6 @@ class _StudyToolsScreenState extends ConsumerState<StudyToolsScreen> {
     final academicState = ref.watch(academicWorkspaceProvider);
     final subjects = academicState.subjects;
     final materials = _filteredMaterials(vaultState.materials);
-    final isDark = AppColors.isDark(context);
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -262,13 +261,13 @@ class _StudyToolsScreenState extends ConsumerState<StudyToolsScreen> {
                                 width: 36,
                                 height: 36,
                                 decoration: BoxDecoration(
-                                  color: AppColors.primarySubtle,
+                                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.14),
                                   borderRadius: BorderRadius.circular(9),
                                 ),
                                 child: Icon(
                                   CupertinoIcons.plus,
                                   size: 18,
-                                  color: isDark ? AppColors.primaryLight : AppColors.primary,
+                                  color: Theme.of(context).colorScheme.secondary,
                                 ),
                               ),
                               const SizedBox(width: 12),
