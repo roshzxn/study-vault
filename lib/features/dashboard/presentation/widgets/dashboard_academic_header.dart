@@ -258,6 +258,11 @@ class DashboardAcademicHeader extends ConsumerWidget {
     } else if (syncState.isOffline) {
       syncLabel = 'Offline mode';
       syncColor = AppColors.warning;
+    } else if (syncState.schemaWarning != null || syncState.hasError) {
+      syncLabel = syncState.schemaWarning != null
+          ? 'Sync schema update required'
+          : 'Sync issue — tap Settings';
+      syncColor = AppColors.destructive;
     } else {
       syncLabel = 'Synced to cloud';
       syncColor = AppColors.emerald;

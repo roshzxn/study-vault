@@ -129,8 +129,8 @@ class _StudyVaultAppState extends ConsumerState<StudyVaultApp> {
     return MaterialApp.router(
       title: 'Study Vault',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
-      darkTheme: AppTheme.darkTheme,
+      theme: AppTheme.lightThemeWith(personalization.accent),
+      darkTheme: AppTheme.darkThemeWith(personalization.accent),
       themeMode: themeMode,
       scrollBehavior: const AppScrollBehavior(),
       routerConfig: router,

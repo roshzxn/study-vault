@@ -131,7 +131,7 @@ class ChatComposer extends ConsumerWidget {
                                     ? 'Generating grounded response...'
                                     : (chatState.activeMaterialTitle != null
                                         ? 'Ask about ${chatState.activeMaterialTitle}...'
-                                        : 'Ask anything about your study materials...')),
+                                        : 'Ask about your notes...')),
                             hintStyle: TextStyle(
                               fontSize: 14,
                               color: AppColors.adaptiveTextMuted(context),

@@ -3,14 +3,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../tokens/tokens.dart';
+import 'app_personalization_provider.dart';
 
 /// Centralized theme configuration for Study Vault using design tokens.
 class AppTheme {
   AppTheme._();
 
   /// Primary dark theme (Obsidian / Zinc Academic with Cupertino / iOS interactions)
-  static ThemeData get darkTheme {
+  static ThemeData get darkTheme => darkThemeWith(AppAccentPreset.indigo);
+
+  /// Accent-aware dark theme synchronized with the user's Appearance Studio preset.
+  static ThemeData darkThemeWith(AppAccentPreset accent) {
     final textTheme = GoogleFonts.interTextTheme(ThemeData.dark().textTheme);
+    final accentPrimary = accent.primary;
+    final accentLight = accent.primaryLight;
+    final accentSubtle = accent.primary.withValues(alpha: 0.16);
 
     return ThemeData(
       useMaterial3: true,
@@ -31,7 +38,7 @@ class AppTheme {
         },
       ),
       tabBarTheme: TabBarThemeData(
-        indicatorColor: AppColors.primaryLight,
+        indicatorColor: accentLight,
         indicatorSize: TabBarIndicatorSize.tab,
         dividerColor: Colors.transparent,
         labelColor: AppColors.textPrimary,
@@ -62,10 +69,10 @@ class AppTheme {
           ],
         ),
       ),
-      colorScheme: const ColorScheme.dark(
-        primary: AppColors.primary,
+      colorScheme: ColorScheme.dark(
+        primary: accentPrimary,
         onPrimary: Colors.white,
-        secondary: AppColors.primaryLight,
+        secondary: accentLight,
         onSecondary: Colors.white,
         surface: AppColors.surface,
         surfaceContainerHighest: AppColors.surfaceElevated,
@@ -94,8 +101,8 @@ class AppTheme {
       ),
       chipTheme: ChipThemeData(
         backgroundColor: AppColors.surfaceSecondary,
-        selectedColor: AppColors.primarySubtle,
-        secondarySelectedColor: AppColors.primarySubtle,
+        selectedColor: accentSubtle,
+        secondarySelectedColor: accentSubtle,
         disabledColor: AppColors.surface,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         side: const BorderSide(color: AppColors.border),
@@ -105,7 +112,7 @@ class AppTheme {
           fontWeight: FontWeight.w500,
         ),
         secondaryLabelStyle: AppTypography.caption.copyWith(
-          color: AppColors.primaryLight,
+          color: accentLight,
           fontWeight: FontWeight.w600,
         ),
       ),
@@ -149,9 +156,9 @@ class AppTheme {
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           elevation: 0,
-          backgroundColor: AppColors.primary,
+          backgroundColor: accentPrimary,
           foregroundColor: Colors.white,
-          disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.35),
+          disabledBackgroundColor: accentPrimary.withValues(alpha: 0.35),
           disabledForegroundColor: Colors.white.withValues(alpha: 0.5),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           shape: RoundedRectangleBorder(borderRadius: AppRadius.button),
@@ -171,8 +178,8 @@ class AppTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: AppColors.primaryLight,
-          textStyle: AppTypography.button.copyWith(color: AppColors.primaryLight),
+          foregroundColor: accentLight,
+          textStyle: AppTypography.button.copyWith(color: accentLight),
           shape: RoundedRectangleBorder(borderRadius: AppRadius.button),
         ),
       ),
@@ -201,14 +208,14 @@ class AppTheme {
       checkboxTheme: CheckboxThemeData(
         shape: const CircleBorder(),
         fillColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) return AppColors.primaryLight;
+          if (states.contains(WidgetState.selected)) return accentLight;
           return Colors.transparent;
         }),
         side: BorderSide(color: Colors.white.withValues(alpha: 0.34), width: 1.5),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: const Color(0xE81C2130),
+        backgroundColor: const Color(0xF51C2130),
         contentTextStyle: AppTypography.bodySmall.copyWith(color: AppColors.textPrimary),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
@@ -217,7 +224,7 @@ class AppTheme {
         elevation: 12,
       ),
       popupMenuTheme: PopupMenuThemeData(
-        color: const Color(0xEE181C28),
+        color: const Color(0xFF181C28),
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
@@ -228,7 +235,7 @@ class AppTheme {
       datePickerTheme: DatePickerThemeData(
         backgroundColor: AppColors.surfaceElevated,
         surfaceTintColor: Colors.transparent,
-        headerBackgroundColor: AppColors.primary,
+        headerBackgroundColor: accentPrimary,
         headerForegroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       ),
@@ -250,7 +257,7 @@ class AppTheme {
         backgroundColor: AppColors.surface,
         elevation: 0,
         height: AppDimensions.bottomNavHeight,
-        indicatorColor: AppColors.primarySubtle,
+        indicatorColor: accentSubtle,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
             return AppTypography.caption.copyWith(
@@ -262,7 +269,7 @@ class AppTheme {
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return const IconThemeData(color: AppColors.primaryLight, size: 22);
+            return IconThemeData(color: accentLight, size: 22);
           }
           return const IconThemeData(color: AppColors.textMuted, size: 22);
         }),
@@ -271,8 +278,13 @@ class AppTheme {
   }
 
   /// Light theme preparation
-  static ThemeData get lightTheme {
+  static ThemeData get lightTheme => lightThemeWith(AppAccentPreset.indigo);
+
+  /// Accent-aware light theme synchronized with the user's Appearance Studio preset.
+  static ThemeData lightThemeWith(AppAccentPreset accent) {
     final textTheme = GoogleFonts.interTextTheme(ThemeData.light().textTheme);
+    final accentPrimary = accent.primary;
+    final accentSubtle = accent.primary.withValues(alpha: 0.12);
 
     return ThemeData(
       useMaterial3: true,
@@ -293,7 +305,7 @@ class AppTheme {
         },
       ),
       tabBarTheme: TabBarThemeData(
-        indicatorColor: AppColors.primary,
+        indicatorColor: accentPrimary,
         indicatorSize: TabBarIndicatorSize.tab,
         dividerColor: Colors.transparent,
         labelColor: AppColors.lightTextPrimary,
@@ -324,10 +336,10 @@ class AppTheme {
           ],
         ),
       ),
-      colorScheme: const ColorScheme.light(
-        primary: AppColors.primary,
+      colorScheme: ColorScheme.light(
+        primary: accentPrimary,
         onPrimary: Colors.white,
-        secondary: AppColors.primaryDark,
+        secondary: accentPrimary,
         onSecondary: Colors.white,
         surface: AppColors.lightSurface,
         surfaceContainerHighest: AppColors.lightSurfaceSecondary,
@@ -355,8 +367,8 @@ class AppTheme {
       ),
       chipTheme: ChipThemeData(
         backgroundColor: AppColors.lightSurfaceSecondary,
-        selectedColor: AppColors.primarySubtle,
-        secondarySelectedColor: AppColors.primarySubtle,
+        selectedColor: accentSubtle,
+        secondarySelectedColor: accentSubtle,
         disabledColor: AppColors.lightSurface,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         side: const BorderSide(color: AppColors.lightBorder),
@@ -366,7 +378,7 @@ class AppTheme {
           fontWeight: FontWeight.w500,
         ),
         secondaryLabelStyle: AppTypography.caption.copyWith(
-          color: AppColors.primary,
+          color: accentPrimary,
           fontWeight: FontWeight.w600,
         ),
       ),
@@ -406,7 +418,7 @@ class AppTheme {
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           elevation: 0,
-          backgroundColor: AppColors.primary,
+          backgroundColor: accentPrimary,
           foregroundColor: Colors.white,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           shape: RoundedRectangleBorder(borderRadius: AppRadius.button),
@@ -426,8 +438,8 @@ class AppTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: AppColors.primary,
-          textStyle: AppTypography.button.copyWith(color: AppColors.primary),
+          foregroundColor: accentPrimary,
+          textStyle: AppTypography.button.copyWith(color: accentPrimary),
           shape: RoundedRectangleBorder(borderRadius: AppRadius.button),
         ),
       ),
@@ -451,14 +463,14 @@ class AppTheme {
       checkboxTheme: CheckboxThemeData(
         shape: const CircleBorder(),
         fillColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) return AppColors.primary;
+          if (states.contains(WidgetState.selected)) return accentPrimary;
           return Colors.transparent;
         }),
         side: BorderSide(color: Colors.black.withValues(alpha: 0.24), width: 1.5),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: const Color(0xEEFFFFFF),
+        backgroundColor: const Color(0xF8FFFFFF),
         contentTextStyle: AppTypography.bodySmall.copyWith(color: AppColors.lightTextPrimary),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
@@ -467,7 +479,7 @@ class AppTheme {
         elevation: 8,
       ),
       popupMenuTheme: PopupMenuThemeData(
-        color: const Color(0xF2FFFFFF),
+        color: const Color(0xFFFFFFFF),
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
@@ -478,7 +490,7 @@ class AppTheme {
       datePickerTheme: DatePickerThemeData(
         backgroundColor: AppColors.lightSurface,
         surfaceTintColor: Colors.transparent,
-        headerBackgroundColor: AppColors.primary,
+        headerBackgroundColor: accentPrimary,
         headerForegroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       ),
@@ -500,7 +512,7 @@ class AppTheme {
         backgroundColor: AppColors.lightSurface,
         elevation: 0,
         height: AppDimensions.bottomNavHeight,
-        indicatorColor: AppColors.primarySubtle,
+        indicatorColor: accentSubtle,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
             return AppTypography.caption.copyWith(
@@ -512,7 +524,7 @@ class AppTheme {
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return const IconThemeData(color: AppColors.primary, size: 22);
+            return IconThemeData(color: accentPrimary, size: 22);
           }
           return const IconThemeData(color: AppColors.lightTextMuted, size: 22);
         }),

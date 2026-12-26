@@ -45,7 +45,7 @@ class PinnedSubjectsSection extends ConsumerWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.menu_book_rounded, size: 18, color: AppColors.primaryLight),
+              Icon(Icons.menu_book_rounded, size: 18, color: Theme.of(context).colorScheme.secondary),
               const SizedBox(width: 8),
               Flexible(
                 child: Text(
@@ -57,7 +57,10 @@ class PinnedSubjectsSection extends ConsumerWidget {
               ),
               if (config.pinnedSubjectIds.isNotEmpty) ...[
                 const SizedBox(width: 8),
-                const AppStatusPill(label: 'Pinned', color: AppColors.primaryLight),
+                AppStatusPill(
+                  label: 'Pinned',
+                  color: Theme.of(context).colorScheme.secondary,
+                ),
               ],
               const Spacer(),
               TextButton(

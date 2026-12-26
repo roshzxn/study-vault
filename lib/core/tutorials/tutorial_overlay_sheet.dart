@@ -338,7 +338,7 @@ class TutorialInlineBanner extends ConsumerWidget {
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final isCompact = constraints.maxWidth < 340;
+          final isCompact = constraints.maxWidth < 290;
           final titleRow = Row(
             children: [
               Icon(tourId.icon, size: 17, color: adaptiveAccent),
@@ -367,8 +367,9 @@ class TutorialInlineBanner extends ConsumerWidget {
             TextButton(
               style: TextButton.styleFrom(
                 visualDensity: VisualDensity.compact,
-                minimumSize: const Size(0, 28),
-                padding: const EdgeInsets.symmetric(horizontal: 8),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                minimumSize: const Size(0, 26),
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
                 foregroundColor: adaptiveAccent,
               ),
               onPressed: () => ref
@@ -379,8 +380,9 @@ class TutorialInlineBanner extends ConsumerWidget {
             TextButton(
               style: TextButton.styleFrom(
                 visualDensity: VisualDensity.compact,
-                minimumSize: const Size(0, 28),
-                padding: const EdgeInsets.symmetric(horizontal: 6),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                minimumSize: const Size(0, 26),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                 foregroundColor: AppColors.adaptiveTextMuted(context),
               ),
               onPressed: () => ref.read(tutorialProvider.notifier).skipTour(tourId),
@@ -389,8 +391,9 @@ class TutorialInlineBanner extends ConsumerWidget {
             TextButton(
               style: TextButton.styleFrom(
                 visualDensity: VisualDensity.compact,
-                minimumSize: const Size(0, 28),
-                padding: const EdgeInsets.symmetric(horizontal: 6),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                minimumSize: const Size(0, 26),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                 foregroundColor: AppColors.adaptiveTextMuted(context),
               ),
               onPressed: () => ref.read(tutorialProvider.notifier).skipAll(),
@@ -404,10 +407,10 @@ class TutorialInlineBanner extends ConsumerWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 titleRow,
-                const SizedBox(height: 2),
+                const SizedBox(height: 4),
                 Wrap(
                   alignment: WrapAlignment.end,
-                  spacing: 2,
+                  spacing: 4,
                   children: actions,
                 ),
               ],
@@ -417,6 +420,7 @@ class TutorialInlineBanner extends ConsumerWidget {
           return Row(
             children: [
               Expanded(child: titleRow),
+              const SizedBox(width: 4),
               ...actions,
             ],
           );

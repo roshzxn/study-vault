@@ -4,7 +4,7 @@ import 'dart:convert';
 enum HomeWidgetId {
   overviewStats('overview_stats', 'Today Overview'),
   upNextClass('up_next_class', 'Up Next & Live Class'),
-  todayTasks('today_tasks', "Today's Tasks & Assignments"),
+  todayTasks('today_tasks', 'Upcoming Tasks & Assignments'),
   upcomingExams('upcoming_exams', 'Exam Countdowns'),
   focusGoal('focus_goal', 'Daily Study Goal & Streak'),
   pinnedSubjects('pinned_subjects', 'Subjects & Attendance'),

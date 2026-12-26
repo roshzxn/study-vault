@@ -50,12 +50,12 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
         actions: [
           IconButton(
             tooltip: 'Join with Code',
-            icon: const Icon(Icons.add_link, color: AppColors.primary),
+            icon: Icon(Icons.add_link, color: Theme.of(context).colorScheme.secondary),
             onPressed: () => _showJoinClassDialog(context),
           ),
           IconButton(
             tooltip: 'Create Class',
-            icon: const Icon(Icons.add_circle_outline, color: AppColors.primary),
+            icon: Icon(Icons.add_circle_outline, color: Theme.of(context).colorScheme.secondary),
             onPressed: () => _showCreateClassDialog(context),
           ),
           const SizedBox(width: 8),
@@ -297,12 +297,12 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
                       Text(
                         'Enter Classroom',
                         style: AppTypography.bodySmall.copyWith(
-                          color: AppColors.primary,
+                          color: Theme.of(context).colorScheme.secondary,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                       const SizedBox(width: 4),
-                      const Icon(Icons.arrow_forward_ios, size: 12, color: AppColors.primary),
+                      Icon(Icons.arrow_forward_ios, size: 12, color: Theme.of(context).colorScheme.secondary),
                     ],
                   ),
                 ],

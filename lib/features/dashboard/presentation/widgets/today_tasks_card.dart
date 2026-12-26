@@ -18,6 +18,7 @@ class TodayTasksCard extends ConsumerWidget {
     final pending = state.pendingTasks;
     final visibleCount = isCompact ? 3 : 5;
     final slice = pending.take(visibleCount).toList();
+    final accentColor = Theme.of(context).colorScheme.secondary;
     final textPrimary = AppColors.adaptiveTextPrimary(context);
     final textSecondary = AppColors.adaptiveTextSecondary(context);
 
@@ -28,11 +29,11 @@ class TodayTasksCard extends ConsumerWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.check_circle_outline_rounded, size: 18, color: AppColors.primaryLight),
+              Icon(Icons.check_circle_outline_rounded, size: 18, color: accentColor),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  "Today's Tasks & Assignments",
+                  'Upcoming Tasks & Assignments',
                   style: AppTypography.title.copyWith(color: textPrimary, fontSize: 15),
                 ),
               ),

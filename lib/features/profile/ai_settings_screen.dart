@@ -726,7 +726,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
             width: double.infinity,
             child: ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
+                backgroundColor: Theme.of(context).colorScheme.primary,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -813,8 +813,8 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
             width: double.infinity,
             child: OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.primaryLight,
-                side: const BorderSide(color: AppColors.primaryLight),
+                foregroundColor: Theme.of(context).colorScheme.secondary,
+                side: BorderSide(color: Theme.of(context).colorScheme.secondary),
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),
@@ -969,8 +969,8 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
               Expanded(
                 child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.cyan,
-                    foregroundColor: Colors.black,
+                    backgroundColor: Theme.of(context).colorScheme.primary,
+                    foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 10),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                   ),
@@ -979,7 +979,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                       ? const SizedBox(
                           width: 14,
                           height: 14,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black),
+                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                         )
                       : const Icon(Icons.network_check_rounded, size: 16),
                   label: Text(_isTestingOllama ? 'Pinging Node...' : 'Ping Local Node'),
@@ -1070,8 +1070,8 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
             width: double.infinity,
             child: OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.cyan,
-                side: const BorderSide(color: AppColors.cyan),
+                foregroundColor: Theme.of(context).colorScheme.secondary,
+                side: BorderSide(color: Theme.of(context).colorScheme.secondary),
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),

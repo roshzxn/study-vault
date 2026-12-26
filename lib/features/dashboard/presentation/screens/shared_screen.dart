@@ -193,8 +193,8 @@ class _SharedScreenState extends ConsumerState<SharedScreen> with SingleTickerPr
         ],
         bottom: TabBar(
           controller: _tabController,
-          indicatorColor: AppColors.primaryLight,
-          labelColor: AppColors.primaryLight,
+          indicatorColor: Theme.of(context).colorScheme.secondary,
+          labelColor: Theme.of(context).colorScheme.secondary,
           unselectedLabelColor: AppColors.adaptiveTextMuted(context),
           labelStyle: AppTypography.subtitle.copyWith(fontWeight: FontWeight.w600, fontSize: 13),
           tabs: const [

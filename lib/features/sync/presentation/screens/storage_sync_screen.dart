@@ -443,7 +443,7 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
               style: AppTypography.caption.copyWith(color: AppColors.primaryLight),
             ),
           ],
-          if (syncState.errorMessage != null) ...[
+          if (syncState.errorMessage != null && syncState.schemaWarning == null) ...[
             const SizedBox(height: AppSpacing.xs),
             Text(
               syncState.errorMessage!,
@@ -682,8 +682,16 @@ class _StorageSyncScreenState extends ConsumerState<StorageSyncScreen> {
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
-                    '${pending + failed + syncing} pending',
-                    style: AppTypography.caption.copyWith(color: AppColors.adaptiveTextSecondary(context)),
+                    [
+                      if (pending > 0) '$pending pending',
+                      if (syncing > 0) '$syncing syncing',
+                      if (failed > 0) '$failed failed',
+                    ].join(' • '),
+                    style: AppTypography.caption.copyWith(
+                      color: failed > 0
+                          ? AppColors.destructive
+                          : AppColors.adaptiveTextSecondary(context),
+                    ),
                   ),
                 ),
             ],
