@@ -240,15 +240,15 @@ BEGIN
             USING (
                 EXISTS (
                     SELECT 1 FROM public.materials m
-                    WHERE m.id = material_labels.material_id
-                      AND m.user_id = auth.uid()
+                    WHERE m.id::text = material_labels.material_id::text
+                      AND m.user_id::text = auth.uid()::text
                 )
             )
             WITH CHECK (
                 EXISTS (
                     SELECT 1 FROM public.materials m
-                    WHERE m.id = material_labels.material_id
-                      AND m.user_id = auth.uid()
+                    WHERE m.id::text = material_labels.material_id::text
+                      AND m.user_id::text = auth.uid()::text
                 )
             );
     END IF;
