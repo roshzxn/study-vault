@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:study_vault/core/design/widgets/full_content_viewer_sheet.dart';
 import '../../features/dashboard/presentation/providers/dashboard_provider.dart';
 import '../../features/vault/presentation/providers/vault_provider.dart';
 import 'presentation/providers/notes_provider.dart';
@@ -22,6 +24,14 @@ class NoteViewerScreen extends ConsumerStatefulWidget {
 class _NoteViewerScreenState extends ConsumerState<NoteViewerScreen> {
   final TextToSpeechService _tts = TextToSpeechService();
   bool _isPlaying = false;
+  bool _showRaw = false;
+
+  Future<void> _openLink(String? href) async {
+    if (href == null || href.trim().isEmpty) return;
+    final uri = Uri.tryParse(href.trim());
+    if (uri == null || (uri.scheme != 'http' && uri.scheme != 'https')) return;
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
 
   void _toggleTTS(String text) async {
     if (_isPlaying) {
@@ -280,9 +290,10 @@ class _NoteViewerScreenState extends ConsumerState<NoteViewerScreen> {
           final border = AppColors.adaptiveBorder(context);
           final codeSurface =
               isDark ? AppColors.surfaceVariant : AppColors.codeBlockLight;
-          final headingAccent = isDark ? AppColors.primaryLight : AppColors.primary;
+          final headingAccent = Theme.of(context).colorScheme.secondary;
           final subHeadingAccent =
               isDark ? AppColors.cyan : AppColors.primaryDark;
+          final words = FullContentViewerSheet.countWords(content);
 
           return Column(
             children: [
@@ -310,34 +321,74 @@ class _NoteViewerScreenState extends ConsumerState<NoteViewerScreen> {
                           const SizedBox(width: 10),
                           Icon(Icons.access_time, size: 14, color: textSecondary),
                           const SizedBox(width: 4),
-                          Text(
-                            "Updated: ${note['updated_at']?.toString().split('T')[0] ?? 'Recently'}",
-                            style: TextStyle(color: textSecondary, fontSize: 12),
+                          Flexible(
+                            child: Text(
+                              "Updated: ${note['updated_at']?.toString().split('T')[0] ?? 'Recently'} • $words words",
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(color: textSecondary, fontSize: 12),
+                            ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 16),
-                      Divider(color: border),
-                      const SizedBox(height: 16),
-                      MarkdownBody(
-                        data: content,
-                        styleSheet: MarkdownStyleSheet(
-                          p: TextStyle(fontSize: 15, height: 1.6, color: textPrimary),
-                          h1: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: textPrimary),
-                          h2: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: headingAccent),
-                          h3: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: subHeadingAccent),
-                          strong: TextStyle(color: textPrimary, fontWeight: FontWeight.bold),
-                          tableBorder: TableBorder.all(color: border),
-                          tableHead: TextStyle(fontWeight: FontWeight.bold, color: headingAccent),
-                          code: TextStyle(backgroundColor: codeSurface, color: subHeadingAccent),
-                          codeblockDecoration: BoxDecoration(
-                            color: codeSurface,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: border),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          ChoiceChip(
+                            label: const Text('Formatted'),
+                            selected: !_showRaw,
+                            onSelected: (_) => setState(() => _showRaw = false),
                           ),
-                          blockquote: TextStyle(color: textSecondary, fontStyle: FontStyle.italic),
-                        ),
+                          const SizedBox(width: 8),
+                          ChoiceChip(
+                            label: const Text('Plain'),
+                            selected: _showRaw,
+                            onSelected: (_) => setState(() => _showRaw = true),
+                          ),
+                        ],
                       ),
+                      const SizedBox(height: 12),
+                      Divider(color: border),
+                      const SizedBox(height: 14),
+                      _showRaw
+                          ? SelectableText(
+                              content,
+                              style: TextStyle(
+                                fontFamily: 'monospace',
+                                fontSize: 13.5,
+                                height: 1.6,
+                                color: textPrimary,
+                              ),
+                            )
+                          : MarkdownBody(
+                              data: MathMarkdownPreprocessor.format(content),
+                              selectable: true,
+                              syntaxHighlighter: StudyVaultSyntaxHighlighter(context),
+                              onTapLink: (_, href, _) => _openLink(href),
+                              styleSheet: MarkdownStyleSheet(
+                                p: TextStyle(fontSize: 15, height: 1.65, color: textPrimary),
+                                h1: TextStyle(fontSize: 21, fontWeight: FontWeight.bold, color: textPrimary),
+                                h2: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: headingAccent),
+                                h3: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: subHeadingAccent),
+                                strong: TextStyle(color: textPrimary, fontWeight: FontWeight.bold),
+                                a: TextStyle(color: headingAccent, decoration: TextDecoration.underline),
+                                listBullet: TextStyle(color: headingAccent, fontWeight: FontWeight.bold),
+                                tableBorder: TableBorder.all(color: border),
+                                tableHead: TextStyle(fontWeight: FontWeight.bold, color: headingAccent),
+                                tableCellsPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                code: TextStyle(backgroundColor: codeSurface, color: subHeadingAccent, fontFamily: 'monospace'),
+                                codeblockDecoration: BoxDecoration(
+                                  color: codeSurface,
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(color: border),
+                                ),
+                                blockquote: TextStyle(color: textSecondary, fontStyle: FontStyle.italic),
+                                blockquoteDecoration: BoxDecoration(
+                                  color: headingAccent.withValues(alpha: 0.08),
+                                  border: Border(left: BorderSide(color: headingAccent, width: 3)),
+                                  borderRadius: const BorderRadius.horizontal(right: Radius.circular(8)),
+                                ),
+                              ),
+                            ),
                     ],
                   ),
                 ),

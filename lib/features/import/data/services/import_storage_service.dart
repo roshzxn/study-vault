@@ -118,12 +118,16 @@ class ImportStorageService {
     // Supported extensions
     const supportedExts = {
       '.pdf', '.jpg', '.jpeg', '.png', '.webp', '.gif',
-      '.txt', '.md', '.doc', '.docx', '.odt', '.rtf',
-      '.ppt', '.pptx', '.xls', '.xlsx', '.csv'
+      '.txt', '.md', '.markdown', '.doc', '.docx', '.odt', '.rtf',
+      '.ppt', '.pptx', '.xls', '.xlsx', '.csv',
+      '.mp3', '.m4a', '.wav', '.ogg', '.aac', '.flac',
     };
 
     if (supportedExts.contains(ext)) return true;
-    if (mime.contains('pdf') || mime.startsWith('image/') || mime.startsWith('text/')) {
+    if (mime.contains('pdf') ||
+        mime.startsWith('image/') ||
+        mime.startsWith('text/') ||
+        mime.startsWith('audio/')) {
       return true;
     }
     if (mime.contains('officedocument') || mime.contains('msword') || mime.contains('spreadsheet')) {

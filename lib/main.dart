@@ -88,6 +88,29 @@ class _StudyVaultAppState extends ConsumerState<StudyVaultApp> {
     _initShareReceiver();
   }
 
+  void _openImportAfterSplash() {
+    if (!mounted) return;
+    final router = ref.read(appRouterProvider);
+    Future<void> tryNavigate([int attempt = 0]) async {
+      if (!mounted) return;
+      final loc = router.routerDelegate.currentConfiguration.uri.path;
+      // Wait for /splash to resolve authentication/guest routing.
+      if (loc == '/splash' && attempt < 15) {
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+        return tryNavigate(attempt + 1);
+      }
+      // Don't hijack /welcome before the user picks Sign In or Guest Mode.
+      if (loc == '/welcome' || loc == '/login' || loc == '/signup') {
+        return;
+      }
+      if (loc != '/import') {
+        router.push('/import');
+      }
+    }
+
+    tryNavigate();
+  }
+
   void _initShareReceiver() {
     final shareService = ref.read(incomingShareServiceProvider);
 
@@ -95,20 +118,16 @@ class _StudyVaultAppState extends ConsumerState<StudyVaultApp> {
     _shareSubscription = shareService.incomingShareStream.listen((items) {
       if (items.isNotEmpty && mounted) {
         ref.read(importProvider.notifier).stageItems(items);
-        final router = ref.read(appRouterProvider);
-        router.push('/import');
+        _openImportAfterSplash();
       }
     });
 
-    // 2. Check for cold-start share (when app was launched from Android Share Target)
+    // 2. Check for cold-start share (when app was launched from Android Share Target / Open With)
     Future.microtask(() async {
       final initialItems = await shareService.getInitialSharedItems();
       if (initialItems != null && initialItems.isNotEmpty && mounted) {
         await ref.read(importProvider.notifier).stageItems(initialItems);
-        if (mounted) {
-          final router = ref.read(appRouterProvider);
-          router.push('/import');
-        }
+        _openImportAfterSplash();
       }
     });
   }

@@ -6,6 +6,7 @@ import '../../domain/models/import_item.dart';
 import '../providers/import_provider.dart';
 import '../widgets/organize_sheet.dart';
 import 'package:study_vault/core/design/design_system.dart';
+import 'package:study_vault/core/design/widgets/full_content_viewer_sheet.dart';
 
 /// Screen presenting incoming or staged study materials ready for ingestion.
 /// Provides 1-tap Quick Save to Inbox, Save & Organize, duplicate handling, and progress feedback.
@@ -61,7 +62,7 @@ class ImportScreen extends ConsumerWidget {
           const SizedBox(height: AppSpacing.sm),
           Text(
             item.title,
-            style: AppTypography.body.copyWith(color: AppColors.primaryLight),
+            style: AppTypography.body.copyWith(color: Theme.of(context).colorScheme.secondary),
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
@@ -286,7 +287,7 @@ class ImportScreen extends ConsumerWidget {
                       ? state.progressCurrent / state.progressTotal
                       : null,
                   backgroundColor: AppColors.adaptiveBorder(context),
-                  valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primaryLight),
+                  valueColor: AlwaysStoppedAnimation<Color>(Theme.of(context).colorScheme.secondary),
                 ),
               ],
             ],
@@ -476,6 +477,75 @@ class ImportScreen extends ConsumerWidget {
                 ),
             ],
           ),
+
+          // Text / Link / Readable File Preview + View Full Content Button
+          if ((item.content != null && item.content!.trim().isNotEmpty) ||
+              (item.filePath != null &&
+                  FullContentViewerSheet.isReadableTextFile(
+                    fileName: item.originalFileName ?? item.title,
+                    mimeType: item.mimeType,
+                  ))) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(AppSpacing.sm),
+              decoration: BoxDecoration(
+                color: AppColors.adaptiveSurfaceSecondary(context),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: AppColors.adaptiveBorder(context)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (item.content != null && item.content!.trim().isNotEmpty) ...[
+                    Text(
+                      item.content!.trim(),
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.caption.copyWith(
+                        color: AppColors.adaptiveTextPrimary(context),
+                        height: 1.45,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                  ] else ...[
+                    Text(
+                      'Readable text document ready to preview.',
+                      style: AppTypography.caption.copyWith(
+                        color: AppColors.adaptiveTextSecondary(context),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                  ],
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      key: ValueKey('view_full_content_${item.id}'),
+                      style: TextButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        foregroundColor: Theme.of(context).colorScheme.secondary,
+                      ),
+                      onPressed: () => FullContentViewerSheet.show(
+                        context,
+                        title: item.title,
+                        content: item.content,
+                        filePath: item.filePath,
+                        typeLabel: item.type.label,
+                        sourceLabel: item.source,
+                      ),
+                      icon: const Icon(Icons.article_outlined, size: 15),
+                      label: const Text(
+                        'View Full Content',
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
 
           // Duplicate Notice
           if (isDuplicate) ...[
