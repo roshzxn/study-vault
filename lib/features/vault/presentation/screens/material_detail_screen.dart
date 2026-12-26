@@ -16,6 +16,7 @@ import '../widgets/ai_material_side_panel.dart';
 import '../widgets/material_preview_widget.dart';
 import 'package:study_vault/core/services/file_action_service.dart';
 import 'package:study_vault/core/design/design_system.dart';
+import 'package:study_vault/core/design/widgets/full_content_viewer_sheet.dart';
 
 /// Screen presenting comprehensive metadata, content preview, and actions for an academic material.
 class MaterialDetailScreen extends ConsumerStatefulWidget {
@@ -33,6 +34,7 @@ class MaterialDetailScreen extends ConsumerStatefulWidget {
 class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
   MaterialItem? _material;
   bool _isLoading = true;
+  bool _isTextExpanded = false;
 
   @override
   void initState() {
@@ -545,11 +547,15 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                               ),
                             ),
                             TextButton.icon(
-                              icon: const Icon(Icons.edit_outlined, size: 14, color: AppColors.primaryLight),
+                              icon: Icon(
+                                Icons.edit_outlined,
+                                size: 14,
+                                color: Theme.of(context).colorScheme.secondary,
+                              ),
                               label: Text(
                                 'Manage Labels',
                                 style: AppTypography.caption.copyWith(
-                                  color: AppColors.isDark(context) ? AppColors.primaryLight : AppColors.primary,
+                                  color: Theme.of(context).colorScheme.secondary,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -619,34 +625,156 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                     ),
                   ],
 
-                  // Text content preview if not rendered in main preview card
-                  if (material.type != VaultMaterialType.note && material.content != null && material.content!.isNotEmpty) ...[
+                  // Compact, click-to-expand Text Content card (avoids dumping 80KB+ PDFs directly into page)
+                  if (material.type != VaultMaterialType.note &&
+                      material.content != null &&
+                      material.content!.trim().isNotEmpty) ...[
                     const SizedBox(height: AppSpacing.md),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(AppSpacing.md),
-                      decoration: BoxDecoration(
-                        color: AppColors.adaptiveSurface(context),
-                        borderRadius: AppRadius.card,
-                        border: Border.all(color: AppColors.adaptiveBorder(context)),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Text Content',
-                            style: AppTypography.caption.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.adaptiveTextSecondary(context),
-                            ),
+                    Builder(
+                      builder: (context) {
+                        final rawText = material.content!.trim();
+                        final collapsedPreview = rawText
+                            .replaceAll(RegExp(r'\s+'), ' ')
+                            .trim();
+                        final previewText = collapsedPreview.length > 360
+                            ? '${collapsedPreview.substring(0, 360)}…'
+                            : collapsedPreview;
+                        final words = FullContentViewerSheet.countWords(rawText);
+                        final readTime = FullContentViewerSheet.readingTimeLabel(words);
+                        final accent = Theme.of(context).colorScheme.secondary;
+
+                        return Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(AppSpacing.md),
+                          decoration: BoxDecoration(
+                            color: AppColors.adaptiveSurface(context),
+                            borderRadius: AppRadius.card,
+                            border: Border.all(color: AppColors.adaptiveBorder(context)),
                           ),
-                          const SizedBox(height: AppSpacing.xs),
-                          Text(
-                            material.content!,
-                            style: AppTypography.body.copyWith(color: AppColors.adaptiveTextPrimary(context)),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              InkWell(
+                                borderRadius: BorderRadius.circular(8),
+                                onTap: () => setState(() => _isTextExpanded = !_isTextExpanded),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(vertical: 2),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          'Text Content',
+                                          style: AppTypography.caption.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColors.adaptiveTextSecondary(context),
+                                          ),
+                                        ),
+                                      ),
+                                      Text(
+                                        '$words words • $readTime',
+                                        style: AppTypography.caption.copyWith(
+                                          color: AppColors.adaptiveTextMuted(context),
+                                          fontSize: 11,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Icon(
+                                        _isTextExpanded
+                                            ? Icons.keyboard_arrow_up_rounded
+                                            : Icons.keyboard_arrow_down_rounded,
+                                        size: 18,
+                                        color: AppColors.adaptiveTextSecondary(context),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.xs),
+                              AnimatedSize(
+                                duration: const Duration(milliseconds: 220),
+                                curve: Curves.easeOutCubic,
+                                alignment: Alignment.topCenter,
+                                child: _isTextExpanded
+                                    ? ConstrainedBox(
+                                        constraints: const BoxConstraints(maxHeight: 260),
+                                        child: SingleChildScrollView(
+                                          child: SelectableText(
+                                            rawText.length > 12000
+                                                ? '${rawText.substring(0, 12000)}\n\n… (tap "View Full Content" to read all $words words)'
+                                                : rawText,
+                                            style: AppTypography.bodySmall.copyWith(
+                                              color: AppColors.adaptiveTextPrimary(context),
+                                              height: 1.5,
+                                            ),
+                                          ),
+                                        ),
+                                      )
+                                    : GestureDetector(
+                                        behavior: HitTestBehavior.opaque,
+                                        onTap: () => setState(() => _isTextExpanded = true),
+                                        child: Text(
+                                          previewText,
+                                          maxLines: 4,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: AppTypography.bodySmall.copyWith(
+                                            color: AppColors.adaptiveTextPrimary(context),
+                                            height: 1.45,
+                                          ),
+                                        ),
+                                      ),
+                              ),
+                              const SizedBox(height: 8),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.end,
+                                children: [
+                                  TextButton.icon(
+                                    key: const ValueKey('toggle_text_content_expand'),
+                                    style: TextButton.styleFrom(
+                                      visualDensity: VisualDensity.compact,
+                                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                      foregroundColor: AppColors.adaptiveTextSecondary(context),
+                                    ),
+                                    onPressed: () =>
+                                        setState(() => _isTextExpanded = !_isTextExpanded),
+                                    icon: Icon(
+                                      _isTextExpanded
+                                          ? Icons.unfold_less_rounded
+                                          : Icons.unfold_more_rounded,
+                                      size: 15,
+                                    ),
+                                    label: Text(
+                                      _isTextExpanded ? 'Show less' : 'Expand',
+                                      style: const TextStyle(fontSize: 12),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  TextButton.icon(
+                                    key: const ValueKey('material_view_full_content'),
+                                    style: TextButton.styleFrom(
+                                      visualDensity: VisualDensity.compact,
+                                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                      foregroundColor: accent,
+                                    ),
+                                    onPressed: () => FullContentViewerSheet.show(
+                                      context,
+                                      title: material.title,
+                                      content: rawText,
+                                      typeLabel: material.type.label,
+                                    ),
+                                    icon: const Icon(Icons.article_outlined, size: 15),
+                                    label: const Text(
+                                      'View Full Content',
+                                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
+                        );
+                      },
                     ),
                   ],
 

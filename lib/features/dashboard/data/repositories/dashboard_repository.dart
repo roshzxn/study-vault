@@ -197,17 +197,45 @@ class DashboardRepository {
         debugPrint('Error querying recent notes: $e');
       }
 
-      // Sort combined results chronologically descending
-      recentList.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-
-      if (recentList.length > limit) {
-        return recentList.sublist(0, limit);
+      // Deduplicate items mirrored across `materials` and `files`
+      // (prefer entries that carry a resolved subjectName, then newer timestamp).
+      final dedupedByKey = <String, DashboardRecentMaterial>{};
+      final seenIds = <String>{};
+      for (final item in recentList) {
+        if (item.id.isNotEmpty && seenIds.contains(item.id)) continue;
+        if (item.id.isNotEmpty) seenIds.add(item.id);
+        final key = _normalizeRecentKey(item.title, item.type);
+        final existing = dedupedByKey[key];
+        if (existing == null) {
+          dedupedByKey[key] = item;
+        } else if (existing.subjectName == null && item.subjectName != null) {
+          dedupedByKey[key] = item;
+        } else if (existing.subjectName == item.subjectName &&
+            item.createdAt.isAfter(existing.createdAt)) {
+          dedupedByKey[key] = item;
+        }
       }
+
+      final result = dedupedByKey.values.toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
+      if (result.length > limit) {
+        return result.sublist(0, limit);
+      }
+      return result;
     } catch (e) {
       debugPrint('Error compiling recent materials: $e');
     }
 
     return recentList;
+  }
+
+  static String _normalizeRecentKey(String rawTitle, String type) {
+    var stem = rawTitle.trim().toLowerCase();
+    stem = stem.replaceAll(RegExp(r'\.(pdf|docx?|pptx?|xlsx?|txt|md|markdown|csv|png|jpe?g|webp|mp3|m4a|wav|ogg)$'), '');
+    stem = stem.replaceAll(RegExp(r'[_\-]+'), ' ');
+    stem = stem.replaceAll(RegExp(r'\s+'), ' ').trim();
+    return '${type.trim().toLowerCase()}::$stem';
   }
 
   /// Retrieves unassigned/unfiled items pending organization in the Inbox.

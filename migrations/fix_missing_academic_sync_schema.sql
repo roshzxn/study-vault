@@ -124,6 +124,8 @@ ALTER TABLE IF EXISTS public.materials
     ADD COLUMN IF NOT EXISTS folder_id UUID REFERENCES public.folders(id) ON DELETE SET NULL,
     ADD COLUMN IF NOT EXISTS description TEXT,
     ADD COLUMN IF NOT EXISTS original_file_name TEXT,
+    ADD COLUMN IF NOT EXISTS content TEXT,
+    ADD COLUMN IF NOT EXISTS file_path TEXT,
     ADD COLUMN IF NOT EXISTS storage_path TEXT,
     ADD COLUMN IF NOT EXISTS mime_type TEXT,
     ADD COLUMN IF NOT EXISTS file_size BIGINT DEFAULT 0,
@@ -141,21 +143,57 @@ ALTER TABLE IF EXISTS public.materials
     ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
 
--- 7. Labels, Material Labels, Personal Topics soft-delete safety
-ALTER TABLE IF EXISTS public.labels
+-- 7. Labels, Material Labels, Personal Topics (create if missing + soft-delete safety)
+CREATE TABLE IF NOT EXISTS public.labels (
+    id TEXT PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    color_hex TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    deleted_at TIMESTAMPTZ
+);
+
+ALTER TABLE public.labels
+    ADD COLUMN IF NOT EXISTS color_hex TEXT,
     ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
 
-ALTER TABLE IF EXISTS public.material_labels
+CREATE TABLE IF NOT EXISTS public.material_labels (
+    material_id TEXT NOT NULL,
+    label_id TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    deleted_at TIMESTAMPTZ,
+    PRIMARY KEY (material_id, label_id)
+);
+
+ALTER TABLE public.material_labels
     ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
 
-ALTER TABLE IF EXISTS public.personal_topics
+CREATE TABLE IF NOT EXISTS public.personal_topics (
+    id TEXT PRIMARY KEY,
+    workspace_id TEXT NOT NULL,
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    description TEXT,
+    order_index INTEGER DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    deleted_at TIMESTAMPTZ
+);
+
+ALTER TABLE public.personal_topics
+    ADD COLUMN IF NOT EXISTS description TEXT,
+    ADD COLUMN IF NOT EXISTS order_index INTEGER DEFAULT 0,
     ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
 
 -- 8. Row Level Security policies (idempotent)
 ALTER TABLE public.academic_periods ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.academic_subjects ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.labels ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.material_labels ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.personal_topics ENABLE ROW LEVEL SECURITY;
 
 DO $$
 BEGIN
@@ -177,6 +215,51 @@ BEGIN
     ) THEN
         CREATE POLICY "Users manage own academic_subjects"
             ON public.academic_subjects FOR ALL
+            USING (auth.uid() = user_id)
+            WITH CHECK (auth.uid() = user_id);
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_policies
+        WHERE schemaname = 'public' AND tablename = 'labels'
+          AND policyname = 'Users manage own labels'
+    ) THEN
+        CREATE POLICY "Users manage own labels"
+            ON public.labels FOR ALL
+            USING (auth.uid() = user_id)
+            WITH CHECK (auth.uid() = user_id);
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_policies
+        WHERE schemaname = 'public' AND tablename = 'material_labels'
+          AND policyname = 'Users manage own material_labels'
+    ) THEN
+        CREATE POLICY "Users manage own material_labels"
+            ON public.material_labels FOR ALL
+            USING (
+                EXISTS (
+                    SELECT 1 FROM public.materials m
+                    WHERE m.id = material_labels.material_id
+                      AND m.user_id = auth.uid()
+                )
+            )
+            WITH CHECK (
+                EXISTS (
+                    SELECT 1 FROM public.materials m
+                    WHERE m.id = material_labels.material_id
+                      AND m.user_id = auth.uid()
+                )
+            );
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_policies
+        WHERE schemaname = 'public' AND tablename = 'personal_topics'
+          AND policyname = 'Users manage own personal_topics'
+    ) THEN
+        CREATE POLICY "Users manage own personal_topics"
+            ON public.personal_topics FOR ALL
             USING (auth.uid() = user_id)
             WITH CHECK (auth.uid() = user_id);
     END IF;

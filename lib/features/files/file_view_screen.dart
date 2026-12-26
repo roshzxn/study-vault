@@ -802,7 +802,7 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
 
               // Bottom Reader & Navigation Controls
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
                 decoration: BoxDecoration(
                   color: AppColors.adaptiveSurfaceElevated(context),
                   border: Border(top: BorderSide(color: AppColors.adaptiveBorder(context))),
@@ -814,18 +814,19 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
                   top: false,
                   child: Row(
                     children: [
-                      // Page Status & Navigation Chip (horizontally scrollable on narrow screens)
+                      // Page Status & Navigation Controls (compact so Zoom In never clips)
                       Expanded(
-                        child: SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               IconButton(
-                                icon: const Icon(Icons.chevron_left_rounded, size: 22),
+                                icon: const Icon(Icons.chevron_left_rounded, size: 20),
                                 tooltip: 'Previous Page',
                                 padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints(minWidth: 30, minHeight: 32),
+                                constraints: const BoxConstraints(minWidth: 28, minHeight: 30),
                                 onPressed: _currentPageNumber > 1
                                     ? () => _pdfViewerController.previousPage()
                                     : null,
@@ -837,7 +838,7 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
                                   onTap: _showJumpToPageDialog,
                                   borderRadius: BorderRadius.circular(12),
                                   child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
                                     decoration: BoxDecoration(
                                       borderRadius: BorderRadius.circular(12),
                                       border: Border.all(color: AppColors.adaptiveBorder(context)),
@@ -845,7 +846,11 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        const Icon(Icons.menu_book_rounded, size: 13, color: AppColors.primaryLight),
+                                        Icon(
+                                          Icons.menu_book_rounded,
+                                          size: 13,
+                                          color: Theme.of(context).colorScheme.secondary,
+                                        ),
                                         const SizedBox(width: 4),
                                         Text(
                                           "$_currentPageNumber/$_totalPageCount",
@@ -857,15 +862,14 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
                                 ),
                               ),
                               IconButton(
-                                icon: const Icon(Icons.chevron_right_rounded, size: 22),
+                                icon: const Icon(Icons.chevron_right_rounded, size: 20),
                                 tooltip: 'Next Page',
                                 padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints(minWidth: 30, minHeight: 32),
+                                constraints: const BoxConstraints(minWidth: 28, minHeight: 30),
                                 onPressed: _currentPageNumber < _totalPageCount
                                     ? () => _pdfViewerController.nextPage()
                                     : null,
                               ),
-                              const SizedBox(width: 2),
                               IconButton(
                                 icon: const Icon(Icons.zoom_out_rounded, size: 18),
                                 tooltip: 'Zoom Out',
@@ -891,19 +895,19 @@ class _FileViewScreenState extends ConsumerState<FileViewScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 6),
                       // AI Study Action Button
                       ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
+                          backgroundColor: Theme.of(context).colorScheme.primary,
                           foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                           minimumSize: Size.zero,
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         ),
                         onPressed: () => _showAiStudyDrawer(context, fileName),
-                        icon: const Icon(Icons.auto_awesome, size: 15),
+                        icon: const Icon(Icons.auto_awesome, size: 14),
                         label: const Text(
                           "AI Tools",
                           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
