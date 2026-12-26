@@ -6,7 +6,7 @@
 
 [![Version](https://img.shields.io/badge/Version-1.3.1%2B3-2563EB)](pubspec.yaml)
 [![Dart](https://img.shields.io/badge/Dart-%5E3.13.0-0175C2?logo=dart)](pubspec.yaml)
-[![SQLite](https://img.shields.io/badge/SQLite-Offline--First%20v8-003B57?logo=sqlite)](lib/core/database/local_db_service.dart)
+[![SQLite](https://img.shields.io/badge/SQLite-Offline--First%20v9-003B57?logo=sqlite)](lib/core/database/local_db_service.dart)
 [![Supabase](https://img.shields.io/badge/Supabase-Auth%20%26%20Cloud%20Sync-3ECF8E?logo=supabase)](https://supabase.com)
 [![AI](https://img.shields.io/badge/AI-Gemini%20%C2%B7%20Claude%20%C2%B7%20Ollama-8E75B2)](lib/core/ai/ai_config.dart)
 [![MCP](https://img.shields.io/badge/MCP-Ports%203333%20%2F%203334-111827)](mcp-server/README.md)
@@ -16,7 +16,7 @@
 ---
 
 ## 📖 Documentation
-- 🏗️ **[System Architecture Blueprint](docs/ARCHITECTURE.md)** — Multi-provider AI routing, RAG grounding pipeline, SQLite v8 schema (44 tables), sync, and MCP servers.
+- 🏗️ **[System Architecture Blueprint](docs/ARCHITECTURE.md)** — Multi-provider AI routing, RAG grounding pipeline, SQLite v9 schema (44 tables), sync, and MCP servers.
 - 🛡️ **[AI Grounding Policy](docs/AI_GROUNDING_POLICY.md)** — Strict Study Mode abstention, untrusted excerpt isolation, and citation validation rules.
 - 🧑‍🏫 **[User Guide](USER_GUIDE.md)** — Getting started, syllabus setup, import workflows, AI study tutor, and data controls.
 - 🛠️ **[Developer & Maintenance Guide](DEVELOPER_GUIDE.md)** — Database migrations, `--dart-define` configuration, and testing workflows.
@@ -34,7 +34,7 @@ lib/
 ├── core/
 │   ├── ai/         # AiOrchestrator, AiRouter, GroundingEnforcer, CitationValidator, HybridRetriever, Gemini/Claude/Ollama services
 │   ├── config/     # SupabaseConfig (--dart-define-from-file overrides)
-│   ├── database/   # LocalDbService (SQLite schema v8, 44 tables, 43 indexes, migrations 1→8)
+│   ├── database/   # LocalDbService (SQLite schema v9, 44 tables, 43 indexes, migrations 1→9)
 │   ├── design/     # Design system tokens, light/dark themes, Liquid Glass surfaces & widgets
 │   ├── providers/  # Shared core Riverpod providers
 │   ├── router/     # GoRouter declaration, session guards, debug-only /design-preview route
@@ -92,9 +92,9 @@ Managed under [`lib/core/ai/`](lib/core/ai/):
 
 ---
 
-## 💾 Local Database (SQLite v8)
+## 💾 Local Database (SQLite v9)
 
-Local persistence is managed by [`LocalDbService`](lib/core/database/local_db_service.dart) (`study_vault_local.db`, **schema version 8**, **44 tables**, **43 indexes**):
+Local persistence is managed by [`LocalDbService`](lib/core/database/local_db_service.dart) (`study_vault_local.db`, **schema version 9**, **44 tables**, **43 indexes**):
 
 - **Core Vault & Academic Hierarchy**: `workspaces`, `academic_structures`, `academic_years`, `academic_periods`, `academic_subjects`, `folders`, `materials`, `labels`, `material_labels`, `notes`, `files`, `personal_topics`.
 - **Planner, Study & Progress**: `academic_tasks`, `timetable_entries`, `academic_events`, `study_sessions`, `attendance_records`, `in_app_reminders`, `exam_goals`, `flashcards`, `study_stats`, `topic_progress`, `scratchpad`, `student_profiles`.

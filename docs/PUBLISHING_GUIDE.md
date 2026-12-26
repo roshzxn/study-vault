@@ -1,6 +1,6 @@
 # Study Vault — Production Publishing Guide (Google Play)
 
-**App Version:** `1.3.0+2` (bump `pubspec.yaml` build number `+3`, `+4`, ... for every upload)  
+**App Version:** `1.3.1+3` (bump `pubspec.yaml` build number `+4`, `+5`, ... for every upload)  
 **Package ID:** `com.mif.studyvault`  
 **Target SDK:** `36` (Android 16) · **Min SDK:** `24` (Android 7.0+)
 
@@ -51,12 +51,12 @@ Output bundle: `build/app/outputs/bundle/release/app-release.aab`
 - [ ] **Photo & Video Permissions:** Already clean — `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO`, and `READ_MEDIA_AUDIO` are explicitly removed in `AndroidManifest.xml` (uses Android System Photo Picker / SAF).
 - [ ] **Internal / Closed Testing:** Upload `.aab` to Internal Testing first, verify install, Guest Mode (`/welcome`), sign-in, PDF import, OCR scan, AI Study Mode, Day-Order timetable, and Cloud Sync on a real device.
 - [ ] **Store Assets:** App icon (`512×512` PNG), feature graphic (`1024×500`), and 4–8 phone screenshots (`1080×2392` from your V2439).
-- [ ] **Version Bump:** Update `version: 1.3.0+3` in `pubspec.yaml` (and `profile_screen.dart` subtitle if desired) before subsequent uploads.
+- [ ] **Version Bump:** Update `version: 1.3.1+4` in `pubspec.yaml` (and `profile_screen.dart` subtitle if desired) before subsequent uploads.
 - [ ] **Push to GitHub:** Push your 13+ commits on `feat/ui-redesign-and-academic-planner` and merge into `main` when ready.
 
 ---
 
 ## Optional Future Improvements
 - Upgrade Gradle (`8.14.0 → 9.1.0`), AGP (`8.11.1 → 9.0.1`), and Kotlin (`2.2.20 → 2.3.20`) before the next major Flutter upgrade.
-- Replace discontinued `flutter_markdown` with `flutter_markdown_plus`.
+- ~~Replace discontinued `flutter_markdown` with `flutter_markdown_plus`.~~ *(Completed in post-v1.3.1 cleanup.)*
 - Move AI calls behind a Supabase Edge Function proxy if you want to provide built-in AI credits without users entering BYOK keys.

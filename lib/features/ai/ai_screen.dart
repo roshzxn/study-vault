@@ -463,6 +463,7 @@ class _AIScreenState extends ConsumerState<AIScreen> {
             width: 36,
             height: 36,
             child: PopupMenuButton<String>(
+              key: const ValueKey('ai_more_options_button'),
               icon: const Icon(Icons.more_horiz_rounded, size: 21),
               tooltip: 'More Options',
               padding: EdgeInsets.zero,
@@ -493,6 +494,7 @@ class _AIScreenState extends ConsumerState<AIScreen> {
               },
               itemBuilder: (_) => const [
                 PopupMenuItem(
+                  key: ValueKey('voice_study_mode_button'),
                   value: 'voice',
                   child: ListTile(
                     dense: true,
@@ -502,6 +504,7 @@ class _AIScreenState extends ConsumerState<AIScreen> {
                   ),
                 ),
                 PopupMenuItem(
+                  key: ValueKey('export_chat_button'),
                   value: 'export',
                   child: ListTile(
                     dense: true,

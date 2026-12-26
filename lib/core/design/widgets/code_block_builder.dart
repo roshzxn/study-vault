@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_markdown/flutter_markdown.dart';
+import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import '../tokens/tokens.dart';
 
-/// Lightweight syntax highlighter for `flutter_markdown` fenced code blocks
+/// Lightweight syntax highlighter for `flutter_markdown_plus` fenced code blocks
 /// without requiring additional third-party dependencies.
 class StudyVaultSyntaxHighlighter extends SyntaxHighlighter {
   final BuildContext context;

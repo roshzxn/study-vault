@@ -405,7 +405,9 @@ class AcademicWorkspaceRepository {
           }
         }
 
-        // Ensure at most one is_current = 1 period per workspace
+        // Ensure at most one is_current = 1 period per workspace.
+        // Prefer the period with actual subjects/materials/folders so merging
+        // duplicate workspaces never hides a populated semester behind an empty default.
         final currentRows = await txn.query(
           'academic_periods',
           where: 'workspace_id = ? AND is_current = 1 AND deleted_at IS NULL',
@@ -413,12 +415,41 @@ class AcademicWorkspaceRepository {
           orderBy: 'updated_at DESC, created_at DESC',
         );
         if (currentRows.length > 1) {
-          for (final extra in currentRows.skip(1)) {
+          final scoredCurrent = <({Map<String, dynamic> row, int count})>[];
+          for (final row in currentRows) {
+            final id = row['id'] as String;
+            final cSubj = Sqflite.firstIntValue(await txn.rawQuery(
+                  'SELECT COUNT(*) FROM academic_subjects WHERE academic_period_id = ? AND deleted_at IS NULL',
+                  [id],
+                )) ??
+                0;
+            final cMats = Sqflite.firstIntValue(await txn.rawQuery(
+                  'SELECT COUNT(*) FROM materials WHERE academic_period_id = ? AND deleted_at IS NULL',
+                  [id],
+                )) ??
+                0;
+            final cFolders = Sqflite.firstIntValue(await txn.rawQuery(
+                  'SELECT COUNT(*) FROM folders WHERE academic_period_id = ? AND deleted_at IS NULL',
+                  [id],
+                )) ??
+                0;
+            scoredCurrent.add((row: row, count: cSubj * 10 + cMats * 5 + cFolders * 2));
+          }
+          scoredCurrent.sort((a, b) {
+            final cmp = b.count.compareTo(a.count);
+            if (cmp != 0) return cmp;
+            final updCmp = (b.row['updated_at']?.toString() ?? '')
+                .compareTo(a.row['updated_at']?.toString() ?? '');
+            if (updCmp != 0) return updCmp;
+            return (b.row['created_at']?.toString() ?? '')
+                .compareTo(a.row['created_at']?.toString() ?? '');
+          });
+          for (final extra in scoredCurrent.skip(1)) {
             await txn.update(
               'academic_periods',
               {'is_current': 0, 'updated_at': now},
               where: 'id = ?',
-              whereArgs: [extra['id']],
+              whereArgs: [extra.row['id']],
             );
           }
         }
@@ -597,16 +628,66 @@ class AcademicWorkspaceRepository {
   }
 
   /// Gets the designated CURRENT academic period for a workspace.
+  ///
+  /// When exactly one period is marked `is_current = 1`, that period is returned
+  /// untouched (so a freshly started empty semester stays active). If multiple
+  /// or zero rows are marked current, prefers the period with the most subjects,
+  /// materials, and folders before breaking ties by recency.
   Future<AcademicPeriodEntity?> getCurrentPeriod(String workspaceId) async {
     final db = await _localDb.database;
-    final rows = await db.query(
+    final currentRows = await db.query(
       'academic_periods',
       where: 'workspace_id = ? AND is_current = 1 AND deleted_at IS NULL',
       whereArgs: [workspaceId],
-      limit: 1,
+      orderBy: 'updated_at DESC, created_at DESC',
     );
-    if (rows.isEmpty) return null;
-    return AcademicPeriodEntity.fromJson(rows.first);
+    if (currentRows.length == 1) {
+      return AcademicPeriodEntity.fromJson(currentRows.first);
+    }
+
+    final candidates = currentRows.isNotEmpty
+        ? currentRows
+        : await db.query(
+            'academic_periods',
+            where: 'workspace_id = ? AND deleted_at IS NULL',
+            whereArgs: [workspaceId],
+            orderBy: 'updated_at DESC, created_at DESC',
+          );
+    if (candidates.isEmpty) return null;
+    if (candidates.length == 1) {
+      return AcademicPeriodEntity.fromJson(candidates.first);
+    }
+
+    final scored = <({Map<String, dynamic> row, int count})>[];
+    for (final row in candidates) {
+      final id = row['id'] as String;
+      final cSubj = Sqflite.firstIntValue(await db.rawQuery(
+            'SELECT COUNT(*) FROM academic_subjects WHERE academic_period_id = ? AND deleted_at IS NULL',
+            [id],
+          )) ??
+          0;
+      final cMats = Sqflite.firstIntValue(await db.rawQuery(
+            'SELECT COUNT(*) FROM materials WHERE academic_period_id = ? AND deleted_at IS NULL',
+            [id],
+          )) ??
+          0;
+      final cFolders = Sqflite.firstIntValue(await db.rawQuery(
+            'SELECT COUNT(*) FROM folders WHERE academic_period_id = ? AND deleted_at IS NULL',
+            [id],
+          )) ??
+          0;
+      scored.add((row: row, count: cSubj * 10 + cMats * 5 + cFolders * 2));
+    }
+    scored.sort((a, b) {
+      final cmp = b.count.compareTo(a.count);
+      if (cmp != 0) return cmp;
+      final updCmp = (b.row['updated_at']?.toString() ?? '')
+          .compareTo(a.row['updated_at']?.toString() ?? '');
+      if (updCmp != 0) return updCmp;
+      return (b.row['created_at']?.toString() ?? '')
+          .compareTo(a.row['created_at']?.toString() ?? '');
+    });
+    return AcademicPeriodEntity.fromJson(scored.first.row);
   }
 
   /// Fetches an academic period by ID.

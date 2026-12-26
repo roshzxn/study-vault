@@ -287,7 +287,7 @@ void main() {
   });
 
   group('AIScreen Voice Study Trigger Button Integration', () {
-    testWidgets('AIScreen has prominent Headset button in AppBar', (tester) async {
+    testWidgets('AIScreen exposes Voice Study Mode inside More Options menu', (tester) async {
       await tester.pumpWidget(
         const ProviderScope(
           child: MaterialApp(
@@ -295,6 +295,9 @@ void main() {
           ),
         ),
       );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('ai_more_options_button')));
       await tester.pumpAndSettle();
 
       expect(find.byKey(const ValueKey('voice_study_mode_button')), findsOneWidget);

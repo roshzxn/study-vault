@@ -3,7 +3,7 @@
 **Document Version:** 3.0.0  
 **App Version:** `1.3.1+3` (`pubspec.yaml`)  
 **Target Codebase:** Study Vault (`study-vault-final`)  
-**Framework:** Flutter (Dart `^3.13.0`), SQLite (Schema v8, 44 Tables), Supabase PostgreSQL, TypeScript MCP Servers  
+**Framework:** Flutter (Dart `^3.13.0`), SQLite (Schema v9, 44 Tables), Supabase PostgreSQL, TypeScript MCP Servers  
 
 ---
 
@@ -45,7 +45,7 @@ graph TD
     end
 
     subgraph DATA["Data & Sync Layer"]
-        LDB["LocalDbService (SQLite v8, 44 Tables, 43 Indexes)"]
+        LDB["LocalDbService (SQLite v9, 44 Tables, 43 Indexes)"]
         OB["OutboxRepository (outbox_operations)"]
         SE["SyncEngine (Supabase PostgreSQL)"]
 
@@ -132,9 +132,9 @@ sequenceDiagram
 
 ---
 
-## 3. Database Architecture (SQLite Schema v8)
+## 3. Database Architecture (SQLite Schema v9)
 
-The local SQLite database (`study_vault_local.db`) is managed by [`LocalDbService`](../lib/core/database/local_db_service.dart) at **schema version `8`** with **44 tables** and **43 indexes**.
+The local SQLite database (`study_vault_local.db`) is managed by [`LocalDbService`](../lib/core/database/local_db_service.dart) at **schema version `9`** with **44 tables** and **43 indexes**.
 
 ### 3.1. Complete Table Inventory (44 Tables)
 | Domain | Tables |
@@ -146,7 +146,7 @@ The local SQLite database (`study_vault_local.db`) is managed by [`LocalDbServic
 | **Classrooms (6)** | `classrooms`, `classroom_topics`, `classroom_items`, `classroom_announcements`, `classroom_members`, `classroom_submissions` |
 | **Offline Sync (2)** | `outbox_operations`, `sync_metadata` |
 
-### 3.2. Key Table Schemas & Recent Upgrades (v7 → v8)
+### 3.2. Key Table Schemas & Recent Upgrades (v7 → v9)
 1. **`document_chunks`**:
    - Columns: `id`, `material_id`, `user_id`, `workspace_id`, `academic_period_id`, `subject_id`, `folder_id`, `page_number`, `chunk_index`, `text` (NOT `content`), `embedding`, `token_count`, `metadata`, `created_at`, `updated_at`.
    - Composite indexes: `idx_doc_chunks_user_material`, `idx_doc_chunks_user_ws`, `idx_doc_chunks_user_subj`.
@@ -156,7 +156,9 @@ The local SQLite database (`study_vault_local.db`) is managed by [`LocalDbServic
 3. **Academic Planner v8 Upgrade (`_upgradeToVersion8` / `_createPlannerV8Tables`)**:
    - Added tables: `academic_tasks`, `timetable_entries`, `academic_events`, `study_sessions`, `attendance_records`, `in_app_reminders`, `student_profiles`.
    - Extended existing tables with additive columns: `academic_structures` (`education_level`, `daily_study_goal_minutes`, `study_preferences_json`), `academic_subjects` (`teacher_name`, `room`, `color_hex`, `target_attendance_percent`, `credits`), `exam_goals` (user/workspace/period/subject/time/room/difficulty/completion/reminders/notes), and `flashcards` (SM-2 fields: `next_review_date`, `interval_days`, `repetitions`, `ease_factor`).
-4. **`outbox_operations`**:
+4. **Sync Schema v9 Upgrade**:
+   - Added `academic_years.updated_at` for deterministic incremental Supabase sync.
+5. **`outbox_operations`**:
    - Columns: `id`, `user_id`, `entity_type`, `entity_id`, `operation`, `payload`, `created_at`, `updated_at`, `attempt_count`, `status`, `last_error`, `next_retry_at`.
    - Indexes: `idx_outbox_user_status`, `idx_outbox_retry`.
    - Backoff schedule in `OutboxRepository` (`lib/features/sync/data/repositories/outbox_repository.dart`): **5s, 15s, 60s, 300s, 900s** before terminal failure.
