@@ -4,7 +4,7 @@
 
 **Study Vault** is an offline-first, student-centric academic companion and knowledge repository built with **Flutter**, **SQLite**, and **Supabase**. It helps students organize notes, PDFs, and lecture materials into structured academic workspaces, plan exams and timetables, collaborate via sharing and classrooms, and study with a multi-provider, strictly grounded AI tutor.
 
-[![Version](https://img.shields.io/badge/Version-1.3.0%2B2-2563EB)](pubspec.yaml)
+[![Version](https://img.shields.io/badge/Version-1.3.1%2B3-2563EB)](pubspec.yaml)
 [![Dart](https://img.shields.io/badge/Dart-%5E3.13.0-0175C2?logo=dart)](pubspec.yaml)
 [![SQLite](https://img.shields.io/badge/SQLite-Offline--First%20v8-003B57?logo=sqlite)](lib/core/database/local_db_service.dart)
 [![Supabase](https://img.shields.io/badge/Supabase-Auth%20%26%20Cloud%20Sync-3ECF8E?logo=supabase)](https://supabase.com)
@@ -20,7 +20,7 @@
 - 🛡️ **[AI Grounding Policy](docs/AI_GROUNDING_POLICY.md)** — Strict Study Mode abstention, untrusted excerpt isolation, and citation validation rules.
 - 🧑‍🏫 **[User Guide](USER_GUIDE.md)** — Getting started, syllabus setup, import workflows, AI study tutor, and data controls.
 - 🛠️ **[Developer & Maintenance Guide](DEVELOPER_GUIDE.md)** — Database migrations, `--dart-define` configuration, and testing workflows.
-- 🚀 **[Release Notes (Historical v1.0.0)](RELEASE_NOTES.md)** — Original v1.0.0 release summary (current app version in `pubspec.yaml` is `1.3.0+2`).
+- 🚀 **[Release Notes (Historical v1.0.0)](RELEASE_NOTES.md)** — Original v1.0.0 release summary (current app version in `pubspec.yaml` is `1.3.1+3`).
 - 🔌 **[MCP Server (`mcp-server/`)](mcp-server/README.md)** · **[Antigravity MCP (`antigravity-mcp/`)](antigravity-mcp/README.md)** — Optional Node/TypeScript MCP bridges.
 
 ---

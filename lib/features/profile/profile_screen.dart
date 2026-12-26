@@ -69,7 +69,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Version 1.3.0+2 • Academic Edition',
+            'Version 1.3.1+3 • Academic Edition',
             style: AppTypography.body.copyWith(
               fontWeight: FontWeight.bold,
               color: textPrimary,
@@ -598,7 +598,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       icon: CupertinoIcons.info_circle_fill,
                       iconBackgroundColor: textSecondary,
                       title: 'About Study Vault',
-                      subtitle: 'v1.3.0+2 • Academic Edition',
+                      subtitle: 'v1.3.1+3 • Academic Edition',
                       onTap: () => _showAboutDialog(context),
                     ),
                     AppGroupedTile(

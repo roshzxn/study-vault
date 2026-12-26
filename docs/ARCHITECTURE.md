@@ -1,7 +1,7 @@
 # Study Vault — System Architecture & Engineering Blueprint
 
 **Document Version:** 3.0.0  
-**App Version:** `1.3.0+2` (`pubspec.yaml`)  
+**App Version:** `1.3.1+3` (`pubspec.yaml`)  
 **Target Codebase:** Study Vault (`study-vault-final`)  
 **Framework:** Flutter (Dart `^3.13.0`), SQLite (Schema v8, 44 Tables), Supabase PostgreSQL, TypeScript MCP Servers  
 
