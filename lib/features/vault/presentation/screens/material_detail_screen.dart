@@ -385,6 +385,7 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
         heroTag: 'material_ai_fab_${material.id}',
         materialId: material.id,
         materialTitle: material.title,
+        subject: material.subjectName,
         initialQuery: 'Summarize the core concepts and exam insights in "${material.title}".',
         bottomOffset: 16.0,
       ),
@@ -739,12 +740,16 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                             ),
                             // AI Assistant
                             ElevatedButton.icon(
-                              icon: const Icon(Icons.psychology_outlined, size: 18, color: AppColors.primaryLight),
+                              icon: Icon(
+                                Icons.psychology_outlined,
+                                size: 18,
+                                color: Theme.of(context).colorScheme.secondary,
+                              ),
                               label: const Text('AI Assistant'),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.primary.withValues(alpha: 0.12),
-                                foregroundColor: AppColors.isDark(context) ? AppColors.primaryLight : AppColors.primary,
-                                side: const BorderSide(color: AppColors.primaryLight),
+                                backgroundColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.12),
+                                foregroundColor: Theme.of(context).colorScheme.secondary,
+                                side: BorderSide(color: Theme.of(context).colorScheme.secondary),
                                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                                 shape: const RoundedRectangleBorder(borderRadius: AppRadius.button),
                               ),

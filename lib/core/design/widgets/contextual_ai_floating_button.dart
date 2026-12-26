@@ -85,6 +85,52 @@ class ContextualAiFloatingButton extends StatelessWidget {
     return 'Ask Study Vault AI';
   }
 
+  /// Opens a fresh, context-scoped AI chat outside `ShellRoute` so tapping the
+  /// floating AI button from any material/PDF/subject screen works reliably,
+  /// preserves long queries without URL-encoding truncation, and returns cleanly
+  /// on Back.
+  static void openContextAi(
+    BuildContext context, {
+    String? subject,
+    String? materialId,
+    String? materialTitle,
+    String? folderId,
+    String? folderName,
+    String? mode,
+    String? initialQuery,
+    bool startFreshSession = true,
+  }) {
+    final extra = <String, dynamic>{
+      if (subject != null && subject.trim().isNotEmpty) 'subject': subject.trim(),
+      if (materialId != null && materialId.trim().isNotEmpty)
+        'materialId': materialId.trim(),
+      if (materialTitle != null && materialTitle.trim().isNotEmpty)
+        'materialTitle': materialTitle.trim(),
+      if (folderId != null && folderId.trim().isNotEmpty)
+        'folderId': folderId.trim(),
+      if (folderName != null && folderName.trim().isNotEmpty)
+        'folderName': folderName.trim(),
+      if (mode != null && mode.trim().isNotEmpty) 'mode': mode.trim(),
+      if (initialQuery != null && initialQuery.trim().isNotEmpty)
+        'query': initialQuery.trim(),
+      'startFreshSession': startFreshSession,
+    };
+
+    try {
+      context.push('/ai/context', extra: extra);
+    } catch (_) {
+      final params = <String, String>{
+        for (final entry in extra.entries)
+          if (entry.value is String) entry.key: entry.value as String,
+      };
+      final targetUri = Uri(
+        path: '/ai',
+        queryParameters: params.isNotEmpty ? params : null,
+      );
+      context.push(targetUri.toString());
+    }
+  }
+
   void _handleTap(BuildContext context) {
     HapticFeedback.lightImpact();
     if (onTap != null) {
@@ -92,31 +138,15 @@ class ContextualAiFloatingButton extends StatelessWidget {
       return;
     }
 
-    final params = <String, String>{};
-    if (subject != null && subject!.trim().isNotEmpty) {
-      params['subject'] = subject!.trim();
-    }
-    if (materialId != null && materialId!.trim().isNotEmpty) {
-      params['materialId'] = materialId!.trim();
-    }
-    if (materialTitle != null && materialTitle!.trim().isNotEmpty) {
-      params['materialTitle'] = materialTitle!.trim();
-    }
-    if (folderId != null && folderId!.trim().isNotEmpty) {
-      params['folderId'] = folderId!.trim();
-    }
-    if (folderName != null && folderName!.trim().isNotEmpty) {
-      params['folderName'] = folderName!.trim();
-    }
-    if (initialQuery != null && initialQuery!.trim().isNotEmpty) {
-      params['query'] = initialQuery!.trim();
-    }
-
-    final targetUri = Uri(
-      path: '/ai',
-      queryParameters: params.isNotEmpty ? params : null,
+    openContextAi(
+      context,
+      subject: subject,
+      materialId: materialId,
+      materialTitle: materialTitle,
+      folderId: folderId,
+      folderName: folderName,
+      initialQuery: initialQuery,
     );
-    context.push(targetUri.toString());
   }
 
   @override
@@ -222,18 +252,22 @@ class ContextualAiFloatingButton extends StatelessWidget {
       ),
     );
 
-    final buttonWidget = DecoratedBox(
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        boxShadow: AppElevation.glassOrb(const Color(0xFF7B5CF6), isDark),
-      ),
-      child: ClipOval(
-        child: sigma > 0
-            ? BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
-                child: orbInner,
-              )
-            : orbInner,
+    final buttonWidget = Semantics(
+      button: true,
+      label: _computedTooltip(),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          boxShadow: AppElevation.glassOrb(accent.primary, isDark),
+        ),
+        child: ClipOval(
+          child: sigma > 0
+              ? BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+                  child: orbInner,
+                )
+              : orbInner,
+        ),
       ),
     );
 

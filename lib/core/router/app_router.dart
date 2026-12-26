@@ -277,6 +277,27 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           materialId: state.pathParameters['id']!,
         ),
       ),
+      GoRoute(
+        path: '/ai/context',
+        builder: (context, state) {
+          final queryParams = state.uri.queryParameters;
+          final extra = _asStringMap(state.extra);
+          final folderName = queryParams['folderName'] ?? extra?['folderName'] as String?;
+          String? query = queryParams['query'] ?? extra?['query'] as String?;
+          if (query == null && folderName != null && folderName.trim().isNotEmpty) {
+            query = 'Help me review the study materials in the "$folderName" folder.';
+          }
+          final startFresh = (extra?['startFreshSession'] as bool?) ?? true;
+          return AIScreen(
+            initialSubject: queryParams['subject'] ?? extra?['subject'] as String?,
+            initialMaterialId: queryParams['materialId'] ?? extra?['materialId'] as String?,
+            initialMaterialTitle: queryParams['materialTitle'] ?? extra?['materialTitle'] as String?,
+            initialMode: queryParams['mode'] ?? extra?['mode'] as String?,
+            initialQuery: query,
+            startFreshSession: startFresh,
+          );
+        },
+      ),
       GoRoute(path: '/import', builder: (context, state) => const ImportScreen()),
       GoRoute(path: '/add', redirect: (_, _) => '/library'),
       GoRoute(path: '/scan', builder: (context, state) => const ScanScreen()),

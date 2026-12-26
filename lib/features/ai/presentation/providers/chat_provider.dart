@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sqflite/sqflite.dart';
 import 'package:study_vault/core/ai/ai_models.dart';
 import 'package:study_vault/core/ai/llm_service.dart';
+import 'package:study_vault/core/database/local_db_service.dart';
 import 'package:study_vault/core/providers/ai_providers.dart';
 import 'package:study_vault/features/ai/data/repositories/ai_conversation_repository.dart';
 
@@ -547,6 +549,38 @@ class ChatNotifier extends StateNotifier<ChatState> {
 
     try {
       final orchestrator = ref.read(aiOrchestratorProvider);
+
+      // Auto-index unindexed single material so tapping the floating AI button
+      // on a freshly uploaded PDF/note doesn't immediately abstain.
+      final targetMatId = state.activeMaterialId;
+      if (state.isStudyMode &&
+          targetMatId != null &&
+          targetMatId.isNotEmpty &&
+          orchestrator.documentProcessor != null) {
+        try {
+          final db = await LocalDbService.instance.database;
+          final chunkCount = Sqflite.firstIntValue(await db.rawQuery(
+                'SELECT COUNT(*) FROM document_chunks WHERE material_id = ?',
+                [targetMatId],
+              )) ??
+              0;
+          if (chunkCount == 0 && !cancelToken.isCancelled) {
+            state = state.copyWith(statusMessage: 'Preparing document for AI...');
+            await orchestrator.indexMaterial(targetMatId);
+            if (!cancelToken.isCancelled && mounted) {
+              state = state.copyWith(clearStatus: true);
+            }
+          }
+        } catch (indexErr) {
+          debugPrint('ChatNotifier: auto-index skipped for $targetMatId: $indexErr');
+          if (mounted) {
+            state = state.copyWith(clearStatus: true);
+          }
+        }
+      }
+
+      if (cancelToken.isCancelled) return;
+
       final priorHistory = state.messages
           .where((m) => !m.isPartial && m.content.isNotEmpty && m.id != userMsg.id)
           .toList();

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:study_vault/core/ai/ai_config.dart';
 import 'package:study_vault/core/design/widgets/contextual_ai_floating_button.dart';
@@ -125,6 +126,64 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       expect(find.text('Anthropic Claude API Key'), findsOneWidget);
+    });
+  });
+
+  group('ContextualAiFloatingButton routing outside ShellRoute', () {
+    testWidgets('navigates to /ai/context with typed extra and returns cleanly on back', (tester) async {
+      Map<String, dynamic>? receivedExtra;
+      final router = GoRouter(
+        initialLocation: '/material/mat_1',
+        routes: [
+          GoRoute(
+            path: '/material/:id',
+            builder: (context, state) => const Scaffold(
+              floatingActionButton: ContextualAiFloatingButton(
+                heroTag: 'test_mat_fab',
+                materialId: 'mat_1',
+                materialTitle: 'Computer Networks Notes',
+                subject: 'Computer Networks',
+                initialQuery: 'Summarize "Computer Networks Notes".',
+                bottomOffset: 76.0,
+              ),
+              body: Center(child: Text('Material Screen')),
+            ),
+          ),
+          GoRoute(
+            path: '/ai/context',
+            builder: (context, state) {
+              receivedExtra = state.extra as Map<String, dynamic>?;
+              return Scaffold(
+                body: Center(
+                  child: ElevatedButton(
+                    onPressed: () => context.pop(),
+                    child: const Text('Back to Material'),
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Material Screen'), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.auto_awesome_rounded));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Back to Material'), findsOneWidget);
+      expect(receivedExtra?['materialId'], 'mat_1');
+      expect(receivedExtra?['materialTitle'], 'Computer Networks Notes');
+      expect(receivedExtra?['subject'], 'Computer Networks');
+      expect(receivedExtra?['query'], 'Summarize "Computer Networks Notes".');
+      expect(receivedExtra?['startFreshSession'], isTrue);
+
+      await tester.tap(find.text('Back to Material'));
+      await tester.pumpAndSettle();
+      expect(find.text('Material Screen'), findsOneWidget);
     });
   });
 }
