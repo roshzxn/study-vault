@@ -37,7 +37,7 @@ class LocalDbService {
     String path = _customPath ?? join(await getDatabasesPath(), 'study_vault_local.db');
     return await openDatabase(
       path,
-      version: 9,
+      version: 10,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
       onOpen: _onOpen,
@@ -291,11 +291,47 @@ class LocalDbService {
     if (oldVersion < 9) {
       await _upgradeToVersion9(db);
     }
+
+    if (oldVersion < 10) {
+      await _upgradeToVersion10(db);
+    }
   }
 
   Future<void> _upgradeToVersion9(Database db) async {
     // Align academic_years with Supabase LWW timestamp column
     await _safeExecute(db, 'ALTER TABLE academic_years ADD COLUMN updated_at TEXT');
+  }
+
+  Future<void> _upgradeToVersion10(Database db) async {
+    // Real Google Classroom sync metadata (backwards-compatible additive columns)
+    await _safeExecute(db, "ALTER TABLE classrooms ADD COLUMN source TEXT DEFAULT 'local'");
+    await _safeExecute(db, 'ALTER TABLE classrooms ADD COLUMN external_id TEXT');
+    await _safeExecute(db, 'ALTER TABLE classrooms ADD COLUMN external_url TEXT');
+    await _safeExecute(db, 'ALTER TABLE classrooms ADD COLUMN google_account_email TEXT');
+    await _safeExecute(db, 'ALTER TABLE classrooms ADD COLUMN last_synced_at TEXT');
+    await _safeExecute(db, 'CREATE INDEX IF NOT EXISTS idx_classrooms_external ON classrooms(source, external_id)');
+
+    await _safeExecute(db, 'ALTER TABLE classroom_topics ADD COLUMN external_id TEXT');
+
+    await _safeExecute(db, 'ALTER TABLE classroom_items ADD COLUMN external_id TEXT');
+    await _safeExecute(db, 'ALTER TABLE classroom_items ADD COLUMN external_url TEXT');
+    await _safeExecute(db, 'ALTER TABLE classroom_items ADD COLUMN attachments_json TEXT');
+    await _safeExecute(db, "ALTER TABLE classroom_items ADD COLUMN state TEXT DEFAULT 'PUBLISHED'");
+
+    await _safeExecute(db, 'ALTER TABLE classroom_submissions ADD COLUMN external_id TEXT');
+    await _safeExecute(db, 'ALTER TABLE classroom_submissions ADD COLUMN external_state TEXT');
+    await _safeExecute(db, 'ALTER TABLE classroom_submissions ADD COLUMN late INTEGER DEFAULT 0');
+    await _safeExecute(db, 'ALTER TABLE classroom_submissions ADD COLUMN alternate_link TEXT');
+
+    await _safeExecute(db, 'ALTER TABLE classroom_announcements ADD COLUMN external_id TEXT');
+    await _safeExecute(db, 'ALTER TABLE classroom_announcements ADD COLUMN external_url TEXT');
+    await _safeExecute(db, 'ALTER TABLE classroom_announcements ADD COLUMN attachments_json TEXT');
+
+    await _safeExecute(db, 'ALTER TABLE academic_events ADD COLUMN external_id TEXT');
+    await _safeExecute(db, 'CREATE INDEX IF NOT EXISTS idx_events_external ON academic_events(external_id)');
+
+    await _safeExecute(db, 'ALTER TABLE materials ADD COLUMN external_id TEXT');
+    await _safeExecute(db, 'CREATE INDEX IF NOT EXISTS idx_materials_external ON materials(external_id)');
   }
 
   Future<void> _upgradeToVersion7(Database db) async {
@@ -1107,6 +1143,9 @@ class LocalDbService {
     // Ensure Phase 13 Student Academic Planner v8 tables & columns exist
     await _createPlannerV8Tables(db);
 
+    // Ensure Google Classroom v10 additive columns exist on older & freshly created DB files
+    await _upgradeToVersion10(db);
+
     // Clean up any legacy preseeded items or pre-fix prompt-leaked caches
     try {
       await db.delete('folders', where: "id IN ('folder_dbms', 'folder_os', 'folder_cn', 'folder_ai')");
@@ -1865,6 +1904,20 @@ class LocalDbService {
       'classrooms',
       where: 'UPPER(code) = ?',
       whereArgs: [code.trim().toUpperCase()],
+      limit: 1,
+    );
+    return res.isNotEmpty ? res.first : null;
+  }
+
+  Future<Map<String, dynamic>?> getClassroomByExternalId(
+    String externalId, {
+    String source = 'google_classroom',
+  }) async {
+    final db = await database;
+    final res = await db.query(
+      'classrooms',
+      where: 'source = ? AND external_id = ?',
+      whereArgs: [source, externalId],
       limit: 1,
     );
     return res.isNotEmpty ? res.first : null;

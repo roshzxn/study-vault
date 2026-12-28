@@ -7,6 +7,8 @@ import 'package:study_vault/core/database/local_db_service.dart';
 import 'package:study_vault/core/design/tokens/tokens.dart';
 import 'package:study_vault/core/design/widgets/widgets.dart';
 import 'package:study_vault/features/auth/presentation/providers/auth_provider.dart';
+import 'package:study_vault/features/classroom/presentation/providers/google_classroom_provider.dart';
+import 'package:study_vault/features/classroom/presentation/widgets/google_classroom_sheet.dart';
 
 const _kDailyRemindersKey = 'sv_pref_daily_reminders';
 const _kSoundEffectsKey = 'sv_pref_sound_effects';
@@ -224,6 +226,20 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
                           subtitle: 'Receive a password reset link via email',
                           onTap: () => _handlePasswordReset(email),
                         ),
+                      Consumer(
+                        builder: (context, ref, _) {
+                          final gc = ref.watch(googleClassroomProvider);
+                          return AppGroupedTile(
+                            icon: Icons.school_rounded,
+                            iconBackgroundColor: AppColors.emerald,
+                            title: 'Google Classroom',
+                            subtitle: gc.isConnected
+                                ? 'Connected: ${gc.connectedEmail}'
+                                : 'Link a college or personal Google Classroom',
+                            onTap: () => GoogleClassroomSheet.show(context),
+                          );
+                        },
+                      ),
                       AppGroupedTile(
                         icon: CupertinoIcons.square_arrow_right,
                         title: user != null

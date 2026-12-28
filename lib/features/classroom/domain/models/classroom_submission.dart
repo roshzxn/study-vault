@@ -19,6 +19,10 @@ class ClassroomSubmission {
   final String? aiFeedbackDraft;
   final Map<String, double> rubricScores;
   final DateTime? gradedAt;
+  final String? externalId;
+  final String? externalState;
+  final bool late;
+  final String? alternateLink;
 
   const ClassroomSubmission({
     required this.id,
@@ -37,6 +41,10 @@ class ClassroomSubmission {
     this.aiFeedbackDraft,
     this.rubricScores = const {},
     this.gradedAt,
+    this.externalId,
+    this.externalState,
+    this.late = false,
+    this.alternateLink,
   });
 
   bool get isTurnedIn => status == SubmissionStatus.turnedIn || status == SubmissionStatus.graded;
@@ -60,6 +68,10 @@ class ClassroomSubmission {
       'ai_feedback_draft': aiFeedbackDraft,
       'rubric_scores_json': jsonEncode(rubricScores),
       'graded_at': gradedAt?.toIso8601String(),
+      'external_id': externalId,
+      'external_state': externalState,
+      'late': late ? 1 : 0,
+      'alternate_link': alternateLink,
     };
   }
 
@@ -118,6 +130,10 @@ class ClassroomSubmission {
       gradedAt: map['graded_at'] != null
           ? DateTime.tryParse(map['graded_at'] as String)
           : null,
+      externalId: map['external_id'] as String?,
+      externalState: map['external_state'] as String?,
+      late: (map['late'] as num?)?.toInt() == 1 || map['late'] == true,
+      alternateLink: map['alternate_link'] as String?,
     );
   }
 }

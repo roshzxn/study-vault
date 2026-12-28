@@ -10,6 +10,8 @@ import '../../../../core/design/widgets/app_glass_icon_button.dart';
 import '../../../../core/design/widgets/app_modal.dart';
 import '../../../../core/design/widgets/app_top_bar.dart';
 import '../providers/classroom_providers.dart';
+import '../providers/google_classroom_provider.dart';
+import '../widgets/google_classroom_sheet.dart';
 import '../../domain/models/models.dart';
 
 class ClassroomListScreen extends ConsumerStatefulWidget {
@@ -85,24 +87,134 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
         ),
         data: (classrooms) {
           if (classrooms.isEmpty) {
-            return _buildEmptyState(context);
+            return Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 0),
+                  child: _buildGoogleClassroomBanner(context),
+                ),
+                Expanded(child: _buildEmptyState(context)),
+              ],
+            );
           }
 
           return RefreshIndicator(
             color: AppColors.primary,
             backgroundColor: AppColors.adaptiveSurface(context),
-            onRefresh: () => ref.read(classroomListProvider.notifier).loadClassrooms(),
+            onRefresh: () async {
+              final gc = ref.read(googleClassroomProvider);
+              if (gc.isConnected) {
+                await ref.read(googleClassroomProvider.notifier).syncNow(promptIfNeeded: false);
+              }
+              await ref.read(classroomListProvider.notifier).loadClassrooms();
+            },
             child: ListView.builder(
               padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, AppSpacing.xxl),
-              itemCount: classrooms.length,
+              itemCount: classrooms.length + 1,
               itemBuilder: (context, index) {
-                final c = classrooms[index];
+                if (index == 0) {
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: _buildGoogleClassroomBanner(context),
+                  );
+                }
+                final c = classrooms[index - 1];
                 return _buildClassroomCard(context, c);
               },
             ),
           );
         },
       ),
+      ),
+    );
+  }
+
+  Widget _buildGoogleClassroomBanner(BuildContext context) {
+    final gcState = ref.watch(googleClassroomProvider);
+    final accent = Theme.of(context).colorScheme.secondary;
+    final textPrimary = AppColors.adaptiveTextPrimary(context);
+    final textMuted = AppColors.adaptiveTextMuted(context);
+
+    return Material(
+      color: AppColors.adaptiveSurface(context),
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => GoogleClassroomSheet.show(context),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: gcState.isConnected
+                  ? accent.withValues(alpha: 0.4)
+                  : AppColors.adaptiveBorder(context),
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(Icons.sync_rounded, size: 20, color: accent),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      gcState.isConnected
+                          ? 'Google Classroom Connected'
+                          : 'Sync Real Google Classroom',
+                      style: AppTypography.bodySmall.copyWith(
+                        color: textPrimary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      gcState.isSyncing
+                          ? 'Syncing courses, assignments & materials...'
+                          : gcState.isConnected
+                              ? (gcState.connectedEmail ?? 'Tap to manage or sync')
+                              : 'Connect your college Google account to auto-sync',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.caption.copyWith(color: textMuted),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (gcState.isSyncing)
+                SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: accent),
+                )
+              else if (gcState.isConnected)
+                IconButton(
+                  tooltip: 'Sync now',
+                  visualDensity: VisualDensity.compact,
+                  icon: Icon(Icons.refresh_rounded, color: accent, size: 20),
+                  onPressed: () =>
+                      ref.read(googleClassroomProvider.notifier).syncNow(promptIfNeeded: true),
+                )
+              else
+                Text(
+                  'Connect',
+                  style: AppTypography.bodySmall.copyWith(
+                    color: accent,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -236,11 +348,11 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
                           border: Border.all(color: Colors.white24),
                         ),
                         child: Text(
-                          c.code,
+                          c.isGoogleClassroom ? 'Google' : c.code,
                           style: AppTypography.labelSmall.copyWith(
                             color: Colors.white,
                             fontWeight: FontWeight.bold,
-                            letterSpacing: 1.1,
+                            letterSpacing: c.isGoogleClassroom ? 0.3 : 1.1,
                           ),
                         ),
                       ),

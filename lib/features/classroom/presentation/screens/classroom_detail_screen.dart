@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../providers/classroom_providers.dart';
+import '../providers/google_classroom_provider.dart';
+import '../widgets/classroom_attachments_list.dart';
 import '../../domain/models/models.dart';
 import 'package:study_vault/core/design/design_system.dart';
 
@@ -111,20 +114,39 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
               ),
             ),
             actions: [
-              IconButton(
-                tooltip: 'Copy Class Code',
-                icon: Icon(Icons.copy, color: AppColors.adaptiveTextSecondary(context), size: 20),
-                onPressed: () {
-                  Clipboard.setData(ClipboardData(text: c.code));
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Class code ${c.code} copied to clipboard!'),
-                      backgroundColor: AppColors.primary,
-                      duration: const Duration(seconds: 2),
+              if (c.isGoogleClassroom) ...[
+                IconButton(
+                  tooltip: 'Sync Google Classroom',
+                  icon: Icon(Icons.sync_rounded, color: Theme.of(context).colorScheme.secondary, size: 20),
+                  onPressed: () async {
+                    await ref.read(googleClassroomProvider.notifier).syncNow(promptIfNeeded: true);
+                    await ref.read(classroomDetailProvider(widget.classroomId).notifier).loadDetails();
+                  },
+                ),
+                if (c.externalUrl != null && c.externalUrl!.isNotEmpty)
+                  IconButton(
+                    tooltip: 'Open in Google Classroom',
+                    icon: Icon(Icons.open_in_new_rounded, color: AppColors.adaptiveTextSecondary(context), size: 20),
+                    onPressed: () => launchUrl(
+                      Uri.parse(c.externalUrl!),
+                      mode: LaunchMode.externalApplication,
                     ),
-                  );
-                },
-              ),
+                  ),
+              ] else
+                IconButton(
+                  tooltip: 'Copy Class Code',
+                  icon: Icon(Icons.copy, color: AppColors.adaptiveTextSecondary(context), size: 20),
+                  onPressed: () {
+                    Clipboard.setData(ClipboardData(text: c.code));
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Class code ${c.code} copied to clipboard!'),
+                        backgroundColor: AppColors.primary,
+                        duration: const Duration(seconds: 2),
+                      ),
+                    );
+                  },
+                ),
               const SizedBox(width: 8),
             ],
             bottom: TabBar(
@@ -259,7 +281,13 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
             ),
           )
         else
-          ...state.announcements.map((ann) => _buildAnnouncementCard(context, ann)),
+          ...state.announcements.map(
+            (ann) => _buildAnnouncementCard(
+              context,
+              ann,
+              subjectId: c.academicSubjectId,
+            ),
+          ),
       ],
     );
   }
@@ -295,7 +323,11 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
     );
   }
 
-  Widget _buildAnnouncementCard(BuildContext context, ClassroomAnnouncement ann) {
+  Widget _buildAnnouncementCard(
+    BuildContext context,
+    ClassroomAnnouncement ann, {
+    String? subjectId,
+  }) {
     final isTeacher = ann.authorRole == 'teacher';
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -374,6 +406,15 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
             ann.content,
             style: AppTypography.bodyMedium.copyWith(color: AppColors.adaptiveTextPrimary(context), height: 1.4),
           ),
+          if (ann.attachments.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            ClassroomAttachmentsList(
+              attachments: ann.attachments,
+              classroomId: widget.classroomId,
+              announcementId: ann.id,
+              subjectId: subjectId,
+            ),
+          ],
         ],
       ),
     );

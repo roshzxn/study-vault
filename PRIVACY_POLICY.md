@@ -1,6 +1,6 @@
 # Privacy Policy — Study Vault
 
-**Last updated:** December 26, 2026  
+**Last updated:** December 28, 2026  
 **App Package:** `com.mif.studyvault`  
 **Contact:** *(add your public support email before publishing)*
 
@@ -18,21 +18,26 @@ Study Vault ("we", "our", "the app") is an offline-first academic companion desi
 - If you use AI Study Mode, quizzes, flashcards, or tutoring, your question and **only relevant excerpts** from your selected study materials are sent to the AI provider you configure (**Google Gemini**, **Anthropic Claude**, or a local/self-hosted **Ollama** endpoint).
 - User-entered API keys are stored **encrypted on-device** using OS keystore-backed storage (`flutter_secure_storage`) and are never logged, sold, or sent to our analytics.
 
-## 4. Device Permissions
+## 4. Optional Google Classroom & Drive Integration
+- If you connect Google Classroom (separately from your Study Vault login), Study Vault requests read-only Google Classroom scopes (`courses.readonly`, `topics.readonly`, `coursework.me.readonly`, `courseworkmaterials.readonly`, `announcements.readonly`, `student-submissions.me.readonly`) to import your courses, topics, assignments, due dates, announcements, materials, and submission status into your local vault.
+- The optional `drive.readonly` scope is requested only when you explicitly choose **Save Offline** on a Google Drive attachment so you can read it offline and study with it in AI mode.
+- Study Vault's use and transfer of information received from Google APIs adheres to the **Google API Services User Data Policy**, including the Limited Use requirements. Classroom data is never sold or used for advertising, and you can disconnect anytime in **Classrooms → Google Classroom Sync → Disconnect**.
+
+## 5. Device Permissions
 - **Camera:** Used only when you scan documents/whiteboards for OCR text extraction.
 - **Microphone:** Used only for Voice Study Mode, speech input, and lecture audio recording when you tap the mic/record button.
 - **Files / Photo Picker:** Study Vault uses the Android System File Picker (SAF) and Photo Picker; it does **not** request broad `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO`, or `READ_MEDIA_AUDIO` gallery permissions.
 - **Internet / Network State:** Used for optional cloud sync and AI provider calls.
 
-## 5. Crash & Error Handling
+## 6. Crash & Error Handling
 - Study Vault records minimal operational error diagnostics in memory and strips API keys (`AIza...`, `sk-ant-...`, `sk-...`), JWTs, Bearer tokens, and email addresses. We do **not** sell user data or serve third-party behavioral ads.
 
-## 6. Data Export & Account Deletion
+## 7. Data Export & Account Deletion
 - You can export your data or permanently delete your account and all associated local and cloud records anytime in-app via **Profile → Settings → Data Privacy & Encryption → Delete Account & All Data**.
 - Logout immediately purges all user-scoped records across local SQLite tables to protect shared devices.
 
-## 7. Children's Privacy
+## 8. Children's Privacy
 Study Vault is intended for students aged 13 and older (or the applicable minimum age in your jurisdiction).
 
-## 8. Changes to This Policy
+## 9. Changes to This Policy
 We may update this Privacy Policy as features evolve. Updates will be reflected by the "Last updated" date above.
