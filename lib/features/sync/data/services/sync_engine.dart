@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
@@ -87,7 +88,26 @@ class SyncEngine {
     'label',
     'material_label',
     'personal_topic',
+    'classroom',
+    'classroom_topic',
+    'classroom_item',
+    'classroom_submission',
+    'classroom_announcement',
+    'academic_task',
+    'academic_event',
   ];
+
+  static const Set<String> _tablesWithSyncStatus = {
+    'folders',
+    'materials',
+    'classrooms',
+    'classroom_topics',
+    'classroom_items',
+    'classroom_submissions',
+    'classroom_announcements',
+    'academic_tasks',
+    'academic_events',
+  };
 
   static int _entityPriority(String entityType) {
     final idx = entitySyncOrder.indexOf(entityType.toLowerCase());
@@ -115,6 +135,20 @@ class SyncEngine {
         return 'material_labels';
       case 'personal_topic':
         return 'personal_topics';
+      case 'classroom':
+        return 'classrooms';
+      case 'classroom_topic':
+        return 'classroom_topics';
+      case 'classroom_item':
+        return 'classroom_items';
+      case 'classroom_submission':
+        return 'classroom_submissions';
+      case 'classroom_announcement':
+        return 'classroom_announcements';
+      case 'academic_task':
+        return 'academic_tasks';
+      case 'academic_event':
+        return 'academic_events';
       default:
         return entityType;
     }
@@ -379,6 +413,42 @@ class SyncEngine {
           payload: m.toMap(),
         );
       }
+
+      // 9. Classrooms, topics, items, submissions, announcements, tasks, events
+      const extraSyncSpecs = [
+        ('classrooms', 'classroom'),
+        ('classroom_topics', 'classroom_topic'),
+        ('classroom_items', 'classroom_item'),
+        ('classroom_submissions', 'classroom_submission'),
+        ('classroom_announcements', 'classroom_announcement'),
+        ('academic_tasks', 'academic_task'),
+        ('academic_events', 'academic_event'),
+      ];
+      for (final (table, entityType) in extraSyncSpecs) {
+        try {
+          final rows = await db.rawQuery('''
+            SELECT t.* FROM $table t
+            WHERE t.user_id = ?
+              AND t.deleted_at IS NULL
+              AND (t.remote_updated_at IS NULL OR t.sync_status = 'pending')
+              AND NOT EXISTS (
+                SELECT 1 FROM outbox_operations o
+                WHERE o.user_id = t.user_id AND o.entity_type = ? AND o.entity_id = t.id AND o.status IN ('pending', 'syncing', 'failed')
+              )
+          ''', [userId, entityType]);
+          for (final row in rows) {
+            await _outboxRepo.enqueue(
+              userId: userId,
+              entityType: entityType,
+              entityId: row['id'] as String,
+              operation: OutboxOperationType.create,
+              payload: Map<String, dynamic>.from(row)..remove('sync_status'),
+            );
+          }
+        } catch (e) {
+          debugPrint('[SyncEngine] Skip auto-enqueue for $table: $e');
+        }
+      }
     } catch (e) {
       debugPrint('[SyncEngine] Error enqueuing local unsynced entities: $e');
     }
@@ -449,7 +519,7 @@ class SyncEngine {
           final updates = <String, dynamic>{
             'remote_updated_at': DateTime.now().toIso8601String(),
           };
-          if (table == 'folders' || table == 'materials') {
+          if (_tablesWithSyncStatus.contains(table)) {
             updates['sync_status'] = 'synced';
           }
           if (op.entityType == 'material_label') {
@@ -553,11 +623,38 @@ class SyncEngine {
     final db = await _localDb.database;
 
     for (final entityType in entitySyncOrder) {
-      final remoteRecords = await remoteService.pullEntities(
-        entityType: entityType,
-        userId: userId,
-        since: lastSync,
-      );
+      final List<Map<String, dynamic>> remoteRecords;
+      try {
+        remoteRecords = await remoteService.pullEntities(
+          entityType: entityType,
+          userId: userId,
+          since: lastSync,
+        );
+      } on SchemaMismatchException catch (e) {
+        debugPrint('[SyncEngine] Pull schema warning on $entityType: $e');
+        _notify(_state.copyWith(schemaWarning: e.toString()));
+        continue;
+      } catch (e) {
+        if (e.toString().contains('PGRST205') || e.toString().contains('PGRST204')) {
+          final isPlannerOrClass = {
+            'classroom',
+            'classroom_topic',
+            'classroom_item',
+            'classroom_submission',
+            'classroom_announcement',
+            'academic_task',
+            'academic_event',
+          }.contains(entityType);
+          final sqlFile = isPlannerOrClass
+              ? 'migrations/fix_planner_and_classroom_sync_schema.sql'
+              : 'migrations/fix_missing_academic_sync_schema.sql';
+          _notify(_state.copyWith(
+            schemaWarning: 'Supabase schema needs update ($e). Run $sqlFile in Supabase SQL Editor.',
+          ));
+          continue;
+        }
+        rethrow;
+      }
 
       final table = _mapEntityTypeToTable(entityType);
 
@@ -627,7 +724,7 @@ class SyncEngine {
           if (entityType == 'material') {
             insertData['file_path'] = resolvedFilePath;
           }
-          if (table == 'folders' || table == 'materials') {
+          if (_tablesWithSyncStatus.contains(table)) {
             insertData['sync_status'] = 'synced';
           }
           insertData['remote_updated_at'] = remote['updated_at'] ?? DateTime.now().toIso8601String();
@@ -661,7 +758,7 @@ class SyncEngine {
               final delUpdates = <String, dynamic>{
                 'deleted_at': remote['deleted_at'],
               };
-              if (table == 'folders' || table == 'materials') {
+              if (_tablesWithSyncStatus.contains(table)) {
                 delUpdates['sync_status'] = 'synced';
               }
               await db.update(
@@ -680,7 +777,7 @@ class SyncEngine {
             if (entityType == 'material') {
               updateData['file_path'] = resolvedFilePath ?? local['file_path'];
             }
-            if (table == 'folders' || table == 'materials') {
+            if (_tablesWithSyncStatus.contains(table)) {
               updateData['sync_status'] = 'synced';
             }
             updateData['remote_updated_at'] = remote['updated_at'] ?? DateTime.now().toIso8601String();
@@ -696,7 +793,7 @@ class SyncEngine {
               if (entityType == 'material') {
                 updateData['file_path'] = resolvedFilePath ?? local['file_path'];
               }
-              if (table == 'folders' || table == 'materials') {
+              if (_tablesWithSyncStatus.contains(table)) {
                 updateData['sync_status'] = 'synced';
               }
               updateData['remote_updated_at'] = remote['updated_at'];
@@ -722,11 +819,13 @@ class SyncEngine {
   Map<String, dynamic> _denormalizeForLocal(Map<String, dynamic> remote) {
     final local = Map<String, dynamic>.from(remote);
 
-    // Convert booleans to SQLite integers (1/0)
+    // Convert booleans to SQLite integers (1/0) and JSONB Lists/Maps to JSON strings
     for (final key in local.keys.toList()) {
       final val = local[key];
       if (val is bool) {
         local[key] = val ? 1 : 0;
+      } else if (val is List || val is Map) {
+        local[key] = jsonEncode(val);
       }
     }
 

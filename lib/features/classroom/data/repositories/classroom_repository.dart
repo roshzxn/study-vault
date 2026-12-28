@@ -1,13 +1,20 @@
 import 'dart:math';
 import 'package:uuid/uuid.dart';
 import '../../../../core/database/local_db_service.dart';
+import '../../../sync/data/repositories/outbox_repository.dart';
+import '../../../sync/domain/models/outbox_operation.dart';
 import '../../domain/models/models.dart';
 
 class ClassroomRepository {
   final LocalDbService _db;
+  final OutboxRepository _outboxRepo;
   final Uuid _uuid = const Uuid();
 
-  ClassroomRepository({LocalDbService? db}) : _db = db ?? LocalDbService.instance;
+  ClassroomRepository({
+    LocalDbService? db,
+    OutboxRepository? outboxRepo,
+  })  : _db = db ?? LocalDbService.instance,
+        _outboxRepo = outboxRepo ?? OutboxRepository(localDb: db ?? LocalDbService.instance);
 
   String generateClassCode() {
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -33,10 +40,23 @@ class ClassroomRepository {
     required String classroomId,
     required String? academicSubjectId,
   }) async {
+    final now = DateTime.now().toIso8601String();
     await _db.updateClassroom(classroomId, {
       'academic_subject_id': academicSubjectId,
-      'updated_at': DateTime.now().toIso8601String(),
+      'updated_at': now,
+      'sync_status': 'pending',
     });
+    final row = await _db.getClassroomById(classroomId);
+    if (row != null) {
+      final userId = row['user_id'] as String? ?? 'guest';
+      await _outboxRepo.enqueue(
+        userId: userId,
+        entityType: 'classroom',
+        entityId: classroomId,
+        operation: OutboxOperationType.update,
+        payload: Map<String, dynamic>.from(row)..remove('sync_status'),
+      );
+    }
   }
 
   Future<Classroom> createClassroom({
@@ -68,7 +88,17 @@ class ClassroomRepository {
       updatedAt: now,
     );
 
-    await _db.insertClassroom(classroom.toMap());
+    final map = classroom.toMap()
+      ..['user_id'] = creatorId
+      ..['sync_status'] = 'pending';
+    await _db.insertClassroom(map);
+    await _outboxRepo.enqueue(
+      userId: creatorId,
+      entityType: 'classroom',
+      entityId: classroom.id,
+      operation: OutboxOperationType.create,
+      payload: Map<String, dynamic>.from(map)..remove('sync_status'),
+    );
 
     // Automatically add creator as teacher in members
     final member = ClassroomMember(
@@ -123,13 +153,27 @@ class ClassroomRepository {
   }
 
   Future<ClassroomTopic> createClassroomTopic(String classroomId, String title) async {
+    final now = DateTime.now();
     final topic = ClassroomTopic(
       id: _uuid.v4(),
       classroomId: classroomId,
       title: title,
-      createdAt: DateTime.now(),
+      createdAt: now,
     );
-    await _db.insertClassroomTopic(topic.toMap());
+    final clsRow = await _db.getClassroomById(classroomId);
+    final userId = clsRow?['user_id'] as String? ?? 'guest';
+    final map = topic.toMap()
+      ..['user_id'] = userId
+      ..['updated_at'] = now.toIso8601String()
+      ..['sync_status'] = 'pending';
+    await _db.insertClassroomTopic(map);
+    await _outboxRepo.enqueue(
+      userId: userId,
+      entityType: 'classroom_topic',
+      entityId: topic.id,
+      operation: OutboxOperationType.create,
+      payload: Map<String, dynamic>.from(map)..remove('sync_status'),
+    );
     return topic;
   }
 
@@ -152,7 +196,17 @@ class ClassroomRepository {
   }
 
   Future<ClassroomItem> createClassroomItem(ClassroomItem item) async {
-    await _db.insertClassroomItem(item.toMap());
+    final map = item.toMap()
+      ..['user_id'] = item.creatorId
+      ..['sync_status'] = 'pending';
+    await _db.insertClassroomItem(map);
+    await _outboxRepo.enqueue(
+      userId: item.creatorId,
+      entityType: 'classroom_item',
+      entityId: item.id,
+      operation: OutboxOperationType.create,
+      payload: Map<String, dynamic>.from(map)..remove('sync_status'),
+    );
     return item;
   }
 
@@ -175,7 +229,18 @@ class ClassroomRepository {
   }
 
   Future<void> submitAssignment(ClassroomSubmission submission) async {
-    await _db.insertOrUpdateSubmission(submission.toMap());
+    final map = submission.toMap()
+      ..['user_id'] = submission.studentId
+      ..['updated_at'] = DateTime.now().toIso8601String()
+      ..['sync_status'] = 'pending';
+    await _db.insertOrUpdateSubmission(map);
+    await _outboxRepo.enqueue(
+      userId: submission.studentId,
+      entityType: 'classroom_submission',
+      entityId: submission.id,
+      operation: OutboxOperationType.create,
+      payload: Map<String, dynamic>.from(map)..remove('sync_status'),
+    );
   }
 
   Future<void> gradeSubmission({
@@ -215,7 +280,18 @@ class ClassroomRepository {
   }
 
   Future<ClassroomAnnouncement> postAnnouncement(ClassroomAnnouncement announcement) async {
-    await _db.insertClassroomAnnouncement(announcement.toMap());
+    final map = announcement.toMap()
+      ..['user_id'] = announcement.authorId
+      ..['updated_at'] = announcement.createdAt.toIso8601String()
+      ..['sync_status'] = 'pending';
+    await _db.insertClassroomAnnouncement(map);
+    await _outboxRepo.enqueue(
+      userId: announcement.authorId,
+      entityType: 'classroom_announcement',
+      entityId: announcement.id,
+      operation: OutboxOperationType.create,
+      payload: Map<String, dynamic>.from(map)..remove('sync_status'),
+    );
     return announcement;
   }
 

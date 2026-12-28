@@ -8,6 +8,7 @@ import 'package:study_vault/features/classroom/data/services/google_classroom_au
 import 'package:study_vault/features/classroom/data/services/google_classroom_sync_service.dart';
 import 'package:study_vault/features/classroom/domain/models/classroom_attachment.dart';
 import 'package:study_vault/features/classroom/presentation/providers/classroom_providers.dart';
+import 'package:study_vault/features/sync/presentation/providers/sync_provider.dart';
 import 'package:study_vault/features/tasks/presentation/providers/tasks_provider.dart';
 import 'package:study_vault/features/vault/presentation/providers/vault_provider.dart';
 
@@ -24,6 +25,7 @@ class GoogleClassroomState {
   final String? lastSummary;
   final String? errorMessage;
   final List<String> warnings;
+  final int transferableCount;
   final Set<String> downloadingAttachmentIds;
 
   const GoogleClassroomState({
@@ -39,6 +41,7 @@ class GoogleClassroomState {
     this.lastSummary,
     this.errorMessage,
     this.warnings = const [],
+    this.transferableCount = 0,
     this.downloadingAttachmentIds = const {},
   });
 
@@ -58,6 +61,7 @@ class GoogleClassroomState {
     String? lastSummary,
     String? errorMessage,
     List<String>? warnings,
+    int? transferableCount,
     Set<String>? downloadingAttachmentIds,
     bool clearConnected = false,
     bool clearError = false,
@@ -78,6 +82,7 @@ class GoogleClassroomState {
       lastSummary: clearSummary ? null : (lastSummary ?? this.lastSummary),
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       warnings: warnings ?? this.warnings,
+      transferableCount: transferableCount ?? this.transferableCount,
       downloadingAttachmentIds:
           downloadingAttachmentIds ?? this.downloadingAttachmentIds,
     );
@@ -122,6 +127,12 @@ class GoogleClassroomController extends StateNotifier<GoogleClassroomState> {
     final includeArchived = await GoogleClassroomConfig.getIncludeArchived();
     final autoCreate = await GoogleClassroomConfig.getAutoCreateSubjects();
     final clientId = await GoogleClassroomConfig.getWebClientId();
+    int transferable = 0;
+    try {
+      final userId =
+          _ref.read(authControllerProvider.select((s) => s.userId ?? 'guest'));
+      transferable = await _sync.countTransferableData(targetUserId: userId);
+    } catch (_) {}
 
     if (!mounted) return;
     state = state.copyWith(
@@ -132,6 +143,7 @@ class GoogleClassroomController extends StateNotifier<GoogleClassroomState> {
       includeArchived: includeArchived,
       autoCreateSubjects: autoCreate,
       webClientId: clientId,
+      transferableCount: transferable,
     );
   }
 
@@ -200,6 +212,7 @@ class GoogleClassroomController extends StateNotifier<GoogleClassroomState> {
       );
 
       _refreshDependentProviders();
+      await _triggerSupabaseCloudSync(userId);
 
       if (!mounted) return true;
       state = state.copyWith(
@@ -277,6 +290,66 @@ class GoogleClassroomController extends StateNotifier<GoogleClassroomState> {
     }
   }
 
+  /// Transfers local/guest Google Classroom, Tasks, Events, and Subject records
+  /// into the currently signed-in Study Vault Supabase account and runs cloud sync.
+  Future<int> transferDataToCurrentAccount() async {
+    final userId =
+        _ref.read(authControllerProvider.select((s) => s.userId ?? 'guest'));
+    if (userId == 'guest') {
+      state = state.copyWith(
+        errorMessage: 'Sign in to Study Vault first to transfer local data to your cloud account.',
+      );
+      return 0;
+    }
+
+    state = state.copyWith(isSyncing: true, clearError: true);
+    try {
+      final moved = await _sync.transferLocalClassroomDataToUser(
+        targetUserId: userId,
+      );
+      _refreshDependentProviders();
+      await _triggerSupabaseCloudSync(userId);
+      if (!mounted) return moved;
+      state = state.copyWith(
+        isSyncing: false,
+        transferableCount: 0,
+        lastSummary: moved > 0
+            ? 'Transferred $moved records to your Study Vault account and started cloud sync.'
+            : 'All local Classroom data already belongs to your account.',
+      );
+      return moved;
+    } catch (e) {
+      if (!mounted) return 0;
+      state = state.copyWith(isSyncing: false, errorMessage: e.toString());
+      return 0;
+    }
+  }
+
+  /// Switches the connected Google Classroom account (keeping or replacing old synced courses).
+  Future<bool> switchGoogleClassroomAccount({required bool replaceOldData}) async {
+    state = state.copyWith(isConnecting: true, clearError: true, clearSummary: true);
+    try {
+      final userId =
+          _ref.read(authControllerProvider.select((s) => s.userId ?? 'guest'));
+      await _auth.disconnect();
+      if (replaceOldData) {
+        await _sync.clearGoogleClassroomCourses(userId: userId);
+        _refreshDependentProviders();
+      }
+      if (!mounted) return false;
+      state = state.copyWith(
+        isConnected: false,
+        clearConnected: true,
+        isConnecting: false,
+      );
+      return await connectAndSync();
+    } catch (e) {
+      if (!mounted) return false;
+      state = state.copyWith(isConnecting: false, errorMessage: e.toString());
+      return false;
+    }
+  }
+
   Future<void> disconnect() async {
     await _auth.disconnect();
     if (!mounted) return;
@@ -289,6 +362,15 @@ class GoogleClassroomController extends StateNotifier<GoogleClassroomState> {
       clearError: true,
       warnings: const [],
     );
+  }
+
+  Future<void> _triggerSupabaseCloudSync(String userId) async {
+    if (userId == 'guest') return;
+    try {
+      await _ref.read(syncProvider.notifier).syncNow();
+    } catch (e) {
+      debugPrint('[GoogleClassroomProvider] Cloud sync follow-up note: $e');
+    }
   }
 
   void _refreshDependentProviders() {

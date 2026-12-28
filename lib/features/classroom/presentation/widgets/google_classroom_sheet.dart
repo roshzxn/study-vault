@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:study_vault/core/design/design_system.dart';
+import 'package:study_vault/features/auth/presentation/providers/auth_provider.dart';
 import 'package:study_vault/features/classroom/presentation/providers/google_classroom_provider.dart';
 
 /// Polished workflow modal for Google Classroom setup, account connection,
@@ -386,55 +387,129 @@ class _GoogleClassroomSheetState extends ConsumerState<GoogleClassroomSheet> {
 
         const SizedBox(height: AppSpacing.md),
 
-        // Cloud Sync & Google Auth Clarity Card
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: AppColors.adaptiveSurfaceSecondary(context),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.adaptiveBorder(context)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+        // Cloud Sync & Transfer Between Google Auth Flows
+        Consumer(
+          builder: (context, ref, _) {
+            final authUser = ref.watch(authRepositoryProvider).getCurrentUser();
+            final isSignedInVault = authUser != null;
+            return Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.adaptiveSurfaceSecondary(context),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.adaptiveBorder(context)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.cloud_sync_outlined, size: 16, color: accent),
-                  const SizedBox(width: 6),
-                  Text(
-                    'Google Auth & Cloud Sync Status',
-                    style: AppTypography.bodySmall.copyWith(
-                      color: textPrimary,
-                      fontWeight: FontWeight.w700,
-                    ),
+                  Row(
+                    children: [
+                      Icon(Icons.swap_horiz_rounded, size: 17, color: accent),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'Cloud Sync, Google Auth & Transfer',
+                          style: AppTypography.bodySmall.copyWith(
+                            color: textPrimary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  _buildInfoLine(
+                    context,
+                    title: '1. Study Vault Login (Supabase Google OAuth)',
+                    detail: isSignedInVault
+                        ? 'Live & signed in as ${authUser.email}.'
+                        : 'Live & enabled on Supabase — currently in Guest mode.',
+                    color: accent,
+                  ),
+                  const SizedBox(height: 4),
+                  _buildInfoLine(
+                    context,
+                    title: '2. Google Classroom OAuth',
+                    detail: gcState.isConnected
+                        ? 'Connected: ${gcState.connectedEmail} (separate picker).'
+                        : 'Separate college/personal picker • $statusBadge.',
+                    color: statusColor,
+                  ),
+                  const SizedBox(height: 4),
+                  _buildInfoLine(
+                    context,
+                    title: '3. Supabase Cloud Backup',
+                    detail:
+                        'Subjects, Materials, Classrooms, Tasks & Calendar all wired to sync.',
+                    color: accent,
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: accent,
+                          side: BorderSide(color: accent.withValues(alpha: 0.45)),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        icon: const Icon(Icons.login_rounded, size: 15),
+                        label: Text(
+                          isSignedInVault
+                              ? 'Switch Vault Google'
+                              : 'Sign In Vault (Google)',
+                          style: const TextStyle(fontSize: 11.5),
+                        ),
+                        onPressed: gcState.isSyncing
+                            ? null
+                            : () async {
+                                await ref
+                                    .read(authControllerProvider.notifier)
+                                    .signInWithGoogle();
+                                await controller.loadState();
+                              },
+                      ),
+                      if (isSignedInVault && gcState.transferableCount > 0)
+                        ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: accent,
+                            foregroundColor: Colors.white,
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          icon: const Icon(Icons.drive_file_move_rounded, size: 15),
+                          label: Text(
+                            'Transfer ${gcState.transferableCount} Local Items',
+                            style: const TextStyle(fontSize: 11.5),
+                          ),
+                          onPressed: gcState.isSyncing
+                              ? null
+                              : () => controller.transferDataToCurrentAccount(),
+                        ),
+                      if (gcState.isConnected)
+                        OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: textPrimary,
+                            side: BorderSide(
+                              color: AppColors.adaptiveBorder(context),
+                            ),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          icon: const Icon(Icons.switch_account_rounded, size: 15),
+                          label: const Text(
+                            'Transfer Classroom Account',
+                            style: TextStyle(fontSize: 11.5),
+                          ),
+                          onPressed: gcState.isSyncing
+                              ? null
+                              : () => _showTransferAccountDialog(context, controller),
+                        ),
+                    ],
                   ),
                 ],
               ),
-              const SizedBox(height: 6),
-              _buildInfoLine(
-                context,
-                title: 'Study Vault Google Login',
-                detail: 'Enabled in Supabase • signs you into your cloud vault.',
-                color: accent,
-              ),
-              const SizedBox(height: 4),
-              _buildInfoLine(
-                context,
-                title: 'Classroom OAuth',
-                detail:
-                    'Separate account picker — never signs you out of Study Vault.',
-                color: statusColor,
-              ),
-              const SizedBox(height: 4),
-              _buildInfoLine(
-                context,
-                title: 'Supabase Cloud Backup',
-                detail:
-                    'Subjects & Vault materials sync to cloud. Classroom feed, Tasks & Calendar stay local on-device for now.',
-                color: textMuted,
-              ),
-            ],
-          ),
+            );
+          },
         ),
 
         const SizedBox(height: AppSpacing.sm),
@@ -620,6 +695,51 @@ class _GoogleClassroomSheetState extends ConsumerState<GoogleClassroomSheet> {
             ),
           ),
         ],
+      ],
+    );
+  }
+
+  Future<void> _showTransferAccountDialog(
+    BuildContext context,
+    GoogleClassroomController controller,
+  ) async {
+    await AppModal.show<void>(
+      context: context,
+      title: 'Switch / Transfer Classroom Account',
+      content: Text(
+        'Choose what to do with previously synced Google Classroom courses before connecting a different Google account.\n\n'
+        'Your personal notes, local classrooms, and offline-downloaded PDFs are always kept safe.',
+        style: AppTypography.bodySmall.copyWith(
+          color: AppColors.adaptiveTextSecondary(context),
+          height: 1.4,
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: () {
+            Navigator.of(context).pop();
+            controller.switchGoogleClassroomAccount(replaceOldData: true);
+          },
+          child: const Text(
+            'Replace & Switch',
+            style: TextStyle(color: AppColors.destructive),
+          ),
+        ),
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Theme.of(context).colorScheme.secondary,
+            foregroundColor: Colors.white,
+          ),
+          onPressed: () {
+            Navigator.of(context).pop();
+            controller.switchGoogleClassroomAccount(replaceOldData: false);
+          },
+          child: const Text('Keep & Switch'),
+        ),
       ],
     );
   }
