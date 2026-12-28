@@ -111,13 +111,22 @@ class TaskRepository {
     final db = await _localDb.database;
     final assignmentRows = await db.query(
       'classroom_items',
-      where: "type = 'assignment'",
+      where: "type IN ('assignment', 'question')",
     );
     if (assignmentRows.isEmpty) return 0;
 
+    final classroomRows = await db.query(
+      'classrooms',
+      columns: ['id', 'academic_subject_id'],
+    );
+    final subjectByClassroomId = <String, String?>{
+      for (final r in classroomRows)
+        r['id'] as String: r['academic_subject_id'] as String?,
+    };
+
     final existingRows = await db.query(
       'academic_tasks',
-      columns: ['id', 'classroom_item_id', 'is_completed'],
+      columns: ['id', 'classroom_item_id', 'is_completed', 'title', 'due_date', 'subject_id'],
       where: 'user_id = ? AND classroom_item_id IS NOT NULL AND deleted_at IS NULL',
       whereArgs: [userId],
     );
@@ -131,25 +140,40 @@ class TaskRepository {
     for (final item in assignmentRows) {
       final itemId = item['id'] as String?;
       if (itemId == null) continue;
+      final classroomId = item['classroom_id'] as String?;
+      final mappedSubjectId = classroomId != null ? subjectByClassroomId[classroomId] : null;
 
       final submissionRows = await db.query(
         'classroom_submissions',
-        where: 'item_id = ? AND student_id = ?',
-        whereArgs: [itemId, userId],
+        where: 'item_id = ? AND (student_id = ? OR external_id IS NOT NULL)',
+        whereArgs: [itemId, userId, userId],
+        orderBy: 'CASE WHEN student_id = ? THEN 0 ELSE 1 END',
         limit: 1,
       );
       final status = submissionRows.isNotEmpty
           ? (submissionRows.first['status'] as String? ?? 'assigned')
           : 'assigned';
-      final isDone = status == 'turned_in' || status == 'graded';
+      final isDone = status == 'turnedIn' || status == 'turned_in' || status == 'graded';
+
+      final dueRaw = item['due_date'] as String?;
+      final title = item['title'] as String? ?? 'Classroom Assignment';
 
       final existing = existingByItemId[itemId];
       if (existing != null) {
         final currentlyDone = (existing['is_completed'] as num?) == 1;
-        if (currentlyDone != isDone) {
+        final currentTitle = existing['title'] as String?;
+        final currentDue = existing['due_date'] as String?;
+        final currentSubj = existing['subject_id'] as String?;
+        if (currentlyDone != isDone ||
+            currentTitle != title ||
+            currentDue != dueRaw ||
+            (mappedSubjectId != null && currentSubj != mappedSubjectId)) {
           await db.update(
             'academic_tasks',
             {
+              'title': title,
+              'due_date': dueRaw,
+              'subject_id': ?mappedSubjectId,
               'is_completed': isDone ? 1 : 0,
               'completed_at': isDone ? now.toIso8601String() : null,
               'updated_at': now.toIso8601String(),
@@ -161,14 +185,14 @@ class TaskRepository {
         continue;
       }
 
-      final dueRaw = item['due_date'] as String?;
       final task = AcademicTask(
         id: 'cls_$itemId',
         userId: userId,
         workspaceId: workspaceId,
         academicPeriodId: academicPeriodId,
+        subjectId: mappedSubjectId,
         classroomItemId: itemId,
-        title: item['title'] as String? ?? 'Classroom Assignment',
+        title: title,
         description: item['description'] as String?,
         taskType: AcademicTaskType.assignment,
         priority: AcademicTaskPriority.high,

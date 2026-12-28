@@ -12,6 +12,11 @@ class Classroom {
   final String? creatorAvatar;
   final String? academicSubjectId;
   final int studentCount;
+  final String source; // 'local' | 'google_classroom'
+  final String? externalId;
+  final String? externalUrl;
+  final String? googleAccountEmail;
+  final DateTime? lastSyncedAt;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -29,11 +34,17 @@ class Classroom {
     this.creatorAvatar,
     this.academicSubjectId,
     this.studentCount = 0,
+    this.source = 'local',
+    this.externalId,
+    this.externalUrl,
+    this.googleAccountEmail,
+    this.lastSyncedAt,
     required this.createdAt,
     required this.updatedAt,
   });
 
   bool isOwner(String currentUserId) => creatorId == currentUserId;
+  bool get isGoogleClassroom => source == 'google_classroom';
 
   Classroom copyWith({
     String? id,
@@ -49,6 +60,11 @@ class Classroom {
     String? creatorAvatar,
     String? academicSubjectId,
     int? studentCount,
+    String? source,
+    String? externalId,
+    String? externalUrl,
+    String? googleAccountEmail,
+    DateTime? lastSyncedAt,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -66,6 +82,11 @@ class Classroom {
       creatorAvatar: creatorAvatar ?? this.creatorAvatar,
       academicSubjectId: academicSubjectId ?? this.academicSubjectId,
       studentCount: studentCount ?? this.studentCount,
+      source: source ?? this.source,
+      externalId: externalId ?? this.externalId,
+      externalUrl: externalUrl ?? this.externalUrl,
+      googleAccountEmail: googleAccountEmail ?? this.googleAccountEmail,
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -86,6 +107,11 @@ class Classroom {
       'creator_avatar': creatorAvatar,
       'academic_subject_id': academicSubjectId,
       'student_count': studentCount,
+      'source': source,
+      'external_id': externalId,
+      'external_url': externalUrl,
+      'google_account_email': googleAccountEmail,
+      'last_synced_at': lastSyncedAt?.toIso8601String(),
       'created_at': createdAt.toIso8601String(),
       'updated_at': updatedAt.toIso8601String(),
     };
@@ -106,6 +132,13 @@ class Classroom {
       creatorAvatar: map['creator_avatar'] as String?,
       academicSubjectId: map['academic_subject_id'] as String?,
       studentCount: (map['student_count'] as num?)?.toInt() ?? 0,
+      source: map['source'] as String? ?? 'local',
+      externalId: map['external_id'] as String?,
+      externalUrl: map['external_url'] as String?,
+      googleAccountEmail: map['google_account_email'] as String?,
+      lastSyncedAt: map['last_synced_at'] != null
+          ? DateTime.tryParse(map['last_synced_at'] as String)
+          : null,
       createdAt: map['created_at'] != null
           ? DateTime.tryParse(map['created_at'] as String) ?? DateTime.now()
           : DateTime.now(),

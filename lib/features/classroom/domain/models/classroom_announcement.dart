@@ -1,3 +1,5 @@
+import 'classroom_attachment.dart';
+
 class ClassroomAnnouncement {
   final String id;
   final String classroomId;
@@ -6,6 +8,9 @@ class ClassroomAnnouncement {
   final String authorRole; // 'teacher', 'student'
   final String content;
   final bool isPinned;
+  final String? externalId;
+  final String? externalUrl;
+  final List<ClassroomAttachment> attachments;
   final DateTime createdAt;
 
   const ClassroomAnnouncement({
@@ -16,6 +21,9 @@ class ClassroomAnnouncement {
     this.authorRole = 'teacher',
     required this.content,
     this.isPinned = false,
+    this.externalId,
+    this.externalUrl,
+    this.attachments = const [],
     required this.createdAt,
   });
 
@@ -28,6 +36,9 @@ class ClassroomAnnouncement {
       'author_role': authorRole,
       'content': content,
       'is_pinned': isPinned ? 1 : 0,
+      'external_id': externalId,
+      'external_url': externalUrl,
+      'attachments_json': ClassroomAttachment.encodeList(attachments),
       'created_at': createdAt.toIso8601String(),
     };
   }
@@ -41,6 +52,9 @@ class ClassroomAnnouncement {
       authorRole: map['author_role'] as String? ?? 'teacher',
       content: map['content'] as String? ?? '',
       isPinned: (map['is_pinned'] as num?)?.toInt() == 1,
+      externalId: map['external_id'] as String?,
+      externalUrl: map['external_url'] as String?,
+      attachments: ClassroomAttachment.decodeList(map['attachments_json']),
       createdAt: map['created_at'] != null
           ? DateTime.tryParse(map['created_at'] as String) ?? DateTime.now()
           : DateTime.now(),
@@ -53,6 +67,7 @@ class ClassroomTopic {
   final String classroomId;
   final String title;
   final int orderIndex;
+  final String? externalId;
   final DateTime createdAt;
 
   const ClassroomTopic({
@@ -60,6 +75,7 @@ class ClassroomTopic {
     required this.classroomId,
     required this.title,
     this.orderIndex = 0,
+    this.externalId,
     required this.createdAt,
   });
 
@@ -69,6 +85,7 @@ class ClassroomTopic {
       'classroom_id': classroomId,
       'title': title,
       'order_index': orderIndex,
+      'external_id': externalId,
       'created_at': createdAt.toIso8601String(),
     };
   }
@@ -79,6 +96,7 @@ class ClassroomTopic {
       classroomId: map['classroom_id'] as String,
       title: map['title'] as String? ?? 'General',
       orderIndex: (map['order_index'] as num?)?.toInt() ?? 0,
+      externalId: map['external_id'] as String?,
       createdAt: map['created_at'] != null
           ? DateTime.tryParse(map['created_at'] as String) ?? DateTime.now()
           : DateTime.now(),

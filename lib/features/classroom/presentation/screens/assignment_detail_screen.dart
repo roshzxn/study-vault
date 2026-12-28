@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../providers/classroom_providers.dart';
+import '../widgets/classroom_attachments_list.dart';
 import '../../data/services/classroom_ai_service.dart';
 import '../../domain/models/models.dart';
 import 'package:study_vault/core/design/design_system.dart';
@@ -200,6 +202,23 @@ class _AssignmentDetailScreenState extends ConsumerState<AssignmentDetailScreen>
                       item.description,
                       style: AppTypography.bodyMedium.copyWith(color: AppColors.adaptiveTextPrimary(context), height: 1.4),
                     ),
+                    if (item.attachments.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      Text(
+                        'Attachments',
+                        style: AppTypography.bodySmall.copyWith(
+                          color: AppColors.adaptiveTextSecondary(context),
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      ClassroomAttachmentsList(
+                        attachments: item.attachments,
+                        classroomId: widget.classroomId,
+                        itemId: item.id,
+                        subjectId: state.classroom.academicSubjectId,
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -407,21 +426,62 @@ class _AssignmentDetailScreenState extends ConsumerState<AssignmentDetailScreen>
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(
-                            color: mySubmission != null ? Colors.green.withValues(alpha: 0.2) : AppColors.adaptiveSurfaceElevated(context),
+                            color: mySubmission != null && mySubmission.isTurnedIn
+                                ? Colors.green.withValues(alpha: 0.2)
+                                : AppColors.adaptiveSurfaceElevated(context),
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
                             mySubmission != null
-                                ? (mySubmission.isGraded ? 'Graded (${mySubmission.grade?.toInt()} pts)' : 'Turned In')
+                                ? (mySubmission.isGraded
+                                    ? 'Graded (${mySubmission.grade?.toInt() ?? 0} pts)'
+                                    : (mySubmission.isTurnedIn
+                                        ? 'Turned In'
+                                        : (mySubmission.late ? 'Missing / Late' : 'Assigned')))
                                 : 'Assigned',
                             style: AppTypography.labelSmall.copyWith(
-                              color: mySubmission != null ? Colors.greenAccent : Colors.orangeAccent,
+                              color: mySubmission != null && mySubmission.isTurnedIn
+                                  ? Colors.greenAccent
+                                  : (mySubmission?.late == true
+                                      ? AppColors.destructive
+                                      : Colors.orangeAccent),
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                         ),
                       ],
                     ),
+                    if (state.classroom.isGoogleClassroom &&
+                        (mySubmission?.alternateLink ?? item.externalUrl) != null) ...[
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Theme.of(context).colorScheme.secondary,
+                            side: BorderSide(
+                              color: Theme.of(context).colorScheme.secondary.withValues(alpha: 0.5),
+                            ),
+                          ),
+                          icon: const Icon(Icons.open_in_new_rounded, size: 17),
+                          label: const Text('Submit in Google Classroom'),
+                          onPressed: () {
+                            final url = mySubmission?.alternateLink ?? item.externalUrl!;
+                            launchUrl(
+                              Uri.parse(url),
+                              mode: LaunchMode.externalApplication,
+                            );
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Draft and check your answer below with AI before turning in on Google Classroom.',
+                        style: AppTypography.caption.copyWith(
+                          color: AppColors.adaptiveTextMuted(context),
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 12),
                     TextField(
                       controller: _submissionCtrl,

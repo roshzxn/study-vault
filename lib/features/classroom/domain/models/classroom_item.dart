@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'classroom_attachment.dart';
 
 enum ClassroomItemType { assignment, material, quiz, question }
 
@@ -41,6 +42,10 @@ class ClassroomItem {
   final int maxPoints;
   final List<RubricCriterion> rubric;
   final List<String> attachmentIds; // Vault material IDs
+  final List<ClassroomAttachment> attachments; // External Classroom/Drive attachments
+  final String? externalId;
+  final String? externalUrl;
+  final String state;
   final String creatorId;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -56,6 +61,10 @@ class ClassroomItem {
     this.maxPoints = 100,
     this.rubric = const [],
     this.attachmentIds = const [],
+    this.attachments = const [],
+    this.externalId,
+    this.externalUrl,
+    this.state = 'PUBLISHED',
     required this.creatorId,
     required this.createdAt,
     required this.updatedAt,
@@ -78,6 +87,10 @@ class ClassroomItem {
       'max_points': maxPoints,
       'rubric_json': jsonEncode(rubric.map((r) => r.toMap()).toList()),
       'attachment_ids': jsonEncode(attachmentIds),
+      'attachments_json': ClassroomAttachment.encodeList(attachments),
+      'external_id': externalId,
+      'external_url': externalUrl,
+      'state': state,
       'creator_id': creatorId,
       'created_at': createdAt.toIso8601String(),
       'updated_at': updatedAt.toIso8601String(),
@@ -129,6 +142,10 @@ class ClassroomItem {
       maxPoints: (map['max_points'] as num?)?.toInt() ?? 100,
       rubric: parsedRubric,
       attachmentIds: parsedAttachments,
+      attachments: ClassroomAttachment.decodeList(map['attachments_json']),
+      externalId: map['external_id'] as String?,
+      externalUrl: map['external_url'] as String?,
+      state: map['state'] as String? ?? 'PUBLISHED',
       creatorId: map['creator_id'] as String? ?? '',
       createdAt: map['created_at'] != null
           ? DateTime.tryParse(map['created_at'] as String) ?? DateTime.now()
