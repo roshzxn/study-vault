@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:study_vault/core/config/google_classroom_config.dart';
 import 'package:study_vault/core/database/local_db_service.dart';
 import 'package:study_vault/core/design/design_system.dart';
 import 'package:study_vault/features/classroom/domain/models/classroom_attachment.dart';
@@ -165,7 +166,7 @@ class _ClassroomAttachmentsListState
                       context.push('/library/material/${att.localMaterialId}'),
                   child: const Text('Vault'),
                 )
-              else if (att.isDownloadable)
+              else if (att.isDownloadable && GoogleClassroomConfig.enableDriveDownload)
                 IconButton(
                   tooltip: 'Save offline to Vault (for PDF viewer & AI)',
                   onPressed: isDownloading

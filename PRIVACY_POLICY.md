@@ -1,6 +1,6 @@
 # Privacy Policy — Study Vault
 
-**Last updated:** December 28, 2026  
+**Last updated:** December 29, 2026  
 **App Package:** `com.mif.studyvault`  
 **Contact:** *(add your public support email before publishing)*
 
@@ -20,7 +20,7 @@ Study Vault ("we", "our", "the app") is an offline-first academic companion desi
 
 ## 4. Optional Google Classroom & Drive Integration
 - If you connect Google Classroom (separately from your Study Vault login), Study Vault requests read-only Google Classroom scopes (`courses.readonly`, `topics.readonly`, `coursework.me.readonly`, `courseworkmaterials.readonly`, `announcements.readonly`, `student-submissions.me.readonly`) to import your courses, topics, assignments, due dates, announcements, materials, and submission status into your local vault.
-- The optional `drive.readonly` scope is requested only when you explicitly choose **Save Offline** on a Google Drive attachment so you can read it offline and study with it in AI mode.
+- In public builds, Google Drive attachments open externally in Google Drive or your browser; Study Vault does **not** request the restricted `drive.readonly` scope. (Private/developer builds compiled explicitly with `ENABLE_GOOGLE_DRIVE_DOWNLOAD=true` request `drive.readonly` only on demand when tapping **Save Offline**.)
 - Study Vault's use and transfer of information received from Google APIs adheres to the **Google API Services User Data Policy**, including the Limited Use requirements. Classroom data is never sold or used for advertising, and you can disconnect anytime in **Classrooms → Google Classroom Sync → Disconnect**.
 
 ## 5. Device Permissions

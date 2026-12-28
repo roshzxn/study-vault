@@ -24,6 +24,18 @@ class GoogleClassroomConfig {
     defaultValue: '',
   );
 
+  /// Feature flag gating the restricted `drive.readonly` OAuth scope.
+  ///
+  /// Defaults to `false` so public builds only request the 6 **Sensitive**
+  /// Google Classroom `.readonly` scopes (free Google OAuth verification,
+  /// no CASA security assessment). Pass
+  /// `--dart-define=ENABLE_GOOGLE_DRIVE_DOWNLOAD=true` in private/testing builds
+  /// to unlock direct offline Google Drive PDF downloads.
+  static const bool enableDriveDownload = bool.fromEnvironment(
+    'ENABLE_GOOGLE_DRIVE_DOWNLOAD',
+    defaultValue: false,
+  );
+
   static const String _prefWebClientIdKey = 'gc_web_client_id';
   static const String _prefDesktopClientIdKey = 'gc_desktop_client_id';
   static const String _prefIncludeArchivedKey = 'gc_include_archived';

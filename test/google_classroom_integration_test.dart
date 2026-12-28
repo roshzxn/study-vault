@@ -8,6 +8,7 @@ import 'package:http/testing.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:study_vault/core/config/google_classroom_config.dart';
 import 'package:study_vault/core/database/local_db_service.dart';
 import 'package:study_vault/features/classroom/data/services/google_classroom_api_client.dart';
 import 'package:study_vault/features/classroom/data/services/google_classroom_auth_service.dart';
@@ -524,6 +525,21 @@ void main() {
       expect(
         prefs.getString('gc_web_client_id'),
         '123456-test.apps.googleusercontent.com',
+      );
+    });
+
+    test('public builds disable restricted drive.readonly scope by default', () async {
+      expect(GoogleClassroomConfig.enableDriveDownload, isFalse);
+      final auth = GoogleClassroomAuthService();
+      await expectLater(
+        () => auth.getDriveAccessToken(promptIfNeeded: true),
+        throwsA(
+          isA<GoogleClassroomAuthException>().having(
+            (e) => e.code,
+            'code',
+            'drive_download_disabled',
+          ),
+        ),
       );
     });
   });

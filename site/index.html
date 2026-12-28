@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Study Vault — Offline-First Academic Companion</title>
+  <meta name="description" content="Study Vault helps students organize semesters, PDFs, notes, tasks, calendar deadlines, flashcards, AI study tutoring, and read-only Google Classroom sync in one offline-first app." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="index.html">
+        <img src="logo.png" alt="Study Vault logo" />
+        <span>Study Vault</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a class="active" href="index.html">Home</a>
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="terms.html">Terms of Service</a>
+        <a href="https://github.com/roshzxn/study-vault/releases" target="_blank" rel="noopener">Releases</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <span class="pill">Offline-First • Android &amp; Desktop</span>
+      <h1>Your entire semester, organized and ready to study.</h1>
+      <p class="lead">
+        Study Vault combines an offline-first document vault, semester planner, tasks &amp; calendar,
+        spaced-repetition flashcards, source-grounded AI tutoring, and optional read-only Google Classroom sync.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://github.com/roshzxn/study-vault/releases" target="_blank" rel="noopener">Download Latest Release</a>
+        <a class="btn" href="privacy.html">Privacy Policy</a>
+        <a class="btn" href="https://github.com/roshzxn/study-vault" target="_blank" rel="noopener">View Source on GitHub</a>
+      </div>
+    </section>
+
+    <section class="grid" aria-label="Key features">
+      <article class="card">
+        <h3>Offline-First Vault</h3>
+        <p>Keep PDFs, notes, images, and folders organized by academic year, semester, and subject right on your device using SQLite.</p>
+      </article>
+      <article class="card">
+        <h3>Google Classroom Sync</h3>
+        <p>Connect your personal or college Google account with read-only permissions to import courses, topics, assignments, due dates, announcements, and submission status.</p>
+      </article>
+      <article class="card">
+        <h3>Planner, Tasks &amp; Calendar</h3>
+        <p>Track deadlines, timetables, attendance, exams, and Classroom due dates automatically in one unified schedule.</p>
+      </article>
+      <article class="card">
+        <h3>Grounded AI Study Mode</h3>
+        <p>Ask questions, summarize documents, and practice quizzes with Bring-Your-Own-Key support for Gemini, Claude, or local Ollama.</p>
+      </article>
+    </section>
+
+    <section class="doc" id="google-classroom">
+      <h2>How Study Vault Uses Google Classroom Data</h2>
+      <p>
+        Connecting Google Classroom is completely optional and separate from your Study Vault account login.
+        When you choose to connect, public builds of Study Vault request only these six read-only Google Classroom scopes:
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>OAuth Scope</th>
+            <th>Why Study Vault Uses It</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>classroom.courses.readonly</code></td>
+            <td>Displays your enrolled courses inside Study Vault and links each course to a matching subject.</td>
+          </tr>
+          <tr>
+            <td><code>classroom.topics.readonly</code></td>
+            <td>Groups classwork and study materials by unit/topic for easier navigation.</td>
+          </tr>
+          <tr>
+            <td><code>classroom.coursework.me.readonly</code></td>
+            <td>Imports your assignments, questions, and due dates into Classwork, Tasks, and Calendar.</td>
+          </tr>
+          <tr>
+            <td><code>classroom.courseworkmaterials.readonly</code></td>
+            <td>Lists lecture slides and reference material links inside the linked Vault subject.</td>
+          </tr>
+          <tr>
+            <td><code>classroom.announcements.readonly</code></td>
+            <td>Shows course stream updates and announcement links inside each classroom.</td>
+          </tr>
+          <tr>
+            <td><code>classroom.student-submissions.me.readonly</code></td>
+            <td>Displays your submission state (Assigned, Turned In, Graded, Late) and keeps your task completion in sync.</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="notice">
+        <strong>Limited Use Commitment:</strong> Study Vault never modifies your Google Classroom, never sells Google user data,
+        never serves third-party ads, and lets you disconnect Google Classroom anytime inside the app.
+        See our full <a href="privacy.html">Privacy Policy</a> for details.
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap footer-row">
+      <span>&copy; 2026 Study Vault (<code>com.mif.studyvault</code>)</span>
+      <span>
+        <a href="privacy.html">Privacy Policy</a> &middot;
+        <a href="terms.html">Terms of Service</a> &middot;
+        <a href="https://github.com/roshzxn/study-vault" target="_blank" rel="noopener">GitHub</a>
+      </span>
+    </div>
+  </footer>
+</body>
+</html>

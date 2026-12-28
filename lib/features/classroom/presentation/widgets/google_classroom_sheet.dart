@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:study_vault/core/config/google_classroom_config.dart';
 import 'package:study_vault/core/design/design_system.dart';
 import 'package:study_vault/features/auth/presentation/providers/auth_provider.dart';
 import 'package:study_vault/features/classroom/presentation/providers/google_classroom_provider.dart';
@@ -194,7 +195,9 @@ class _GoogleClassroomSheetState extends ConsumerState<GoogleClassroomSheet> {
               _buildFlowStep(
                 context,
                 label: 'Study AI',
-                done: gcState.hasDriveScope,
+                done: GoogleClassroomConfig.enableDriveDownload
+                    ? gcState.hasDriveScope
+                    : gcState.lastSyncedAt != null,
                 active: false,
                 accent: accent,
               ),
@@ -248,7 +251,7 @@ class _GoogleClassroomSheetState extends ConsumerState<GoogleClassroomSheet> {
               const SizedBox(height: 6),
               Text(
                 gcState.isConnected
-                    ? 'Last synced: ${_formatSyncTime(gcState.lastSyncedAt)} • Offline Drive: ${gcState.hasDriveScope ? "Enabled" : "Asked on download"}'
+                    ? 'Last synced: ${_formatSyncTime(gcState.lastSyncedAt)} • Drive: ${GoogleClassroomConfig.enableDriveDownload ? (gcState.hasDriveScope ? "Offline enabled" : "Ask on download") : "Links only"}'
                     : 'Once connected, your courses, assignments, due dates, announcements, and materials automatically flow into Classrooms, Tasks, Calendar, and Vault Subjects.',
                 style: AppTypography.caption.copyWith(
                   color: textSecondary,
@@ -596,8 +599,9 @@ class _GoogleClassroomSheetState extends ConsumerState<GoogleClassroomSheet> {
                 _buildChecklistItem(
                   context,
                   step: '1',
-                  text:
-                      'Enable "Google Classroom API" and "Google Drive API" in Google Cloud Console.',
+                  text: GoogleClassroomConfig.enableDriveDownload
+                      ? 'Enable "Google Classroom API" and "Google Drive API" in Google Cloud Console.'
+                      : 'Enable "Google Classroom API" in Google Cloud Console (Drive API only needed if enabling offline downloads).',
                   accent: accent,
                 ),
                 const SizedBox(height: 8),
