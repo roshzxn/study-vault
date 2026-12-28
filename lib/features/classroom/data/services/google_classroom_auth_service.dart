@@ -151,12 +151,17 @@ class GoogleClassroomAuthService {
         await prefs.setString(_prefConnectedNameKey, account.displayName!.trim());
       }
 
-      // Check silently whether Drive read access was already granted earlier.
-      try {
-        final driveAuth = await account.authorizationClient
-            .authorizationForScopes(GoogleClassroomConfig.driveReadScopes);
-        await prefs.setBool(_prefHasDriveScopeKey, driveAuth != null);
-      } catch (_) {}
+      // Check silently whether Drive read access was already granted earlier
+      // (skipped in public builds where drive.readonly is disabled).
+      if (GoogleClassroomConfig.enableDriveDownload) {
+        try {
+          final driveAuth = await account.authorizationClient
+              .authorizationForScopes(GoogleClassroomConfig.driveReadScopes);
+          await prefs.setBool(_prefHasDriveScopeKey, driveAuth != null);
+        } catch (_) {}
+      } else {
+        await prefs.setBool(_prefHasDriveScopeKey, false);
+      }
 
       return account.email;
     } on GoogleSignInException catch (e) {
@@ -217,6 +222,14 @@ class GoogleClassroomAuthService {
   /// Requests optional incremental `drive.readonly` permission only when the user
   /// downloads a Google Drive attachment offline into Study Vault.
   Future<String> getDriveAccessToken({bool promptIfNeeded = true}) async {
+    if (!GoogleClassroomConfig.enableDriveDownload) {
+      throw const GoogleClassroomAuthException(
+        'Direct Google Drive downloads are disabled in this public build. '
+        'Tap Open externally to view the file in Google Drive.',
+        code: 'drive_download_disabled',
+      );
+    }
+
     final account = await _restoreAccount();
     if (account == null) {
       if (!promptIfNeeded) {

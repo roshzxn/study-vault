@@ -25,10 +25,10 @@ Study Vault connects directly to a student's real **Google Classroom** account u
      - `https://www.googleapis.com/auth/classroom.courseworkmaterials.readonly`
      - `https://www.googleapis.com/auth/classroom.announcements.readonly`
      - `https://www.googleapis.com/auth/classroom.student-submissions.me.readonly`
-   - Optional incremental scope (requested only when downloading a Drive file offline):
+   - Optional restricted scope (**disabled by default in public builds** so Google verification stays free & avoids CASA assessment; enable only for private builds with `--dart-define=ENABLE_GOOGLE_DRIVE_DOWNLOAD=true`):
      - `https://www.googleapis.com/auth/drive.readonly`
 4. While in **Testing** mode, add your Google Classroom email address(es) under **Test users** (up to 100 users — works immediately with no Google verification delay).
-   - For public Play Store launch, complete Google OAuth verification (including `drive.readonly` justification or ship links-only if you prefer to avoid restricted-scope review).
+   - For public Play Store / unlimited users: switch **Audience → In production**, host `site/` (`index.html`, `privacy.html`, `terms.html`), verify your domain in Search Console, and submit **only the 6 Sensitive Classroom `.readonly` scopes** for free Google OAuth verification.
 
 ---
 
