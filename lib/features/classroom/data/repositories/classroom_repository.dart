@@ -29,6 +29,16 @@ class ClassroomRepository {
     return row != null ? Classroom.fromMap(row) : null;
   }
 
+  Future<void> linkAcademicSubject({
+    required String classroomId,
+    required String? academicSubjectId,
+  }) async {
+    await _db.updateClassroom(classroomId, {
+      'academic_subject_id': academicSubjectId,
+      'updated_at': DateTime.now().toIso8601String(),
+    });
+  }
+
   Future<Classroom> createClassroom({
     required String name,
     String? section,

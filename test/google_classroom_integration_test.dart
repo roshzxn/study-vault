@@ -456,7 +456,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Google Classroom Sync'), findsOneWidget);
-      expect(find.text('Connect Google Classroom'), findsOneWidget);
+      expect(find.text('Setup Pending'), findsOneWidget);
+      expect(find.text('Set Up Now'), findsOneWidget);
       await tester.ensureVisible(find.text('Setup Guide & Web Client ID'));
       await tester.tap(find.text('Setup Guide & Web Client ID'));
       await tester.pumpAndSettle();
@@ -471,6 +472,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Google Web Client ID saved.'), findsOneWidget);
+      expect(find.text('Ready'), findsOneWidget);
+      expect(find.text('Connect Google Classroom'), findsOneWidget);
       final prefs = await SharedPreferences.getInstance();
       expect(
         prefs.getString('gc_web_client_id'),

@@ -733,7 +733,7 @@ class GoogleClassroomSyncService {
           'external_id': att.id.isNotEmpty ? att.id : null,
           'created_at': now.toIso8601String(),
           'updated_at': now.toIso8601String(),
-          'sync_status': 'synced',
+          'sync_status': 'pending',
         });
         newLinks++;
       }

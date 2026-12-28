@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:study_vault/features/academic/presentation/providers/academic_workspace_provider.dart';
 import '../providers/classroom_providers.dart';
 import '../providers/google_classroom_provider.dart';
 import '../widgets/classroom_attachments_list.dart';
@@ -151,9 +152,9 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
             ],
             bottom: TabBar(
               controller: _tabController,
-              indicatorColor: AppColors.primary,
+              indicatorColor: Theme.of(context).colorScheme.secondary,
               indicatorWeight: 3,
-              labelColor: AppColors.primary,
+              labelColor: Theme.of(context).colorScheme.secondary,
               unselectedLabelColor: AppColors.adaptiveTextMuted(context),
               labelStyle: AppTypography.bodySmall.copyWith(fontWeight: FontWeight.bold),
               tabs: const [
@@ -254,13 +255,51 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
                   style: AppTypography.bodySmall.copyWith(color: Colors.white.withValues(alpha: 0.85)),
                 ),
               ],
+              const SizedBox(height: 12),
+              _buildSubjectLinkRow(context, c),
             ],
           ),
         ),
         const SizedBox(height: 16),
 
-        // Announcement Composer Card
-        _buildAnnouncementComposer(context),
+        // Source-aware Announcement Composer vs Read-Only Google Notice
+        if (c.isGoogleClassroom)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: AppColors.adaptiveSurface(context),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.adaptiveBorder(context)),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.sync_lock_rounded,
+                  size: 18,
+                  color: Theme.of(context).colorScheme.secondary,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Read-only stream synced from Google Classroom.',
+                    style: AppTypography.bodySmall.copyWith(
+                      color: AppColors.adaptiveTextSecondary(context),
+                    ),
+                  ),
+                ),
+                if (c.externalUrl != null && c.externalUrl!.isNotEmpty)
+                  TextButton(
+                    onPressed: () => launchUrl(
+                      Uri.parse(c.externalUrl!),
+                      mode: LaunchMode.externalApplication,
+                    ),
+                    child: const Text('Open'),
+                  ),
+              ],
+            ),
+          )
+        else
+          _buildAnnouncementComposer(context),
         const SizedBox(height: 16),
 
         // Stream Announcements List
@@ -425,6 +464,11 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
   // ==========================================
 
   Widget _buildClassworkTab(BuildContext context, ClassroomDetailState state) {
+    final accent = Theme.of(context).colorScheme.secondary;
+    final filteredItems = state.selectedTopicId == null
+        ? state.items
+        : state.items.where((i) => i.topicId == state.selectedTopicId).toList();
+
     return Column(
       children: [
         // Topic Filter Chips
@@ -442,7 +486,7 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
                     onSelected: (_) => ref
                         .read(classroomDetailProvider(widget.classroomId).notifier)
                         .filterByTopic(null),
-                    selectedColor: AppColors.primary,
+                    selectedColor: accent,
                     labelStyle: TextStyle(
                       color: state.selectedTopicId == null ? Colors.white : AppColors.adaptiveTextSecondary(context),
                       fontWeight: FontWeight.bold,
@@ -458,7 +502,7 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
                         onSelected: (_) => ref
                             .read(classroomDetailProvider(widget.classroomId).notifier)
                             .filterByTopic(topic.id),
-                        selectedColor: AppColors.primary,
+                        selectedColor: accent,
                         labelStyle: TextStyle(
                           color: state.selectedTopicId == topic.id
                               ? Colors.white
@@ -475,7 +519,7 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
 
         // Items List
         Expanded(
-          child: state.items.isEmpty
+          child: filteredItems.isEmpty
               ? Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -483,7 +527,9 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
                       Icon(Icons.assignment_outlined, size: 48, color: AppColors.adaptiveTextMuted(context)),
                       const SizedBox(height: 12),
                       Text(
-                        'No classwork posted yet',
+                        state.selectedTopicId == null
+                            ? 'No classwork posted yet'
+                            : 'No items in this topic',
                         style: AppTypography.bodyMedium.copyWith(color: AppColors.adaptiveTextSecondary(context)),
                       ),
                     ],
@@ -491,10 +537,14 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
                 )
               : ListView.builder(
                   padding: const EdgeInsets.all(16),
-                  itemCount: state.items.length,
+                  itemCount: filteredItems.length,
                   itemBuilder: (context, index) {
-                    final item = state.items[index];
-                    return _buildClassworkItemCard(context, item);
+                    final item = filteredItems[index];
+                    final sub = state.submissions.cast<ClassroomSubmission?>().firstWhere(
+                          (s) => s?.itemId == item.id,
+                          orElse: () => null,
+                        );
+                    return _buildClassworkItemCard(context, item, submission: sub);
                   },
                 ),
         ),
@@ -502,15 +552,41 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
     );
   }
 
-  Widget _buildClassworkItemCard(BuildContext context, ClassroomItem item) {
+  Widget _buildClassworkItemCard(
+    BuildContext context,
+    ClassroomItem item, {
+    ClassroomSubmission? submission,
+  }) {
+    final accent = Theme.of(context).colorScheme.secondary;
     IconData iconData = Icons.assignment;
-    Color iconColor = AppColors.primary;
+    Color iconColor = accent;
     if (item.isMaterial) {
       iconData = Icons.menu_book;
-      iconColor = Colors.tealAccent;
+      iconColor = AppColors.cyan;
     } else if (item.isQuiz) {
       iconData = Icons.quiz;
-      iconColor = Colors.orangeAccent;
+      iconColor = AppColors.amber;
+    } else if (item.isQuestion) {
+      iconData = Icons.help_outline_rounded;
+      iconColor = AppColors.info;
+    }
+
+    String? statusText;
+    Color? statusColor;
+    if ((item.isAssignment || item.isQuestion) && submission != null) {
+      if (submission.isGraded) {
+        statusText = 'Graded ${submission.grade?.toInt() ?? 0}/${item.maxPoints}';
+        statusColor = AppColors.emerald;
+      } else if (submission.isTurnedIn) {
+        statusText = 'Turned In';
+        statusColor = AppColors.emerald;
+      } else if (submission.late) {
+        statusText = 'Late';
+        statusColor = AppColors.destructive;
+      } else {
+        statusText = 'Assigned';
+        statusColor = AppColors.warning;
+      }
     }
 
     return Container(
@@ -525,58 +601,87 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
         clipBehavior: Clip.antiAlias,
         child: ListTile(
           contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        leading: Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: iconColor.withValues(alpha: 0.15),
-            shape: BoxShape.circle,
-          ),
-          child: Icon(iconData, color: iconColor, size: 24),
-        ),
-        title: Text(
-          item.title,
-          style: AppTypography.bodyLarge.copyWith(
-            color: AppColors.adaptiveTextPrimary(context),
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 4),
-            Text(
-              item.description,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.bodySmall.copyWith(color: AppColors.adaptiveTextSecondary(context)),
+          leading: Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: iconColor.withValues(alpha: 0.15),
+              shape: BoxShape.circle,
             ),
-            if (item.dueDate != null) ...[
+            child: Icon(iconData, color: iconColor, size: 22),
+          ),
+          title: Text(
+            item.title,
+            style: AppTypography.bodyLarge.copyWith(
+              color: AppColors.adaptiveTextPrimary(context),
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (item.description.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  item.description,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.bodySmall.copyWith(color: AppColors.adaptiveTextSecondary(context)),
+                ),
+              ],
               const SizedBox(height: 6),
-              Row(
+              Wrap(
+                spacing: 10,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Icon(Icons.access_time, size: 14, color: AppColors.adaptiveTextMuted(context)),
-                  const SizedBox(width: 4),
-                  Text(
-                    'Due ${_formatDate(item.dueDate!)}',
-                    style: AppTypography.labelSmall.copyWith(color: AppColors.adaptiveTextMuted(context)),
-                  ),
-                  const SizedBox(width: 12),
-                  Text(
-                    '${item.maxPoints} pts',
-                    style: AppTypography.labelSmall.copyWith(
-                      color: AppColors.primary,
-                      fontWeight: FontWeight.bold,
+                  if (item.dueDate != null)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.access_time, size: 13, color: AppColors.adaptiveTextMuted(context)),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Due ${_formatDate(item.dueDate!)}',
+                          style: AppTypography.labelSmall.copyWith(color: AppColors.adaptiveTextMuted(context)),
+                        ),
+                      ],
                     ),
-                  ),
+                  if (item.attachments.isNotEmpty)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.attach_file_rounded, size: 13, color: AppColors.adaptiveTextMuted(context)),
+                        const SizedBox(width: 2),
+                        Text(
+                          '${item.attachments.length}',
+                          style: AppTypography.labelSmall.copyWith(color: AppColors.adaptiveTextMuted(context)),
+                        ),
+                      ],
+                    ),
+                  if (statusText != null && statusColor != null)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: statusColor.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        statusText,
+                        style: AppTypography.labelSmall.copyWith(
+                          color: statusColor,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 10,
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ],
-          ],
-        ),
-        trailing: Icon(Icons.chevron_right, color: AppColors.adaptiveTextMuted(context)),
-        onTap: () {
-          context.push('/classroom/${widget.classroomId}/assignment/${item.id}');
-        },
+          ),
+          trailing: Icon(Icons.chevron_right, color: AppColors.adaptiveTextMuted(context)),
+          onTap: () {
+            context.push('/classroom/${widget.classroomId}/assignment/${item.id}');
+          },
         ),
       ),
     );
@@ -627,7 +732,9 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 16),
             child: Text(
-              'No students enrolled yet. Share the class code "${state.classroom.code}" to invite them.',
+              state.classroom.isGoogleClassroom
+                  ? 'Classmate roster is not synced in student read-only mode. Open this course in Google Classroom to view People.'
+                  : 'No students enrolled yet. Share the class code "${state.classroom.code}" to invite them.',
               style: AppTypography.bodySmall.copyWith(color: AppColors.adaptiveTextMuted(context)),
             ),
           )
@@ -683,7 +790,10 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
   // ==========================================
 
   Widget _buildGradesTab(BuildContext context, ClassroomDetailState state) {
-    if (state.items.isEmpty) {
+    final gradedItems = state.items
+        .where((i) => i.isAssignment || i.isQuestion)
+        .toList();
+    if (gradedItems.isEmpty) {
       return Center(
         child: Text(
           'No assignments created to grade yet.',
@@ -691,6 +801,24 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
         ),
       );
     }
+
+    int gradedCount = 0;
+    int turnedInCount = 0;
+    int pendingCount = 0;
+    for (final item in gradedItems) {
+      final sub = state.submissions.cast<ClassroomSubmission?>().firstWhere(
+            (s) => s?.itemId == item.id,
+            orElse: () => null,
+          );
+      if (sub != null && sub.isGraded) {
+        gradedCount++;
+      } else if (sub != null && sub.isTurnedIn) {
+        turnedInCount++;
+      } else {
+        pendingCount++;
+      }
+    }
+    final accent = Theme.of(context).colorScheme.secondary;
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -702,13 +830,24 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
             fontWeight: FontWeight.bold,
           ),
         ),
-        const SizedBox(height: 8),
-        Text(
-          'Overview of student submissions and scores.',
-          style: AppTypography.bodySmall.copyWith(color: AppColors.adaptiveTextMuted(context)),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: _buildGradeStatPill(context, '$gradedCount', 'Graded', AppColors.emerald),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _buildGradeStatPill(context, '$turnedInCount', 'Turned In', accent),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _buildGradeStatPill(context, '$pendingCount', 'Pending', AppColors.warning),
+            ),
+          ],
         ),
         const SizedBox(height: 16),
-        ...state.items.where((i) => i.isAssignment).map((item) {
+        ...gradedItems.map((item) {
           final itemSubs = state.submissions.where((s) => s.itemId == item.id).toList();
           return Container(
             margin: const EdgeInsets.only(bottom: 12),
@@ -736,44 +875,230 @@ class _ClassroomDetailScreenState extends ConsumerState<ClassroomDetailScreen>
                     Text(
                       'Max: ${item.maxPoints} pts',
                       style: AppTypography.labelSmall.copyWith(
-                        color: AppColors.primary,
+                        color: accent,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  '${itemSubs.length} Submissions recorded',
-                  style: AppTypography.bodySmall.copyWith(color: AppColors.adaptiveTextSecondary(context)),
-                ),
-                if (itemSubs.isNotEmpty) ...[
-                  const SizedBox(height: 8),
+                if (itemSubs.isEmpty)
+                  Text(
+                    'Not submitted yet',
+                    style: AppTypography.bodySmall.copyWith(color: AppColors.adaptiveTextMuted(context)),
+                  )
+                else
                   ...itemSubs.map((sub) => Padding(
                         padding: const EdgeInsets.symmetric(vertical: 4),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              sub.studentName,
-                              style: AppTypography.bodySmall.copyWith(color: AppColors.adaptiveTextPrimary(context)),
+                            Expanded(
+                              child: Text(
+                                sub.studentName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.bodySmall.copyWith(color: AppColors.adaptiveTextPrimary(context)),
+                              ),
                             ),
                             Text(
-                              sub.grade != null ? '${sub.grade!.toInt()} pts' : 'Pending Review',
+                              sub.grade != null
+                                  ? '${sub.grade!.toInt()}/${item.maxPoints} pts'
+                                  : (sub.isTurnedIn
+                                      ? 'Turned In'
+                                      : (sub.late ? 'Late' : 'Assigned')),
                               style: AppTypography.bodySmall.copyWith(
-                                color: sub.grade != null ? Colors.greenAccent : Colors.orangeAccent,
+                                color: sub.grade != null || sub.isTurnedIn
+                                    ? AppColors.emerald
+                                    : (sub.late ? AppColors.destructive : AppColors.warning),
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
                           ],
                         ),
                       )),
-                ],
               ],
             ),
           );
         }),
       ],
+    );
+  }
+
+  Widget _buildGradeStatPill(BuildContext context, String value, String label, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.adaptiveSurface(context),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.adaptiveBorder(context)),
+      ),
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: AppTypography.titleSmall.copyWith(
+              color: color,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          Text(
+            label,
+            style: AppTypography.caption.copyWith(
+              color: AppColors.adaptiveTextMuted(context),
+              fontSize: 11,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSubjectLinkRow(BuildContext context, Classroom c) {
+    final subjects = ref.watch(academicWorkspaceProvider.select((s) => s.subjects));
+    final linked = c.academicSubjectId == null
+        ? null
+        : subjects.cast<dynamic>().firstWhere(
+              (s) => s.id == c.academicSubjectId,
+              orElse: () => null,
+            );
+
+    return Wrap(
+      spacing: 8,
+      runSpacing: 6,
+      children: [
+        InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: () => _showSubjectPicker(context, c),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: Colors.black38,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: Colors.white24),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  linked != null ? Icons.link_rounded : Icons.add_link_rounded,
+                  size: 14,
+                  color: Colors.white,
+                ),
+                const SizedBox(width: 5),
+                Text(
+                  linked != null
+                      ? 'Vault: ${linked.name}'
+                      : 'Link Vault Subject',
+                  style: AppTypography.labelSmall.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (linked != null)
+          InkWell(
+            borderRadius: BorderRadius.circular(999),
+            onTap: () => context.push('/subject/${linked.id}'),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: Colors.white12,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: Colors.white24),
+              ),
+              child: Text(
+                'Open Subject',
+                style: AppTypography.labelSmall.copyWith(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Future<void> _showSubjectPicker(BuildContext context, Classroom c) async {
+    final subjects = ref.read(academicWorkspaceProvider).subjects;
+    final accent = Theme.of(context).colorScheme.secondary;
+
+    await AppBottomSheet.show<void>(
+      context: context,
+      isScrollable: true,
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Link Vault Subject',
+            style: AppTypography.title.copyWith(
+              color: AppColors.adaptiveTextPrimary(context),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Synced materials and assignments will group under this subject for Vault browsing and AI Study Mode.',
+            style: AppTypography.caption.copyWith(
+              color: AppColors.adaptiveTextMuted(context),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          if (subjects.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 20),
+              child: Text(
+                'No subjects yet. Add subjects in Academic Workspace or enable Auto-create Vault Subjects in Google Classroom Sync.',
+                style: AppTypography.bodySmall.copyWith(
+                  color: AppColors.adaptiveTextSecondary(context),
+                ),
+              ),
+            )
+          else
+            ...subjects.map(
+              (subj) => ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(
+                  subj.id == c.academicSubjectId
+                      ? Icons.check_circle_rounded
+                      : Icons.book_outlined,
+                  color: subj.id == c.academicSubjectId
+                      ? accent
+                      : AppColors.adaptiveTextSecondary(context),
+                ),
+                title: Text(
+                  subj.name,
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColors.adaptiveTextPrimary(context),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                onTap: () async {
+                  Navigator.of(context).pop();
+                  await ref
+                      .read(classroomDetailProvider(widget.classroomId).notifier)
+                      .linkAcademicSubject(subj.id);
+                },
+              ),
+            ),
+          if (c.academicSubjectId != null)
+            TextButton.icon(
+              icon: const Icon(Icons.link_off_rounded, size: 16),
+              label: const Text('Unlink Subject'),
+              onPressed: () async {
+                Navigator.of(context).pop();
+                await ref
+                    .read(classroomDetailProvider(widget.classroomId).notifier)
+                    .linkAcademicSubject(null);
+              },
+            ),
+        ],
+      ),
     );
   }
 

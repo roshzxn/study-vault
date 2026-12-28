@@ -219,6 +219,19 @@ class ClassroomDetailNotifier extends StateNotifier<AsyncValue<ClassroomDetailSt
     });
   }
 
+  Future<bool> linkAcademicSubject(String? academicSubjectId) async {
+    try {
+      await _repository.linkAcademicSubject(
+        classroomId: _classroomId,
+        academicSubjectId: academicSubjectId,
+      );
+      await loadDetails();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<bool> postAnnouncement({
     required String authorId,
     required String authorName,
