@@ -379,26 +379,43 @@ void main() {
       expect(first.warnings.length, 1);
       expect(first.warnings.first, contains('announcements'));
 
-      // Verify Supabase-compatible UUID v5 IDs on synced subjects, materials, and events
+      // Verify Supabase-compatible UUID v5 IDs on ALL synced tables
       final db = await LocalDbService.instance.database;
+      for (final tbl in [
+        'classrooms',
+        'classroom_topics',
+        'classroom_items',
+        'classroom_submissions',
+        'academic_subjects',
+        'materials',
+        'academic_events',
+      ]) {
+        final rows = await db.query(tbl, where: 'user_id = ?', whereArgs: ['user-1']);
+        expect(rows, isNotEmpty, reason: '$tbl should have synced rows');
+        for (final r in rows) {
+          expect(
+            _uuidRegex.hasMatch(r['id'] as String),
+            isTrue,
+            reason: '$tbl.id=${r['id']} must be a valid UUID',
+          );
+        }
+      }
       final subjects = await db.query('academic_subjects', where: 'user_id = ?', whereArgs: ['user-1']);
       expect(subjects.length, 1);
-      expect(_uuidRegex.hasMatch(subjects.first['id'] as String), isTrue);
 
       final materials = await db.query('materials', where: 'user_id = ?', whereArgs: ['user-1']);
       expect(materials.length, 2);
       for (final m in materials) {
-        expect(_uuidRegex.hasMatch(m['id'] as String), isTrue);
         expect(m['subject_id'], subjects.first['id']);
       }
 
       final events = await db.query('academic_events', where: 'user_id = ?', whereArgs: ['user-1']);
       expect(events.length, 1);
-      expect(_uuidRegex.hasMatch(events.first['id'] as String), isTrue);
 
-      // Verify TaskRepository marked turnedIn submission as completed!
+      // Verify TaskRepository marked turnedIn submission as completed & used UUID v5
       final tasks = await TaskRepository().fetchTasks(userId: 'user-1');
       expect(tasks.length, 1);
+      expect(_uuidRegex.hasMatch(tasks.first.id), isTrue);
       expect(tasks.first.title, 'Raft Paper Summary');
       expect(tasks.first.isCompleted, isTrue);
       expect(tasks.first.subjectId, subjects.first['id']);
@@ -436,6 +453,35 @@ void main() {
       expect(updatedMat['type'], 'PDF');
       expect(updatedMat['file_path'], isNotNull);
       expect(await File(updatedMat['file_path'] as String).exists(), isTrue);
+
+      // Test Transfer: guest/user-1 -> signed-in Supabase account user-2
+      final transferable = await sync.countTransferableData(targetUserId: 'user-2');
+      expect(transferable, greaterThanOrEqualTo(5));
+      final moved = await sync.transferLocalClassroomDataToUser(targetUserId: 'user-2');
+      expect(moved, greaterThanOrEqualTo(8));
+      expect(await sync.countTransferableData(targetUserId: 'user-2'), 0);
+      final movedTasks = await db.query('academic_tasks', where: 'user_id = ?', whereArgs: ['user-2']);
+      expect(movedTasks.length, 1);
+      expect(movedTasks.first['sync_status'], 'pending');
+
+      // Test Replace & Switch: removes Google Classroom courses & link-only materials, keeps downloaded PDF!
+      await db.insert('classrooms', {
+        'id': 'local-keep-1',
+        'user_id': 'user-2',
+        'name': 'Local Study Group',
+        'code': 'SV-KEEP',
+        'creator_id': 'user-2',
+        'creator_name': 'Me',
+        'source': 'local',
+        'created_at': DateTime.now().toIso8601String(),
+        'updated_at': DateTime.now().toIso8601String(),
+      });
+      await sync.clearGoogleClassroomCourses(userId: 'user-2');
+      final remainingClasses = await db.query('classrooms', where: 'user_id = ?', whereArgs: ['user-2']);
+      expect(remainingClasses.map((c) => c['id']), ['local-keep-1']);
+      final remainingMats = await db.query('materials', where: 'user_id = ?', whereArgs: ['user-2']);
+      expect(remainingMats.length, 1);
+      expect(remainingMats.first['id'], downloadedMatId);
     });
   });
 

@@ -37,7 +37,7 @@ class LocalDbService {
     String path = _customPath ?? join(await getDatabasesPath(), 'study_vault_local.db');
     return await openDatabase(
       path,
-      version: 10,
+      version: 11,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
       onOpen: _onOpen,
@@ -295,6 +295,10 @@ class LocalDbService {
     if (oldVersion < 10) {
       await _upgradeToVersion10(db);
     }
+
+    if (oldVersion < 11) {
+      await _upgradeToVersion11(db);
+    }
   }
 
   Future<void> _upgradeToVersion9(Database db) async {
@@ -332,6 +336,65 @@ class LocalDbService {
 
     await _safeExecute(db, 'ALTER TABLE materials ADD COLUMN external_id TEXT');
     await _safeExecute(db, 'CREATE INDEX IF NOT EXISTS idx_materials_external ON materials(external_id)');
+  }
+
+  Future<void> _upgradeToVersion11(Database db) async {
+    // Cloud sync columns for Tasks, Calendar Events, and Classrooms
+    await _safeExecute(db, 'ALTER TABLE academic_events ADD COLUMN remote_updated_at TEXT');
+    await _safeExecute(db, "ALTER TABLE academic_events ADD COLUMN sync_status TEXT DEFAULT 'pending'");
+
+    const classroomTables = [
+      'classrooms',
+      'classroom_topics',
+      'classroom_items',
+      'classroom_submissions',
+      'classroom_announcements',
+    ];
+    for (final table in classroomTables) {
+      await _safeExecute(db, "ALTER TABLE $table ADD COLUMN user_id TEXT DEFAULT 'guest'");
+      await _safeExecute(db, 'ALTER TABLE $table ADD COLUMN updated_at TEXT');
+      await _safeExecute(db, 'ALTER TABLE $table ADD COLUMN deleted_at TEXT');
+      await _safeExecute(db, 'ALTER TABLE $table ADD COLUMN remote_updated_at TEXT');
+      await _safeExecute(db, "ALTER TABLE $table ADD COLUMN sync_status TEXT DEFAULT 'pending'");
+      await _safeExecute(db, 'CREATE INDEX IF NOT EXISTS idx_${table}_user_id ON $table(user_id)');
+    }
+    // Backfill missing user_id on existing local classrooms from creator/student/author
+    await _safeExecute(
+      db,
+      "UPDATE classrooms SET user_id = creator_id WHERE (user_id IS NULL OR user_id = 'guest') AND creator_id IS NOT NULL AND creator_id != 'google_classroom'",
+    );
+    await _safeExecute(
+      db,
+      "UPDATE classroom_items SET user_id = creator_id WHERE (user_id IS NULL OR user_id = 'guest') AND creator_id IS NOT NULL AND creator_id != 'google_classroom'",
+    );
+    await _safeExecute(
+      db,
+      "UPDATE classroom_submissions SET user_id = student_id WHERE (user_id IS NULL OR user_id = 'guest') AND student_id IS NOT NULL",
+    );
+    await _safeExecute(
+      db,
+      "UPDATE classroom_announcements SET user_id = author_id WHERE (user_id IS NULL OR user_id = 'guest') AND author_id IS NOT NULL AND author_id != 'google_classroom'",
+    );
+    await _safeExecute(
+      db,
+      "UPDATE classrooms SET updated_at = COALESCE(updated_at, created_at) WHERE updated_at IS NULL",
+    );
+    await _safeExecute(
+      db,
+      "UPDATE classroom_topics SET updated_at = COALESCE(updated_at, created_at) WHERE updated_at IS NULL",
+    );
+    await _safeExecute(
+      db,
+      "UPDATE classroom_items SET updated_at = COALESCE(updated_at, created_at) WHERE updated_at IS NULL",
+    );
+    await _safeExecute(
+      db,
+      "UPDATE classroom_submissions SET updated_at = COALESCE(updated_at, submitted_at, graded_at) WHERE updated_at IS NULL",
+    );
+    await _safeExecute(
+      db,
+      "UPDATE classroom_announcements SET updated_at = COALESCE(updated_at, created_at) WHERE updated_at IS NULL",
+    );
   }
 
   Future<void> _upgradeToVersion7(Database db) async {
@@ -1146,6 +1209,9 @@ class LocalDbService {
     // Ensure Google Classroom v10 additive columns exist on older & freshly created DB files
     await _upgradeToVersion10(db);
 
+    // Ensure v11 cloud sync columns exist on planner & classroom tables
+    await _upgradeToVersion11(db);
+
     // Clean up any legacy preseeded items or pre-fix prompt-leaked caches
     try {
       await db.delete('folders', where: "id IN ('folder_dbms', 'folder_os', 'folder_cn', 'folder_ai')");
@@ -1269,6 +1335,11 @@ class LocalDbService {
         'ai_study_plans',
         'ai_quizzes',
         'document_chunks',
+        'classrooms',
+        'classroom_topics',
+        'classroom_items',
+        'classroom_submissions',
+        'classroom_announcements',
         'outbox_operations',
       ];
 
@@ -1324,6 +1395,13 @@ class LocalDbService {
         ('labels', 'label'),
         ('personal_topics', 'personal_topic'),
         ('materials', 'material'),
+        ('classrooms', 'classroom'),
+        ('classroom_topics', 'classroom_topic'),
+        ('classroom_items', 'classroom_item'),
+        ('classroom_submissions', 'classroom_submission'),
+        ('classroom_announcements', 'classroom_announcement'),
+        ('academic_tasks', 'academic_task'),
+        ('academic_events', 'academic_event'),
       ];
 
       final now = DateTime.now().toIso8601String();

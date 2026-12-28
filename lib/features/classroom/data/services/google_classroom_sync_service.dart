@@ -142,7 +142,7 @@ class GoogleClassroomSyncService {
       final enrollmentCode = _nonEmptyOrNull(rawCourse['enrollmentCode']) ??
           'GC-${courseId.hashCode.abs().toString().padLeft(4, '0').substring(0, 4)}';
       final alternateLink = _nonEmptyOrNull(rawCourse['alternateLink']);
-      final localClassroomId = 'gc_course_$courseId';
+      final localClassroomId = _deterministicUuid('course:$userId:$courseId');
 
       // Match or create linked Vault subject (preserves existing manual mapping if set).
       final existingClass = await db.query(
@@ -199,9 +199,12 @@ class GoogleClassroomSyncService {
         createdAt: createdAt,
         updatedAt: updatedAt,
       );
+      final classroomMap = classroom.toMap()
+        ..['user_id'] = userId
+        ..['sync_status'] = 'pending';
       await db.insert(
         'classrooms',
-        classroom.toMap(),
+        classroomMap,
         conflictAlgorithm: ConflictAlgorithm.replace,
       );
 
@@ -220,19 +223,24 @@ class GoogleClassroomSyncService {
         final t = topics[i];
         final extTopicId = t['topicId']?.toString();
         if (extTopicId == null || extTopicId.isEmpty) continue;
-        final localTopicId = 'gc_topic_${courseId}_$extTopicId';
+        final localTopicId = _deterministicUuid('topic:$userId:$courseId:$extTopicId');
         topicIdMap[extTopicId] = localTopicId;
+        final topicUpdatedAt = _parseIso(t['updateTime']) ?? now;
         final topic = ClassroomTopic(
           id: localTopicId,
           classroomId: localClassroomId,
           title: t['name']?.toString() ?? 'Topic',
           orderIndex: i,
           externalId: extTopicId,
-          createdAt: _parseIso(t['updateTime']) ?? now,
+          createdAt: topicUpdatedAt,
         );
+        final topicMap = topic.toMap()
+          ..['user_id'] = userId
+          ..['updated_at'] = topicUpdatedAt.toIso8601String()
+          ..['sync_status'] = 'pending';
         await db.insert(
           'classroom_topics',
-          topic.toMap(),
+          topicMap,
           conflictAlgorithm: ConflictAlgorithm.replace,
         );
         topicsCount++;
@@ -253,7 +261,7 @@ class GoogleClassroomSyncService {
       for (final cw in courseWorkList) {
         final extId = cw['id']?.toString();
         if (extId == null || extId.isEmpty) continue;
-        final localItemId = 'gc_cw_${courseId}_$extId';
+        final localItemId = _deterministicUuid('cw:$userId:$courseId:$extId');
         itemIdByExternalCwId[extId] = localItemId;
 
         final workType = cw['workType']?.toString() ?? 'ASSIGNMENT';
@@ -305,9 +313,12 @@ class GoogleClassroomSyncService {
           createdAt: _parseIso(cw['creationTime']) ?? now,
           updatedAt: _parseIso(cw['updateTime']) ?? now,
         );
+        final itemMap = item.toMap()
+          ..['user_id'] = userId
+          ..['sync_status'] = 'pending';
         await db.insert(
           'classroom_items',
-          item.toMap(),
+          itemMap,
           conflictAlgorithm: ConflictAlgorithm.replace,
         );
         assignmentsCount++;
@@ -333,6 +344,7 @@ class GoogleClassroomSyncService {
               'external_id': localItemId,
               'created_at': now.toIso8601String(),
               'updated_at': now.toIso8601String(),
+              'sync_status': 'pending',
             },
             conflictAlgorithm: ConflictAlgorithm.replace,
           );
@@ -353,7 +365,7 @@ class GoogleClassroomSyncService {
       for (final m in cwMaterials) {
         final extId = m['id']?.toString();
         if (extId == null || extId.isEmpty) continue;
-        final localItemId = 'gc_mat_${courseId}_$extId';
+        final localItemId = _deterministicUuid('mat:$userId:$courseId:$extId');
         final title = m['title']?.toString().trim().isNotEmpty == true
             ? m['title'].toString().trim()
             : 'Course Material';
@@ -393,9 +405,12 @@ class GoogleClassroomSyncService {
           createdAt: _parseIso(m['creationTime']) ?? now,
           updatedAt: _parseIso(m['updateTime']) ?? now,
         );
+        final matItemMap = item.toMap()
+          ..['user_id'] = userId
+          ..['sync_status'] = 'pending';
         await db.insert(
           'classroom_items',
-          item.toMap(),
+          matItemMap,
           conflictAlgorithm: ConflictAlgorithm.replace,
         );
         materialsCount++;
@@ -414,7 +429,7 @@ class GoogleClassroomSyncService {
       for (final a in announcements) {
         final extId = a['id']?.toString();
         if (extId == null || extId.isEmpty) continue;
-        final localAnnId = 'gc_ann_${courseId}_$extId';
+        final localAnnId = _deterministicUuid('ann:$userId:$courseId:$extId');
         final text = a['text']?.toString() ?? '';
         final annUrl = _nonEmptyOrNull(a['alternateLink']);
         final rawAttachments = ClassroomAttachment.parseApiMaterials(a['materials']);
@@ -444,9 +459,13 @@ class GoogleClassroomSyncService {
           attachments: linkedAttachments.attachments,
           createdAt: _parseIso(a['creationTime']) ?? now,
         );
+        final annMap = ann.toMap()
+          ..['user_id'] = userId
+          ..['updated_at'] = ann.createdAt.toIso8601String()
+          ..['sync_status'] = 'pending';
         await db.insert(
           'classroom_announcements',
-          ann.toMap(),
+          annMap,
           conflictAlgorithm: ConflictAlgorithm.replace,
         );
         announcementsCount++;
@@ -466,7 +485,8 @@ class GoogleClassroomSyncService {
         final extSubId = s['id']?.toString();
         final extCwId = s['courseWorkId']?.toString();
         if (extSubId == null || extCwId == null) continue;
-        final localItemId = itemIdByExternalCwId[extCwId] ?? 'gc_cw_${courseId}_$extCwId';
+        final localItemId = itemIdByExternalCwId[extCwId] ??
+            _deterministicUuid('cw:$userId:$courseId:$extCwId');
 
         final rawState = s['state']?.toString() ?? 'NEW';
         final isLate = s['late'] == true;
@@ -474,7 +494,7 @@ class GoogleClassroomSyncService {
         final status = _mapSubmissionStatus(rawState, assignedGrade, isLate);
 
         final submission = ClassroomSubmission(
-          id: 'gc_sub_${courseId}_$extSubId',
+          id: _deterministicUuid('sub:$userId:$courseId:$extSubId'),
           classroomId: localClassroomId,
           itemId: localItemId,
           studentId: userId,
@@ -489,9 +509,13 @@ class GoogleClassroomSyncService {
           late: isLate,
           alternateLink: _nonEmptyOrNull(s['alternateLink']),
         );
+        final subMap = submission.toMap()
+          ..['user_id'] = userId
+          ..['updated_at'] = (_parseIso(s['updateTime']) ?? now).toIso8601String()
+          ..['sync_status'] = 'pending';
         await db.insert(
           'classroom_submissions',
-          submission.toMap(),
+          subMap,
           conflictAlgorithm: ConflictAlgorithm.replace,
         );
         submissionsCount++;
@@ -521,6 +545,156 @@ class GoogleClassroomSyncService {
       warnings: warnings,
       syncedAt: now,
     );
+  }
+
+  /// Counts local/guest Classroom, Task, Event, Subject, and Classroom-material
+  /// rows on this device that belong to another userId (e.g. `'guest'`) and can
+  /// be transferred to the currently signed-in Study Vault account.
+  Future<int> countTransferableData({required String targetUserId}) async {
+    if (targetUserId == 'guest') return 0;
+    final db = await _localDb.database;
+    int total = 0;
+    for (final table in [
+      'classrooms',
+      'academic_tasks',
+      'academic_events',
+      'academic_subjects',
+    ]) {
+      final res = await db.rawQuery(
+        'SELECT COUNT(*) as cnt FROM $table WHERE user_id != ? AND deleted_at IS NULL',
+        [targetUserId],
+      );
+      total += (res.first['cnt'] as num?)?.toInt() ?? 0;
+    }
+    final matRes = await db.rawQuery(
+      "SELECT COUNT(*) as cnt FROM materials WHERE user_id != ? AND source = 'Google Classroom' AND deleted_at IS NULL",
+      [targetUserId],
+    );
+    total += (matRes.first['cnt'] as num?)?.toInt() ?? 0;
+    return total;
+  }
+
+  /// Transfers local/guest (or previous-account) Google Classroom courses, items,
+  /// submissions, announcements, tasks, events, subjects, and Classroom materials
+  /// to [targetUserId] and resets them for immediate Supabase Cloud Sync.
+  Future<int> transferLocalClassroomDataToUser({
+    required String targetUserId,
+  }) async {
+    if (targetUserId.isEmpty || targetUserId == 'guest') return 0;
+    final db = await _localDb.database;
+    final now = DateTime.now().toIso8601String();
+    int moved = 0;
+
+    await db.transaction((txn) async {
+      const uniformTables = [
+        'classrooms',
+        'classroom_topics',
+        'classroom_items',
+        'classroom_submissions',
+        'classroom_announcements',
+        'academic_tasks',
+        'academic_events',
+      ];
+      for (final table in uniformTables) {
+        moved += await txn.update(
+          table,
+          {
+            'user_id': targetUserId,
+            'remote_updated_at': null,
+            'sync_status': 'pending',
+            'updated_at': now,
+          },
+          where: 'user_id != ?',
+          whereArgs: [targetUserId],
+        );
+      }
+
+      // Align non-uniform owner columns when owned by guest/old account
+      await txn.update(
+        'classroom_submissions',
+        {'student_id': targetUserId},
+        where: 'student_id != ?',
+        whereArgs: [targetUserId],
+      );
+      await txn.update(
+        'classrooms',
+        {'creator_id': targetUserId},
+        where: "creator_id != ? AND creator_id != 'google_classroom'",
+        whereArgs: [targetUserId],
+      );
+
+      // Transfer Vault subjects & Google Classroom materials
+      moved += await txn.update(
+        'academic_subjects',
+        {
+          'user_id': targetUserId,
+          'remote_updated_at': null,
+          'updated_at': now,
+        },
+        where: 'user_id != ?',
+        whereArgs: [targetUserId],
+      );
+      moved += await txn.update(
+        'materials',
+        {
+          'user_id': targetUserId,
+          'remote_updated_at': null,
+          'sync_status': 'pending',
+          'updated_at': now,
+        },
+        where: "user_id != ? AND source = 'Google Classroom'",
+        whereArgs: [targetUserId],
+      );
+    });
+
+    return moved;
+  }
+
+  /// Removes previously synced Google Classroom courses (and their linked
+  /// assignments/events/link-only materials) while preserving local Study Vault
+  /// classrooms, downloaded offline files, and user-created notes.
+  Future<void> clearGoogleClassroomCourses({required String userId}) async {
+    final db = await _localDb.database;
+    await db.transaction((txn) async {
+      final gcCourses = await txn.query(
+        'classrooms',
+        columns: ['id'],
+        where: "source = 'google_classroom' AND user_id = ?",
+        whereArgs: [userId],
+      );
+      for (final row in gcCourses) {
+        final cid = row['id'] as String;
+        final itemRows = await txn.query(
+          'classroom_items',
+          columns: ['id'],
+          where: 'classroom_id = ?',
+          whereArgs: [cid],
+        );
+        for (final item in itemRows) {
+          final itemId = item['id'] as String;
+          await txn.delete(
+            'academic_events',
+            where: 'external_id = ?',
+            whereArgs: [itemId],
+          );
+          await txn.delete(
+            'academic_tasks',
+            where: 'classroom_item_id = ?',
+            whereArgs: [itemId],
+          );
+        }
+        await txn.delete('classroom_topics', where: 'classroom_id = ?', whereArgs: [cid]);
+        await txn.delete('classroom_items', where: 'classroom_id = ?', whereArgs: [cid]);
+        await txn.delete('classroom_submissions', where: 'classroom_id = ?', whereArgs: [cid]);
+        await txn.delete('classroom_announcements', where: 'classroom_id = ?', whereArgs: [cid]);
+        await txn.delete('classrooms', where: 'id = ?', whereArgs: [cid]);
+      }
+      // Remove link-only Google Classroom references (keep offline-downloaded PDFs!)
+      await txn.delete(
+        'materials',
+        where: "source = 'Google Classroom' AND (file_path IS NULL OR file_path = '')",
+      );
+    });
   }
 
   /// Downloads a Google Drive attachment offline into Study Vault (requesting

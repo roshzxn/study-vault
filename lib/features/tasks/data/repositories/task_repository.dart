@@ -2,15 +2,21 @@ import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
 import 'package:study_vault/core/database/local_db_service.dart';
+import 'package:study_vault/features/sync/data/repositories/outbox_repository.dart';
+import 'package:study_vault/features/sync/domain/models/outbox_operation.dart';
 import '../../domain/models/academic_task.dart';
 
 /// Offline-first repository for tasks, assignments, projects, and milestones.
 class TaskRepository {
   final LocalDbService _localDb;
+  final OutboxRepository _outboxRepo;
   final Uuid _uuid = const Uuid();
 
-  TaskRepository({LocalDbService? localDb})
-      : _localDb = localDb ?? LocalDbService.instance;
+  TaskRepository({
+    LocalDbService? localDb,
+    OutboxRepository? outboxRepo,
+  })  : _localDb = localDb ?? LocalDbService.instance,
+        _outboxRepo = outboxRepo ?? OutboxRepository(localDb: localDb ?? LocalDbService.instance);
 
   Future<List<AcademicTask>> fetchTasks({
     required String userId,
@@ -46,10 +52,18 @@ class TaskRepository {
       id: task.id.isEmpty ? _uuid.v4() : task.id,
       updatedAt: now,
     );
+    final map = record.toMap()..['sync_status'] = 'pending';
     await db.insert(
       'academic_tasks',
-      record.toMap(),
+      map,
       conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+    await _outboxRepo.enqueue(
+      userId: record.userId,
+      entityType: 'academic_task',
+      entityId: record.id,
+      operation: task.id.isEmpty ? OutboxOperationType.create : OutboxOperationType.update,
+      payload: Map<String, dynamic>.from(map)..remove('sync_status'),
     );
     return record;
   }
@@ -94,12 +108,23 @@ class TaskRepository {
   Future<void> deleteTask(String taskId) async {
     final db = await _localDb.database;
     final now = DateTime.now().toIso8601String();
+    final rows = await db.query('academic_tasks', where: 'id = ?', whereArgs: [taskId], limit: 1);
     await db.update(
       'academic_tasks',
-      {'deleted_at': now, 'updated_at': now},
+      {'deleted_at': now, 'updated_at': now, 'sync_status': 'pending'},
       where: 'id = ?',
       whereArgs: [taskId],
     );
+    if (rows.isNotEmpty) {
+      final userId = rows.first['user_id'] as String? ?? 'guest';
+      await _outboxRepo.enqueue(
+        userId: userId,
+        entityType: 'academic_task',
+        entityId: taskId,
+        operation: OutboxOperationType.delete,
+        payload: {'id': taskId, 'user_id': userId, 'deleted_at': now},
+      );
+    }
   }
 
   /// Imports pending Classroom assignments into `academic_tasks` without duplicating links.
@@ -186,7 +211,7 @@ class TaskRepository {
       }
 
       final task = AcademicTask(
-        id: 'cls_$itemId',
+        id: _uuid.v5(Namespace.url.value, 'studyvault:academic_task:$userId:$itemId'),
         userId: userId,
         workspaceId: workspaceId,
         academicPeriodId: academicPeriodId,
@@ -203,9 +228,10 @@ class TaskRepository {
         createdAt: now,
         updatedAt: now,
       );
+      final map = task.toMap()..['sync_status'] = 'pending';
       await db.insert(
         'academic_tasks',
-        task.toMap(),
+        map,
         conflictAlgorithm: ConflictAlgorithm.ignore,
       );
       inserted++;

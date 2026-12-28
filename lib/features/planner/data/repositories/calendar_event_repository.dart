@@ -1,15 +1,21 @@
 import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
 import 'package:study_vault/core/database/local_db_service.dart';
+import 'package:study_vault/features/sync/data/repositories/outbox_repository.dart';
+import 'package:study_vault/features/sync/domain/models/outbox_operation.dart';
 import '../../domain/models/academic_event.dart';
 
 /// Offline-first repository for calendar events, holidays, and curriculum milestones.
 class CalendarEventRepository {
   final LocalDbService _localDb;
+  final OutboxRepository _outboxRepo;
   final Uuid _uuid = const Uuid();
 
-  CalendarEventRepository({LocalDbService? localDb})
-      : _localDb = localDb ?? LocalDbService.instance;
+  CalendarEventRepository({
+    LocalDbService? localDb,
+    OutboxRepository? outboxRepo,
+  })  : _localDb = localDb ?? LocalDbService.instance,
+        _outboxRepo = outboxRepo ?? OutboxRepository(localDb: localDb ?? LocalDbService.instance);
 
   Future<List<AcademicEvent>> fetchEvents({
     required String userId,
@@ -45,10 +51,18 @@ class CalendarEventRepository {
       id: event.id.isEmpty ? _uuid.v4() : event.id,
       updatedAt: now,
     );
+    final map = record.toMap()..['sync_status'] = 'pending';
     await db.insert(
       'academic_events',
-      record.toMap(),
+      map,
       conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+    await _outboxRepo.enqueue(
+      userId: record.userId,
+      entityType: 'academic_event',
+      entityId: record.id,
+      operation: event.id.isEmpty ? OutboxOperationType.create : OutboxOperationType.update,
+      payload: Map<String, dynamic>.from(map)..remove('sync_status'),
     );
     return record;
   }
@@ -56,11 +70,22 @@ class CalendarEventRepository {
   Future<void> deleteEvent(String eventId) async {
     final db = await _localDb.database;
     final now = DateTime.now().toIso8601String();
+    final rows = await db.query('academic_events', where: 'id = ?', whereArgs: [eventId], limit: 1);
     await db.update(
       'academic_events',
-      {'deleted_at': now, 'updated_at': now},
+      {'deleted_at': now, 'updated_at': now, 'sync_status': 'pending'},
       where: 'id = ?',
       whereArgs: [eventId],
     );
+    if (rows.isNotEmpty) {
+      final userId = rows.first['user_id'] as String? ?? 'guest';
+      await _outboxRepo.enqueue(
+        userId: userId,
+        entityType: 'academic_event',
+        entityId: eventId,
+        operation: OutboxOperationType.delete,
+        payload: {'id': eventId, 'user_id': userId, 'deleted_at': now},
+      );
+    }
   }
 }
