@@ -4,10 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:study_vault/core/design/design_system.dart';
 import 'package:study_vault/features/classroom/presentation/providers/google_classroom_provider.dart';
 
-/// Modal sheet for connecting a separate Google Classroom account, running live
-/// syncs, configuring sync options, and pasting the public Web Application Client ID.
+/// Polished workflow modal for Google Classroom setup, account connection,
+/// live sync controls, and clear Cloud Sync / Google Auth status transparency.
+/// Designed to feel complete and helpful even when the user defers OAuth setup.
 class GoogleClassroomSheet extends ConsumerStatefulWidget {
   const GoogleClassroomSheet({super.key});
+
+  static const String androidPackageName = 'com.mif.studyvault';
+  static const String debugSha1 =
+      'A3:23:C3:B5:6D:F7:FE:6E:8E:85:57:E5:21:59:7B:5E:70:D1:7B:2A';
 
   static Future<void> show(BuildContext context) {
     return AppBottomSheet.show<void>(
@@ -48,6 +53,18 @@ class _GoogleClassroomSheetState extends ConsumerState<GoogleClassroomSheet> {
     return '${dt.day}/${dt.month}/${dt.year} ${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
   }
 
+  Future<void> _copyValue(String label, String value) async {
+    await Clipboard.setData(ClipboardData(text: value));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('$label copied to clipboard'),
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final gcState = ref.watch(googleClassroomProvider);
@@ -62,10 +79,30 @@ class _GoogleClassroomSheetState extends ConsumerState<GoogleClassroomSheet> {
       _clientIdLoaded = true;
     }
 
+    final hasClientId = gcState.webClientId.trim().isNotEmpty;
+    final Color statusColor;
+    final String statusBadge;
+    final IconData statusIcon;
+
+    if (gcState.isConnected) {
+      statusColor = accent;
+      statusBadge = 'Connected';
+      statusIcon = Icons.check_circle_rounded;
+    } else if (hasClientId) {
+      statusColor = accent;
+      statusBadge = 'Ready';
+      statusIcon = Icons.bolt_rounded;
+    } else {
+      statusColor = AppColors.warning;
+      statusBadge = 'Setup Pending';
+      statusIcon = Icons.schedule_rounded;
+    }
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // Header
         Row(
           children: [
             Container(
@@ -86,19 +123,84 @@ class _GoogleClassroomSheetState extends ConsumerState<GoogleClassroomSheet> {
                     style: AppTypography.title.copyWith(color: textPrimary),
                   ),
                   Text(
-                    'Uses a separate Google account — works with college Workspace emails',
+                    'Works with any college Workspace or personal Google account',
                     style: AppTypography.caption.copyWith(color: textMuted),
                   ),
                 ],
               ),
             ),
-            IconButton(
-              icon: Icon(Icons.close_rounded, color: textSecondary),
-              onPressed: () => Navigator.of(context).pop(),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: statusColor.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: statusColor.withValues(alpha: 0.35)),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(statusIcon, size: 12, color: statusColor),
+                  const SizedBox(width: 4),
+                  Text(
+                    statusBadge,
+                    style: AppTypography.labelSmall.copyWith(
+                      color: statusColor,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 10.5,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
         const SizedBox(height: AppSpacing.md),
+
+        // Workflow Strip
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          decoration: BoxDecoration(
+            color: AppColors.adaptiveSurfaceSecondary(context),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.adaptiveBorder(context)),
+          ),
+          child: Row(
+            children: [
+              _buildFlowStep(
+                context,
+                label: 'Setup',
+                done: hasClientId || gcState.isConnected,
+                active: !hasClientId && !gcState.isConnected,
+                accent: accent,
+              ),
+              _buildFlowConnector(context, hasClientId || gcState.isConnected, accent),
+              _buildFlowStep(
+                context,
+                label: 'Connect',
+                done: gcState.isConnected,
+                active: hasClientId && !gcState.isConnected,
+                accent: accent,
+              ),
+              _buildFlowConnector(context, gcState.isConnected, accent),
+              _buildFlowStep(
+                context,
+                label: 'Sync',
+                done: gcState.lastSyncedAt != null,
+                active: gcState.isConnected && gcState.lastSyncedAt == null,
+                accent: accent,
+              ),
+              _buildFlowConnector(context, gcState.lastSyncedAt != null, accent),
+              _buildFlowStep(
+                context,
+                label: 'Study AI',
+                done: gcState.hasDriveScope,
+                active: false,
+                accent: accent,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
 
         // Status Card
         Container(
@@ -119,9 +221,11 @@ class _GoogleClassroomSheetState extends ConsumerState<GoogleClassroomSheet> {
                 children: [
                   Icon(
                     gcState.isConnected
-                        ? Icons.check_circle_rounded
-                        : Icons.link_off_rounded,
-                    color: gcState.isConnected ? accent : textMuted,
+                        ? Icons.verified_user_outlined
+                        : hasClientId
+                            ? Icons.link_rounded
+                            : Icons.info_outline_rounded,
+                    color: statusColor,
                     size: 18,
                   ),
                   const SizedBox(width: 8),
@@ -129,7 +233,9 @@ class _GoogleClassroomSheetState extends ConsumerState<GoogleClassroomSheet> {
                     child: Text(
                       gcState.isConnected
                           ? 'Connected: ${gcState.connectedEmail}'
-                          : 'Not connected',
+                          : hasClientId
+                              ? 'Web Client ID saved — ready to connect'
+                              : 'You can finish Google Cloud setup anytime later',
                       style: AppTypography.bodySmall.copyWith(
                         color: textPrimary,
                         fontWeight: FontWeight.w600,
@@ -141,8 +247,8 @@ class _GoogleClassroomSheetState extends ConsumerState<GoogleClassroomSheet> {
               const SizedBox(height: 6),
               Text(
                 gcState.isConnected
-                    ? 'Last synced: ${_formatSyncTime(gcState.lastSyncedAt)} • Offline Drive: ${gcState.hasDriveScope ? "Enabled" : "Ask on download"}'
-                    : 'Imports your courses, topics, assignments, due dates, announcements, materials, and submission status into Study Vault.',
+                    ? 'Last synced: ${_formatSyncTime(gcState.lastSyncedAt)} • Offline Drive: ${gcState.hasDriveScope ? "Enabled" : "Asked on download"}'
+                    : 'Once connected, your courses, assignments, due dates, announcements, and materials automatically flow into Classrooms, Tasks, Calendar, and Vault Subjects.',
                 style: AppTypography.caption.copyWith(
                   color: textSecondary,
                   height: 1.35,
@@ -207,23 +313,48 @@ class _GoogleClassroomSheetState extends ConsumerState<GoogleClassroomSheet> {
 
         const SizedBox(height: AppSpacing.md),
 
-        // Primary Action Buttons
+        // Primary Actions
         if (!gcState.isConnected)
-          AppButton(
-            text: gcState.isConnecting || gcState.isSyncing
-                ? 'Connecting & Syncing...'
-                : 'Connect Google Classroom',
-            isLoading: gcState.isConnecting || gcState.isSyncing,
-            icon: const Icon(Icons.login_rounded, size: 18),
-            onPressed: gcState.isConnecting || gcState.isSyncing
-                ? null
-                : () async {
-                    if (gcState.webClientId.isEmpty &&
-                        _clientIdCtrl.text.trim().isNotEmpty) {
-                      await controller.saveWebClientId(_clientIdCtrl.text);
-                    }
-                    await controller.connectAndSync();
-                  },
+          Row(
+            children: [
+              Expanded(
+                child: AppButton(
+                  text: gcState.isConnecting || gcState.isSyncing
+                      ? 'Connecting...'
+                      : hasClientId
+                          ? 'Connect Google Classroom'
+                          : 'Set Up Now',
+                  isLoading: gcState.isConnecting || gcState.isSyncing,
+                  icon: Icon(
+                    hasClientId ? Icons.login_rounded : Icons.tune_rounded,
+                    size: 18,
+                  ),
+                  onPressed: gcState.isConnecting || gcState.isSyncing
+                      ? null
+                      : () async {
+                          if (!hasClientId &&
+                              _clientIdCtrl.text.trim().isEmpty) {
+                            setState(() => _showSetup = true);
+                            return;
+                          }
+                          if (!hasClientId &&
+                              _clientIdCtrl.text.trim().isNotEmpty) {
+                            await controller.saveWebClientId(
+                              _clientIdCtrl.text,
+                            );
+                          }
+                          await controller.connectAndSync();
+                        },
+                ),
+              ),
+              if (!hasClientId) ...[
+                const SizedBox(width: 10),
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('Later'),
+                ),
+              ],
+            ],
           )
         else ...[
           AppButton(
@@ -247,12 +378,66 @@ class _GoogleClassroomSheetState extends ConsumerState<GoogleClassroomSheet> {
               ),
               icon: const Icon(Icons.link_off_rounded, size: 17),
               label: const Text('Disconnect Google Classroom'),
-              onPressed: gcState.isSyncing ? null : () => controller.disconnect(),
+              onPressed:
+                  gcState.isSyncing ? null : () => controller.disconnect(),
             ),
           ),
         ],
 
         const SizedBox(height: AppSpacing.md),
+
+        // Cloud Sync & Google Auth Clarity Card
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: AppColors.adaptiveSurfaceSecondary(context),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.adaptiveBorder(context)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.cloud_sync_outlined, size: 16, color: accent),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Google Auth & Cloud Sync Status',
+                    style: AppTypography.bodySmall.copyWith(
+                      color: textPrimary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              _buildInfoLine(
+                context,
+                title: 'Study Vault Google Login',
+                detail: 'Enabled in Supabase • signs you into your cloud vault.',
+                color: accent,
+              ),
+              const SizedBox(height: 4),
+              _buildInfoLine(
+                context,
+                title: 'Classroom OAuth',
+                detail:
+                    'Separate account picker — never signs you out of Study Vault.',
+                color: statusColor,
+              ),
+              const SizedBox(height: 4),
+              _buildInfoLine(
+                context,
+                title: 'Supabase Cloud Backup',
+                detail:
+                    'Subjects & Vault materials sync to cloud. Classroom feed, Tasks & Calendar stay local on-device for now.',
+                color: textMuted,
+              ),
+            ],
+          ),
+        ),
+
+        const SizedBox(height: AppSpacing.sm),
 
         // Sync Preferences
         Material(
@@ -292,7 +477,7 @@ class _GoogleClassroomSheetState extends ConsumerState<GoogleClassroomSheet> {
 
         const Divider(height: AppSpacing.md),
 
-        // Collapsible Setup Guide & Client ID
+        // Collapsible 4-Step Setup Checklist & Web Client ID
         InkWell(
           borderRadius: BorderRadius.circular(10),
           onTap: () => setState(() => _showSetup = !_showSetup),
@@ -300,7 +485,7 @@ class _GoogleClassroomSheetState extends ConsumerState<GoogleClassroomSheet> {
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Row(
               children: [
-                Icon(Icons.settings_outlined, size: 18, color: accent),
+                Icon(Icons.checklist_rounded, size: 18, color: accent),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -333,16 +518,67 @@ class _GoogleClassroomSheetState extends ConsumerState<GoogleClassroomSheet> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  '1. In Google Cloud Console, enable "Google Classroom API" and "Google Drive API".\n'
-                  '2. Create an Android OAuth Client ID with package name "com.mif.studyvault" and your signing SHA-1.\n'
-                  '3. Create a Web Application OAuth Client ID and paste it below (no client secret is needed in the app):',
-                  style: AppTypography.caption.copyWith(
-                    color: textSecondary,
-                    height: 1.4,
-                  ),
+                _buildChecklistItem(
+                  context,
+                  step: '1',
+                  text:
+                      'Enable "Google Classroom API" and "Google Drive API" in Google Cloud Console.',
+                  accent: accent,
+                ),
+                const SizedBox(height: 8),
+                _buildChecklistItem(
+                  context,
+                  step: '2',
+                  text:
+                      'Configure OAuth consent screen with read-only Classroom scopes + add your email as a Test user.',
+                  accent: accent,
+                ),
+                const SizedBox(height: 8),
+                _buildChecklistItem(
+                  context,
+                  step: '3',
+                  text:
+                      'Create an Android OAuth Client ID using these values:',
+                  accent: accent,
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    ActionChip(
+                      avatar: Icon(Icons.copy_rounded, size: 14, color: accent),
+                      label: const Text(
+                        'Package: com.mif.studyvault',
+                        style: TextStyle(fontSize: 11),
+                      ),
+                      onPressed: () => _copyValue(
+                        'Package name',
+                        GoogleClassroomSheet.androidPackageName,
+                      ),
+                    ),
+                    ActionChip(
+                      avatar: Icon(Icons.fingerprint_rounded, size: 14, color: accent),
+                      label: const Text(
+                        'Copy Debug SHA-1',
+                        style: TextStyle(fontSize: 11),
+                      ),
+                      onPressed: () => _copyValue(
+                        'Debug SHA-1',
+                        GoogleClassroomSheet.debugSha1,
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 10),
+                _buildChecklistItem(
+                  context,
+                  step: '4',
+                  text:
+                      'Create a Web Application Client ID and paste it below (no client secret needed on Android):',
+                  accent: accent,
+                ),
+                const SizedBox(height: 8),
                 TextField(
                   controller: _clientIdCtrl,
                   style: TextStyle(color: textPrimary, fontSize: 13),
@@ -354,7 +590,8 @@ class _GoogleClassroomSheetState extends ConsumerState<GoogleClassroomSheet> {
                       icon: const Icon(Icons.content_paste_rounded, size: 18),
                       onPressed: () async {
                         final data = await Clipboard.getData('text/plain');
-                        if (data?.text != null && data!.text!.trim().isNotEmpty) {
+                        if (data?.text != null &&
+                            data!.text!.trim().isNotEmpty) {
                           _clientIdCtrl.text = data.text!.trim();
                         }
                       },
@@ -383,6 +620,145 @@ class _GoogleClassroomSheetState extends ConsumerState<GoogleClassroomSheet> {
             ),
           ),
         ],
+      ],
+    );
+  }
+
+  Widget _buildFlowStep(
+    BuildContext context, {
+    required String label,
+    required bool done,
+    required bool active,
+    required Color accent,
+  }) {
+    final textMuted = AppColors.adaptiveTextMuted(context);
+    final color = done || active ? accent : textMuted;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 22,
+          height: 22,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: done
+                ? accent
+                : active
+                    ? accent.withValues(alpha: 0.16)
+                    : Colors.transparent,
+            border: Border.all(
+              color: done || active
+                  ? accent
+                  : AppColors.adaptiveBorder(context),
+              width: 1.4,
+            ),
+          ),
+          child: Icon(
+            done ? Icons.check_rounded : Icons.circle,
+            size: done ? 13 : 6,
+            color: done ? Colors.white : color,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          label,
+          style: AppTypography.labelSmall.copyWith(
+            fontSize: 10,
+            color: done || active
+                ? AppColors.adaptiveTextPrimary(context)
+                : textMuted,
+            fontWeight: done || active ? FontWeight.w700 : FontWeight.w500,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFlowConnector(BuildContext context, bool done, Color accent) {
+    return Expanded(
+      child: Container(
+        height: 1.5,
+        margin: const EdgeInsets.only(bottom: 14, left: 4, right: 4),
+        color: done ? accent : AppColors.adaptiveBorder(context),
+      ),
+    );
+  }
+
+  Widget _buildInfoLine(
+    BuildContext context, {
+    required String title,
+    required String detail,
+    required Color color,
+  }) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 6,
+          height: 6,
+          margin: const EdgeInsets.only(top: 5, right: 7),
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        Expanded(
+          child: RichText(
+            text: TextSpan(
+              style: AppTypography.caption.copyWith(
+                color: AppColors.adaptiveTextSecondary(context),
+                height: 1.35,
+              ),
+              children: [
+                TextSpan(
+                  text: '$title: ',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.adaptiveTextPrimary(context),
+                  ),
+                ),
+                TextSpan(text: detail),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildChecklistItem(
+    BuildContext context, {
+    required String step,
+    required String text,
+    required Color accent,
+  }) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 18,
+          height: 18,
+          alignment: Alignment.center,
+          margin: const EdgeInsets.only(top: 1, right: 8),
+          decoration: BoxDecoration(
+            color: accent.withValues(alpha: 0.16),
+            shape: BoxShape.circle,
+          ),
+          child: Text(
+            step,
+            style: TextStyle(
+              color: accent,
+              fontSize: 10.5,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+        Expanded(
+          child: Text(
+            text,
+            style: AppTypography.caption.copyWith(
+              color: AppColors.adaptiveTextSecondary(context),
+              height: 1.35,
+            ),
+          ),
+        ),
       ],
     );
   }

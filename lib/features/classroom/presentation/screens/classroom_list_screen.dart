@@ -87,19 +87,21 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
         ),
         data: (classrooms) {
           if (classrooms.isEmpty) {
-            return Column(
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, AppSpacing.xxl),
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 0),
-                  child: _buildGoogleClassroomBanner(context),
-                ),
-                Expanded(child: _buildEmptyState(context)),
+                _buildGoogleClassroomBanner(context),
+                const SizedBox(height: 24),
+                _buildEmptyState(context),
               ],
             );
           }
 
+          final googleCount = classrooms.where((c) => c.isGoogleClassroom).length;
+          final localCount = classrooms.length - googleCount;
+
           return RefreshIndicator(
-            color: AppColors.primary,
+            color: Theme.of(context).colorScheme.secondary,
             backgroundColor: AppColors.adaptiveSurface(context),
             onRefresh: () async {
               final gc = ref.read(googleClassroomProvider);
@@ -110,15 +112,26 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
             },
             child: ListView.builder(
               padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, AppSpacing.xxl),
-              itemCount: classrooms.length + 1,
+              itemCount: classrooms.length + 2,
               itemBuilder: (context, index) {
                 if (index == 0) {
                   return Padding(
-                    padding: const EdgeInsets.only(bottom: 14),
+                    padding: const EdgeInsets.only(bottom: 12),
                     child: _buildGoogleClassroomBanner(context),
                   );
                 }
-                final c = classrooms[index - 1];
+                if (index == 1) {
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: _buildSummaryStrip(
+                      context,
+                      total: classrooms.length,
+                      googleCount: googleCount,
+                      localCount: localCount,
+                    ),
+                  );
+                }
+                final c = classrooms[index - 2];
                 return _buildClassroomCard(context, c);
               },
             ),
@@ -129,22 +142,138 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
     );
   }
 
+  String _formatSyncAge(DateTime? dt) {
+    if (dt == null) return 'Not synced';
+    final diff = DateTime.now().difference(dt);
+    if (diff.inSeconds < 45) return 'Synced just now';
+    if (diff.inMinutes < 60) return 'Synced ${diff.inMinutes}m ago';
+    if (diff.inHours < 24) return 'Synced ${diff.inHours}h ago';
+    return 'Synced ${dt.day}/${dt.month}';
+  }
+
+  Widget _buildSummaryStrip(
+    BuildContext context, {
+    required int total,
+    required int googleCount,
+    required int localCount,
+  }) {
+    final accent = Theme.of(context).colorScheme.secondary;
+    return Row(
+      children: [
+        Expanded(
+          child: _buildMiniStat(context, '$total', 'Courses', accent),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _buildMiniStat(context, '$googleCount', 'Google', accent),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _buildMiniStat(
+            context,
+            '$localCount',
+            'Local',
+            AppColors.adaptiveTextSecondary(context),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Material(
+            color: AppColors.adaptiveSurface(context),
+            borderRadius: BorderRadius.circular(12),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => context.push('/tasks'),
+              child: Container(
+                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.adaptiveBorder(context)),
+                ),
+                child: Column(
+                  children: [
+                    Icon(Icons.task_alt_rounded, size: 16, color: accent),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Tasks',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.labelSmall.copyWith(
+                        color: AppColors.adaptiveTextSecondary(context),
+                        fontSize: 10.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMiniStat(
+    BuildContext context,
+    String value,
+    String label,
+    Color color,
+  ) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+      decoration: BoxDecoration(
+        color: AppColors.adaptiveSurface(context),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.adaptiveBorder(context)),
+      ),
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: AppTypography.titleSmall.copyWith(
+              color: color,
+              fontWeight: FontWeight.bold,
+              fontSize: 15,
+            ),
+          ),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.labelSmall.copyWith(
+              color: AppColors.adaptiveTextMuted(context),
+              fontSize: 10.5,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildGoogleClassroomBanner(BuildContext context) {
     final gcState = ref.watch(googleClassroomProvider);
     final accent = Theme.of(context).colorScheme.secondary;
     final textPrimary = AppColors.adaptiveTextPrimary(context);
     final textMuted = AppColors.adaptiveTextMuted(context);
+    final hasClientId = gcState.webClientId.trim().isNotEmpty;
+
+    final badgeColor = gcState.isConnected || hasClientId ? accent : AppColors.warning;
+    final badgeLabel = gcState.isConnected
+        ? 'Connected'
+        : hasClientId
+            ? 'Ready'
+            : 'Setup Pending';
 
     return Material(
       color: AppColors.adaptiveSurface(context),
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(16),
       child: InkWell(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         onTap: () => GoogleClassroomSheet.show(context),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: gcState.isConnected
                   ? accent.withValues(alpha: 0.4)
@@ -154,37 +283,67 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
           child: Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(8),
+                padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(10),
+                  color: badgeColor.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(Icons.sync_rounded, size: 20, color: accent),
+                child: Icon(
+                  gcState.isConnected ? Icons.cloud_done_rounded : Icons.school_rounded,
+                  size: 22,
+                  color: badgeColor,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      gcState.isConnected
-                          ? 'Google Classroom Connected'
-                          : 'Sync Real Google Classroom',
-                      style: AppTypography.bodySmall.copyWith(
-                        color: textPrimary,
-                        fontWeight: FontWeight.w700,
-                      ),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            gcState.isConnected
+                                ? 'Google Classroom'
+                                : 'Connect Google Classroom',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.bodySmall.copyWith(
+                              color: textPrimary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: badgeColor.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            badgeLabel,
+                            style: TextStyle(
+                              color: badgeColor,
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 3),
                     Text(
                       gcState.isSyncing
-                          ? 'Syncing courses, assignments & materials...'
+                          ? 'Syncing courses, tasks & materials...'
                           : gcState.isConnected
-                              ? (gcState.connectedEmail ?? 'Tap to manage or sync')
-                              : 'Connect your college Google account to auto-sync',
-                      maxLines: 1,
+                              ? '${gcState.connectedEmail ?? ""} • ${_formatSyncAge(gcState.lastSyncedAt)}'
+                              : hasClientId
+                                  ? 'Tap to sign in with your college Google account'
+                                  : 'Optional — finish setup later anytime. Courses auto-sync to Vault & Tasks.',
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTypography.caption.copyWith(color: textMuted),
+                      style: AppTypography.caption.copyWith(color: textMuted, height: 1.25),
                     ),
                   ],
                 ),
@@ -200,18 +359,12 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
                 IconButton(
                   tooltip: 'Sync now',
                   visualDensity: VisualDensity.compact,
-                  icon: Icon(Icons.refresh_rounded, color: accent, size: 20),
+                  icon: Icon(Icons.refresh_rounded, color: accent, size: 21),
                   onPressed: () =>
                       ref.read(googleClassroomProvider.notifier).syncNow(promptIfNeeded: true),
                 )
               else
-                Text(
-                  'Connect',
-                  style: AppTypography.bodySmall.copyWith(
-                    color: accent,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
+                Icon(Icons.chevron_right_rounded, color: badgeColor),
             ],
           ),
         ),
@@ -220,9 +373,10 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
   }
 
   Widget _buildEmptyState(BuildContext context) {
+    final accent = Theme.of(context).colorScheme.secondary;
     return Center(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 32),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -233,11 +387,11 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
                 shape: BoxShape.circle,
                 border: Border.all(color: AppColors.adaptiveBorder(context)),
               ),
-              child: const Icon(Icons.school_outlined, size: 56, color: AppColors.primary),
+              child: Icon(Icons.school_outlined, size: 52, color: accent),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 18),
             Text(
-              'No Classrooms Yet',
+              'Your Classrooms Hub',
               style: AppTypography.titleMedium.copyWith(
                 color: AppColors.adaptiveTextPrimary(context),
                 fontWeight: FontWeight.bold,
@@ -245,36 +399,52 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Create a course as an instructor or enter a 6-character class code from your teacher to enroll.',
+              'Sync your real Google Classroom courses into Study Vault — or create/join a local class anytime.',
               textAlign: TextAlign.center,
-              style: AppTypography.bodyMedium.copyWith(color: AppColors.adaptiveTextMuted(context)),
+              style: AppTypography.bodySmall.copyWith(
+                color: AppColors.adaptiveTextMuted(context),
+                height: 1.4,
+              ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 22),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: accent,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                ),
+                icon: const Icon(Icons.sync_rounded, size: 18),
+                label: const Text('Set Up / Connect Google Classroom'),
+                onPressed: () => GoogleClassroomSheet.show(context),
+              ),
+            ),
+            const SizedBox(height: 10),
             Row(
-              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Flexible(
+                Expanded(
                   child: OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.primary,
-                      side: const BorderSide(color: AppColors.primary),
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      foregroundColor: accent,
+                      side: BorderSide(color: accent.withValues(alpha: 0.5)),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                     ),
-                    icon: const Icon(Icons.group_add),
-                    label: const Text('Join Class', maxLines: 1, overflow: TextOverflow.ellipsis),
+                    icon: const Icon(Icons.group_add, size: 18),
+                    label: const Text('Join Local', maxLines: 1, overflow: TextOverflow.ellipsis),
                     onPressed: () => _showJoinClassDialog(context),
                   ),
                 ),
-                const SizedBox(width: 12),
-                Flexible(
-                  child: ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.adaptiveTextPrimary(context),
+                      side: BorderSide(color: AppColors.adaptiveBorder(context)),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                     ),
-                    icon: const Icon(Icons.add),
-                    label: const Text('Create Class', maxLines: 1, overflow: TextOverflow.ellipsis),
+                    icon: const Icon(Icons.add, size: 18),
+                    label: const Text('Create Local', maxLines: 1, overflow: TextOverflow.ellipsis),
                     onPressed: () => _showCreateClassDialog(context),
                   ),
                 ),
@@ -389,11 +559,19 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.people_alt_outlined, size: 16, color: AppColors.adaptiveTextMuted(context)),
+                        Icon(
+                          c.isGoogleClassroom
+                              ? Icons.sync_rounded
+                              : Icons.people_alt_outlined,
+                          size: 15,
+                          color: AppColors.adaptiveTextMuted(context),
+                        ),
                         const SizedBox(width: 6),
                         Flexible(
                           child: Text(
-                            '${c.studentCount} Students',
+                            c.isGoogleClassroom
+                                ? _formatSyncAge(c.lastSyncedAt)
+                                : '${c.studentCount} Students',
                             style: AppTypography.bodySmall.copyWith(color: AppColors.adaptiveTextSecondary(context)),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -406,14 +584,31 @@ class _ClassroomListScreenState extends ConsumerState<ClassroomListScreen> {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      if (c.academicSubjectId != null) ...[
+                        InkWell(
+                          borderRadius: BorderRadius.circular(6),
+                          onTap: () => context.push('/subject/${c.academicSubjectId}'),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            child: Text(
+                              'Subject',
+                              style: AppTypography.caption.copyWith(
+                                color: AppColors.adaptiveTextSecondary(context),
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                      ],
                       Text(
-                        'Enter Classroom',
+                        'Open',
                         style: AppTypography.bodySmall.copyWith(
                           color: Theme.of(context).colorScheme.secondary,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      const SizedBox(width: 4),
+                      const SizedBox(width: 3),
                       Icon(Icons.arrow_forward_ios, size: 12, color: Theme.of(context).colorScheme.secondary),
                     ],
                   ),

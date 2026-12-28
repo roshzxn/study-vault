@@ -316,7 +316,7 @@ void main() {
       expect(find.text('SV-DIST'), findsOneWidget);
       expect(find.text('Dr. Sarah Lin (Prof)'), findsOneWidget);
       expect(find.text('42 Students'), findsOneWidget);
-      expect(find.text('Enter Classroom'), findsOneWidget);
+      expect(find.text('Open'), findsOneWidget);
     });
 
     testWidgets('DashboardClassroomsCard renders active courses on Dashboard', (tester) async {
