@@ -2,7 +2,7 @@
 
 **Last updated:** December 29, 2026  
 **App Package:** `com.mif.studyvault`  
-**Contact:** *(add your public support email before publishing)*
+**Contact:** `arunroshan1507@gmail.com`
 
 Study Vault ("we", "our", "the app") is an offline-first academic companion designed for students. This policy explains what data the app collects, stores, and shares.
 
